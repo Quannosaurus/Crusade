@@ -80,6 +80,7 @@ function cleanImport(n){var b=fresh(),DS=DSOK,str=function(v,m){return typeof v=
   b.logs=lv.slice(-LOGMAX).map(function(l){
     var o={d:l.d,id:l.id,t:str(l.t,60)};if(l.rpe!=null)o.rpe=Math.max(0,Math.min(10,numv(l.rpe)));if(l.note!=null)o.note=str(l.note);if(l.sum!=null)o.sum=str(l.sum);if(l.abs!=null)o.abs=l.abs?1:0;
     if(l.km!=null)o.km=lim(numv(l.km),KMMAX)||0;if(l.cb!=null)o.cb=l.cb?1:0;if(l.rd===1||l.rd===2||l.rd===3)o.rd=l.rd;if(l.min!=null)o.min=lim(numv(l.min),MINMAX)||0;if(l.lg!=null)o.lg=l.lg?1:0;if(l.bl!=null)o.bl=l.bl?1:0;if(l.tg===1||l.tg===true)o.tg=1;
+    /*A-080>*/[["hr",30,240],["hm",30,240],["kc",1,20000],["asc",1,20000],["im",1,MINMAX],["fi",1,4294967294]].forEach(function(x){var v=l[x[0]];if(typeof v==="number"&&v===Math.floor(v)&&v>=x[1]&&v<=x[2])o[x[0]]=v;});/*<A-080*/
     if(l.vs&&typeof l.vs==="object"&&!o.bl){o.vs=vsZero();VPAT.forEach(function(p){o.vs[p]=Math.max(0,Math.min(60,Math.floor(numv(l.vs[p]))));});}if(o.vs&&l.vm!=null)o.vm=Math.max(0,Math.min(VMAP,Math.floor(numv(l.vm))));
     if(Array.isArray(l.sk))o.sk=l.sk.filter(function(x){return ["hs","mu","ls","fl","pl"].indexOf(x)>=0;});
     if(Array.isArray(l.m))o.m=l.m.filter(function(x){return own(MMOD,x);});
@@ -2850,7 +2851,7 @@ function vRun(){
   h+='<details class="blk"><summary><span class="bn">Cool-down</span><span class="bi">5 min after the run · hold each stretch, breathe slowly</span></summary>'+coolItems("run","h").map(function(x,i){return poseRow(x,"rc-"+i,dy);}).join("")+'</details>';
   h+='<div class="card"><div class="sec"><p class="q">After the run</p><div class="inp two"><label>Distance km<input type="number" id="f_km" step="0.01" inputmode="decimal" data-fin="km" value="'+esc(f.km)+'"></label><label>Time<span class="ms"><input type="number" id="f_min" step="1" min="0" inputmode="numeric" aria-label="Minutes" placeholder="min" data-fin="mm" value="'+esc(f.mm!=null?f.mm:msPair(num(f.min))[0])+'"><span>:</span><input type="number" id="f_sec" step="1" min="0" max="59" inputmode="numeric" aria-label="Seconds" placeholder="s" data-fin="ss" value="'+esc(f.ss!=null?f.ss:msPair(num(f.min))[1])+'"></span></label></div>'+
      (num(f.km)>0&&num(f.min)>0?'<p class="tg">Pace '+pace({km:num(f.km),min:num(f.min)})+'</p>':'')+
-     '<label class="filebtn" for="gfile">Import run file (GPX/TCX)</label><input type="file" id="gfile" class="vh" accept=".gpx,.tcx,application/gpx+xml,text/xml" data-a="gfile">'+(f.gmsg?'<p class="muted" role="status">'+esc(f.gmsg)+'</p>':'')+'</div>'+
+     ''+impFileBtn("gfile","Import activity file (FIT/ZIP/GPX/TCX)")+''+(f.gmsg?'<p class="muted" role="status">'+esc(f.gmsg)+'</p>':'')+'</div>'+
      '<div class="sec">'+rpeHTML(f)+'<label class="lab" for="f_note">Note (optional)</label><textarea id="f_note" data-fin="note">'+esc(f.note)+'</textarea><button type="button" class="b red wide" data-a="saverun">Log run</button>'+(f.err?'<p class="warn" role="alert">'+esc(f.err)+'</p>':'')+'</div></div>';
   return h;
 }
@@ -2965,7 +2966,7 @@ function vGuide(){var sec=function(t,b){return '<div class="sec"><h3>'+t+'</h3>'
   h+=sec("3 · Settings",ul(["Focus, emphasis, skills and an optional goal decide what your sessions hold.","Gym or home, your equipment and fixed class days (e.g. kickboxing) shape the plan.","The theme only changes looks and words."])+themeHTML("g")+'<button type="button" class="b" data-tab="mehr">Open all settings</button>');
   h+=sec("4 · Extras (off unless you switch them on)",ul(["Daily readiness check: tell the app you are tired and the session gets about a third fewer sets.","Weekly rest day, Other activity (classes, hikes), Easy week now.","Train together: share today's session as a text code; your partner gets the same exercises at their own level.","Hold: keep your level with less volume during busy weeks."]));
   h+=sec("5 · During training",ul(["Swap: another form of the same exercise. ⋯ menu: favourite, skip, never suggest, and “I can do this already” for a harder form.","Something hurts? Pick the area and the plan leaves those exercises out.","Limited time keeps the essentials; Field kit plans with what you have with you.","Numbers: “3 × 8–12” = 3 sets of 8 to 12 reps; a tempo like 4-0-2-2 is spelled out; “How?” explains every exercise.","Bar exercises take the bar and the added weight in two fields."]));
-  h+=sec("6 · Logging",ul(["Log your sets as you go; the last values are filled in.","+ Log own workout (Chronicle): your own session from the catalogue, today or a past day. Save it as a template to repeat it with one tap.","Other activity: sport without single exercises."]));
+  h+=sec("6 · Logging",ul(["Log your sets as you go; the last values are filled in.","+ Log own workout (Chronicle): your own session from the catalogue, today or a past day. Save it as a template to repeat it with one tap.","Other activity: sport without single exercises.","From your watch: in the watch app open the activity, export the original file (.fit, or the .zip it comes in) and open it under More → Watch import or on the run screen. You confirm each entry first; nothing leaves this phone."]));
   h+=sec("7 · Progress",ul(["Reach the top of the range in every set and the weight or the form goes up.","Blocks of 6 training weeks change the accent; the 6th week is lighter with a test.","A step back only comes after a real break of a movement, not when one exercise rests while others train the same muscles.","Levels on two axes, upper and lower body, grow with your training weeks."]));
   return h+'<button type="button" class="b red wide" data-tab="start">Start</button></div>';}
 function vOwn(){var o=owSt(),cat=favCatalog(),h='<button type="button" class="lnk bk" data-tab="verlauf">← '+esc(W("chron"))+'</button>';
@@ -3356,7 +3357,7 @@ function vVerlauf(){var mon=perNow()!=="12w",pm=mon?perMonths():null;var h='<div
   h+='<div class="sec"><h3>All entries</h3>'+owBtn()+blHTML();
   /* A-046: older entries are built only on request, 50 at a time */
   var nl=D.logs.length,shown=Math.min(nl,20+(D._chn||0)),rev=D.logs.slice(nl-shown).reverse();rev.forEach(function(l,ri){var i=nl-1-ri;
-    h+='<div class="log"><b>'+esc(l.t)+(l.tg?' <i class="tag tgm">Together</i>':'')+'</b><span class="muted">'+dLabY(l.d)+'</span><span class="muted">'+(l.rpe?({4:"Easy",6:"Fine",8:"Hard",10:"At the limit"}[l.rpe]||""):'')+(l.km?' · '+fmtKg(l.km)+' km'+(l.min?' in '+mss(l.min)+' · '+pace(l):''):'')+(l.sum?' · '+esc(l.sum):'')+(l.note?' · '+esc(l.note):'')+'</span><span class="lacts"><button type="button" class="b sm" data-a="edit" data-i="'+i+'" aria-expanded="'+(D._edit===i)+'">Edit</button><button type="button" class="b sm" data-a="del" data-i="'+i+'">'+(D._del===i?'Really delete':'Delete')+'</button></span></div>'+(D._edit===i?editForm(l):'');});
+    h+='<div class="log"><b>'+esc(l.t)+(l.tg?' <i class="tag tgm">Together</i>':'')+'</b><span class="muted">'+dLabY(l.d)+'</span><span class="muted">'+(l.rpe?({4:"Easy",6:"Fine",8:"Hard",10:"At the limit"}[l.rpe]||""):'')+(l.km?' · '+fmtKg(l.km)+' km'+(l.min?' in '+mss(l.min)+' · '+pace(l):''):'')+fitTxt(l)+(l.sum?' · '+esc(l.sum):'')+(l.note?' · '+esc(l.note):'')+'</span><span class="lacts"><button type="button" class="b sm" data-a="edit" data-i="'+i+'" aria-expanded="'+(D._edit===i)+'">Edit</button><button type="button" class="b sm" data-a="del" data-i="'+i+'">'+(D._del===i?'Really delete':'Delete')+'</button></span></div>'+(D._edit===i?editForm(l):'');});
   if(nl>shown)h+='<button type="button" class="b sm chmore" data-a="chmore">Show older entries ('+(nl-shown)+' more)</button>';
   return h+'</div></div>';
 }
@@ -3365,7 +3366,7 @@ function editForm(l){var ids=Object.keys(NAMES).filter(function(k){return (k!=="
     '<label for="e_id">Session</label><select id="e_id">'+ids.map(function(k){return '<option value="'+k+'"'+(k===l.id?" selected":"")+'>'+esc(NAMES[k])+'</option>';}).join("")+'</select>'+
     '<label for="e_rpe">How hard</label><select id="e_rpe">'+[[0,"–"],[4,"Easy"],[6,"Fine"],[8,"Hard"],[10,"At the limit"]].map(function(x){return '<option value="'+x[0]+'"'+((l.rpe||0)===x[0]?" selected":"")+'>'+x[1]+'</option>';}).join("")+'</select>'+
     (isRun(l)?'<label for="e_km">Distance km</label><input type="number" id="e_km" step="0.01" inputmode="decimal" value="'+esc(l.km||"")+'">'+msHTML("e_min","e_sec",l.min)+'':'')+
-    '</div><label class="lab" for="e_note">Note</label><textarea id="e_note">'+esc(l.note||"")+'</textarea><div class="row"><button type="button" class="b" data-a="edit" data-i="'+D.logs.indexOf(l)+'">Cancel</button><button type="button" class="b red" data-a="editsave">Save changes</button></div><p class="muted">Date format YYYY-MM-DD.</p></div>';}
+    '</div>'+fitEdit(l)+'<label class="lab" for="e_note">Note</label><textarea id="e_note">'+esc(l.note||"")+'</textarea><div class="row"><button type="button" class="b" data-a="edit" data-i="'+D.logs.indexOf(l)+'">Cancel</button><button type="button" class="b red" data-a="editsave">Save changes</button></div><p class="muted">Date format YYYY-MM-DD.</p></div>';}
 /* A-055 a: the hard-run tile follows the week preview (the same source as Today). It shows the hard run as current only
    when the next 7 days plan one (RI, or RH outside long-run mode); otherwise the next run the plan actually holds,
    and with no run planned the hard run is marked as not unlocked yet. */
@@ -3468,7 +3469,7 @@ function vMehr(){
     '<div class="sec"><h3>Getting started</h3><p class="muted">Everything the app does, in plain words, with the settings that matter.</p><button type="button" class="b" data-tab="guide">Open the guide</button></div>'+
     '<div class="sec howit"><h3>How it works</h3><ol class="why">'+R.map(function(r){return "<li>"+esc(r)+"</li>";}).join("")+'</ol></div>'+
     grp("App")+'<div class="sec">'+themeHTML("m")+'</div>'+
-    grp("Data")+'<div class="sec"><h3>Watch import</h3><p class="muted">Runs: export a GPX or TCX file from your watch app and import it on the run screen. Values like sleep or recovery scores need a connection outside this file.</p></div>'+
+    grp("Data")+'<div class="sec"><h3>Watch import</h3><p class="muted">In your watch app, open an activity and export the original file (a .fit file, often packed in a .zip). Open it here: runs become runs, a strength or cardio recording adds duration and heart rate to the session you logged that day, anything else becomes an Other activity. You check every entry before it is saved. All of it happens on this phone; only totals are kept, never the route. GPX or TCX still fill in a run on the run screen. Values like sleep or recovery scores need a connection outside this file.</p>'+impFileBtn("gfile2","Import activity file (FIT/ZIP)")+'</div>'+
     bkHTML()+
     resetHTML()+'</div>';
 }
@@ -3482,7 +3483,7 @@ function render0(){
   document.body.className=D.onb?(["train","morgen","run","kick","other"].indexOf(D.tab)>=0?"train":""):"ob";if(D.onb&&(iv||(D.tab==="train"&&setLogged())))document.body.classList.add("tmr");
   if(!D.onb) document.getElementById("subline").textContent=W("sub");
   rendering=true;
-  app.innerHTML=rsHTML()+(D.onb?(({start:vStart,morgen:vMorgen,train:vTrain,run:vRun,kick:vKick,other:vOther,own:vOwn,guide:vGuide,verlauf:vVerlauf,stand:vStand,mehr:vMehr,favs:vFavs}[D.tab]||vStart)()):vOnb());
+  app.innerHTML=rsHTML()+(D.onb?(({start:vStart,morgen:vMorgen,train:vTrain,run:vRun,kick:vKick,other:vOther,imp:vImp,own:vOwn,guide:vGuide,verlauf:vVerlauf,stand:vStand,mehr:vMehr,favs:vFavs}[D.tab]||vStart)()):vOnb());
   rendering=false;
 }
 
@@ -3631,6 +3632,156 @@ function parseTrack(txt){
   if(!(m>0)) return null;
   return {km:Math.round(m/10)/100,min:Math.round(sec/6)/10};
 }
+/* A-080: activity file import (FIT, also inside the ZIP of an "export original"). Everything happens on the device:
+   own decoder, no library, no request. Only the totals of each session message are read (sport, start, timer time,
+   distance, heart rate, calories, ascent); record messages and with them every GPS point are skipped unread.
+   Runs become runs, strength/training/cardio adds duration and heart rate to the session logged that day, the rest
+   becomes an Other activity. Nothing is stored before the user confirms it in the preview (tab "imp", state IMP outside D).
+   New optional log fields: hr (avg bpm), hm (max bpm), kc (kcal), asc (ascent m), im (measured minutes of a strength
+   session, display only) and fi (import mark = start time in FIT seconds). No training rule reads them. */
+var FITMAX=TRKMAX,FITT0=631065600,IMPN=40,IMP=null;
+function fitCrc(b,a,z){var c=0,i,j;for(i=a;i<z;i++){c^=b[i];for(j=0;j<8;j++)c=c&1?(c>>>1)^0xA001:c>>>1;}return c;}
+var FITF={2:["st",4],253:["ts",4],5:["sport",1],6:["sub",1],7:["el",4],8:["tm",4],9:["dist",4],11:["kc",2],16:["hr",1],17:["hm",1],22:["asc",2]};
+function fitSession(b,q,d){var r={},o=q;
+  d.f.forEach(function(f){var s=FITF[f[0]];if(s&&f[1]===s[1]){var v=0,ff=true,i,x;for(i=0;i<s[1];i++){x=b[d.be?o+i:o+s[1]-1-i];if(x!==255)ff=false;v=v*256+x;}if(!ff)r[s[0]]=v;}o+=f[1];});
+  return r;}
+/* → {acts:[…]} or {err:"nofit"|"cut"|"crc"|"bad"|"noact"}; chained files and several sessions give several activities */
+function fitParse(b){var n=b.length,p=0,raw=[],files=0;
+  try{while(p<n){
+    if(n-p<12)throw files?"cut":"nofit";
+    var hs=b[p];if((hs!==12&&hs!==14)||b[p+8]!==46||b[p+9]!==70||b[p+10]!==73||b[p+11]!==84)throw files?"bad":"nofit";
+    var dsz=(b[p+4]|b[p+5]<<8|b[p+6]<<16|b[p+7]<<24)>>>0,end=p+hs+dsz;
+    if(end+2>n)throw "cut";
+    if(hs===14){var hc=b[p+12]|b[p+13]<<8;if(hc&&hc!==fitCrc(b,p,p+12))throw "crc";}
+    if((b[end]|b[end+1]<<8)!==fitCrc(b,p,end))throw "crc";
+    var defs={},q=p+hs;
+    while(q<end){var h=b[q++],lt;
+      if(h&0x80)lt=(h>>5)&3;/* compressed timestamp header: local type in bits 5–6, always a data message */
+      else{lt=h&15;
+        if(h&0x40){if(q+5>end)throw "cut";var be=b[q+1]===1,g=be?(b[q+2]<<8|b[q+3]):(b[q+2]|b[q+3]<<8),nf=b[q+4],fl=[],sz=0,k;q+=5;
+          if(q+nf*3>end)throw "cut";
+          for(k=0;k<nf;k++){fl.push([b[q],b[q+1]]);sz+=b[q+1];q+=3;}
+          if(h&0x20){if(q+1>end)throw "cut";var nd=b[q++];if(q+nd*3>end)throw "cut";for(k=0;k<nd;k++){sz+=b[q+1];q+=3;}}/* developer fields: only their size counts */
+          defs[lt]={g:g,be:be,f:fl,sz:sz};continue;}}
+      var d=defs[lt];if(!d)throw "bad";if(q+d.sz>end)throw "cut";
+      if(d.g===18)raw.push(fitSession(b,q,d));
+      q+=d.sz;}
+    p=end+2;files++;}
+  }catch(x){return {err:typeof x==="string"?x:"bad"};}
+  var acts=[];raw.forEach(function(r){var ms=r.tm!=null?r.tm:r.el,st=r.st!=null?r.st:(r.ts!=null?r.ts-Math.round((r.el||0)/1000):null);if(st==null||!(st>0))return;
+    var dt=new Date((st+FITT0)*1000);if(isNaN(dt))return;
+    acts.push({ts:st,d:ds(dt),sport:r.sport!=null?r.sport:0,sub:r.sub!=null?r.sub:null,min:ms?Math.round(ms/60)/1000:0,km:r.dist?Math.round(r.dist/1000)/100:0,hr:impHr(r.hr),hm:impHr(r.hm),kc:r.kc>0&&r.kc<=20000?r.kc:0,asc:r.asc>0&&r.asc<=20000?r.asc:0});});
+  return acts.length?{acts:acts}:{err:"noact"};}
+function impHr(v){return typeof v==="number"&&v===Math.floor(v)&&v>=30&&v<=240?v:0;}
+/* ZIP: central directory → entries; stored (0) and deflate (8) only, no ZIP64, no encryption */
+function zipList(b){var n=b.length,i,e=-1,u16=function(o){return b[o]|b[o+1]<<8;},u32=function(o){return (b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0;};
+  for(i=n-22;i>=0&&i>=n-65557;i--)if(b[i]===80&&b[i+1]===75&&b[i+2]===5&&b[i+3]===6){e=i;break;}
+  if(e<0)return null;var cnt=u16(e+10),p=u32(e+16),out=[];
+  for(i=0;i<cnt&&i<2000;i++){if(p+46>n||u32(p)!==0x02014b50)return null;var nl=u16(p+28),nm="",j;if(p+46+nl>n)return null;
+    for(j=0;j<nl&&j<200;j++)nm+=String.fromCharCode(b[p+46+j]);
+    var lo=u32(p+42),ok=lo+30<=n&&u32(lo)===0x04034b50,s=ok?lo+30+u16(lo+26)+u16(lo+28):0,cs=u32(p+20);
+    out.push({n:nm,m:u16(p+10),enc:u16(p+8)&1,us:u32(p+24),a:s,z:s+cs,ok:ok&&s+cs<=n});p+=46+nl+u16(p+30)+u16(p+32);}
+  return out;}
+function inflateRaw(u8,max){return new Promise(function(res,rej){var s;
+  try{if(typeof DecompressionStream==="undefined")throw 0;s=new DecompressionStream("deflate-raw");}catch(x){rej("nods");return;}
+  var w=s.writable.getWriter(),r=s.readable.getReader(),parts=[],len=0,no=function(){};
+  w.write(u8).catch(no);w.close().catch(no);
+  (function pump(){r.read().then(function(x){if(x.done){var out=new Uint8Array(len),o=0;parts.forEach(function(p){out.set(p,o);o+=p.length;});res(out);return;}
+    len+=x.value.length;if(len>max){r.cancel().catch(no);rej("big");return;}parts.push(x.value);pump();},function(){rej("bad");});})();});}
+/* → Promise of [{n:name, b:bytes} | {n:name, err:code}] for the .fit entries of a ZIP */
+function zipFit(b){var L=zipList(b);if(!L)return Promise.resolve([{n:"",err:"zip"}]);
+  var E=L.filter(function(e){return /\.fit$/i.test(e.n);}).slice(0,IMPN),out=[];if(!E.length)return Promise.resolve([{n:"",err:"zipnone"}]);
+  return E.reduce(function(pr,e){return pr.then(function(){var nm=e.n.replace(/^.*[\/\\]/,"").slice(0,60);
+    if(!e.ok||e.enc||(e.m!==0&&e.m!==8)){out.push({n:nm,err:"zip"});return;}
+    if(e.us>FITMAX||e.z-e.a>FITMAX){out.push({n:nm,err:"big"});return;}
+    var raw=b.subarray(e.a,e.z);if(e.m===0){out.push({n:nm,b:raw});return;}
+    return inflateRaw(raw,FITMAX).then(function(u){out.push({n:nm,b:u});},function(c){out.push({n:nm,err:c});});});},Promise.resolve()).then(function(){return out;});}
+var IMPERR={nofit:"not an activity file (FIT). Nothing was imported.",cut:"the file is cut off. Nothing was imported.",crc:"the file is damaged (checksum does not match). Nothing was imported.",bad:"the file could not be read. Nothing was imported.",noact:"no activity found in this file.",big:"too large (over 20 MB). Nothing was imported.",zip:"this ZIP could not be read. Unzip the file first and open the .fit file.",zipnone:"no activity file (.fit) inside this ZIP.",nods:"Unzip the file first, then open the .fit file. This browser cannot unpack it.",open:"the file could not be opened.",trk:"GPX and TCX files fill in a run: open them on the run screen."};
+/* sport → what it becomes and its English name (own words, sport numbers of the FIT profile) */
+var IMPSP={0:"Activity",1:"Run",2:"Cycling",4:"Gym cardio",5:"Swimming",6:"Basketball",7:"Football",8:"Tennis",10:"Training",11:"Walking",12:"Cross-country skiing",13:"Skiing",14:"Snowboarding",15:"Rowing",16:"Mountaineering",17:"Hiking",18:"Multisport",19:"Paddling",21:"E-bike ride",25:"Golf",27:"Horse riding",30:"Inline skating",31:"Climbing",32:"Sailing",33:"Ice skating",35:"Snowshoeing",37:"Stand-up paddling",38:"Surfing",41:"Kayaking",43:"Windsurfing",44:"Kitesurfing",47:"Boxing",48:"Stair climbing",53:"Diving",62:"Interval training"},
+    IMPSUB={14:"Indoor rowing",15:"Elliptical",16:"Stair climbing",19:"Stretching",20:"Strength training",26:"Cardio",43:"Yoga",44:"Pilates"};
+function impKind(a){if(a.sport===1)return "run";if(a.sport===62||((a.sport===10||a.sport===4)&&(a.sub==null||a.sub===0||a.sub===20||a.sub===26)))return "str";return "oa";}
+function impName(a){return (a.sport!==1&&own(IMPSUB,String(a.sub))?IMPSUB[a.sub]:own(IMPSP,String(a.sport))?IMPSP[a.sport]:"Activity").slice(0,40);}
+function impDup(ts){return D.logs.some(function(l){return l.fi===ts;});}
+function impRunCand(a){var r=-1;if(a.km>0)D.logs.forEach(function(l,i){if(r<0&&l.d===a.d&&isRun(l)&&!l.fi&&l.km>0&&Math.abs(l.km-a.km)<=0.3001)r=i;});return r;}
+function impStrCands(a){var r=[];D.logs.forEach(function(l,i){if(l.d===a.d&&own(STR,l.id)&&!l.fi)r.push(i);});return r;}
+/* what the item becomes right now: a strength activity without a logged session that day is an Other activity */
+function impEff(it){return it.k==="str"&&!impStrCands(it.a).length?"oa":it.k;}
+function impAdd(acts,src,st){acts.forEach(function(a){var it={a:a,src:String(src||"").slice(0,60),k:impKind(a),st:"",rpe:0,rid:"RE",to:-1};
+  if(!dOK(a.d)||a.d>TODAY)it.st="fut";else if(impDup(a.ts)||st.items.some(function(x){return x.a.ts===a.ts;}))it.st="dup";
+  if(st.items.length<IMPN)st.items.push(it);});}
+function impBytes(u8,name,st){/* one file: FIT or ZIP by its first bytes → Promise */
+  var msg=function(n,c){st.msgs.push((n?n+": ":"")+IMPERR[c]);};
+  if(u8.length>3&&u8[0]===80&&u8[1]===75&&u8[2]===3&&u8[3]===4)return zipFit(u8).then(function(L){L.forEach(function(e){var nm=e.n?name+" › "+e.n:name;if(e.err){msg(nm,e.err);return;}var r=fitParse(e.b);if(r.err)msg(nm,r.err);else impAdd(r.acts,e.n||name,st);});});
+  var r=fitParse(u8);if(r.err)msg(name,r.err);else impAdd(r.acts,name,st);return Promise.resolve();}
+function impPick(t,dy){var fs=[].slice.call(t.files,0,IMPN),trk=null,bin=[],from=D.tab==="imp"&&IMP?IMP.from:D.tab;
+  fs.forEach(function(f){if(/\.(gpx|tcx)$/i.test(f.name||"")){if(!trk)trk=f;}else bin.push(f);});
+  if(trk&&D.tab==="run"){
+    if(trk.size>TRKMAX){dy.fin.gmsg="This run file is too large (over 20 MB). Nothing was imported.";save();if(!bin.length){t.value="";render();}}
+    else{var fr=new FileReader(),name=trk.name;
+      fr.onload=function(){var r=null;try{r=parseTrack(String(fr.result));}catch(x){}
+        if(r){dy.fin.km=r.km;if(r.min>0){dy.fin.min=r.min;delete dy.fin.mm;delete dy.fin.ss;}dy.fin.gmsg="Imported from "+name+": "+fmtKg(r.km)+" km"+(r.min>0?" in "+mss(r.min)+".":". Please enter the time by hand.");}
+        else dy.fin.gmsg="The file could not be read. Please export GPX, TCX or FIT.";
+        save();render();};
+      fr.onerror=function(){dy.fin.gmsg="The file could not be opened.";save();render();};
+      fr.readAsText(trk);}}
+  if(!bin.length&&!(trk&&D.tab!=="run"))return;
+  var st={items:[],msgs:[],from:from==="imp"?"start":from},i=0;if(trk&&D.tab!=="run")st.msgs.push(IMPERR.trk);
+  var done=function(){IMP=st;D.tab="imp";save();render();};
+  (function next(){if(i>=bin.length){done();return;}var f=bin[i++],nm=String(f.name||"file").slice(0,60);
+    if(f.size>FITMAX){st.msgs.push(nm+": "+IMPERR.big);next();return;}
+    var r=new FileReader();r.onerror=function(){st.msgs.push(nm+": "+IMPERR.open);next();};
+    r.onload=function(){var p;try{p=impBytes(new Uint8Array(r.result),nm,st);}catch(x){st.msgs.push(nm+": "+IMPERR.bad);p=Promise.resolve();}p.then(next,function(){st.msgs.push(nm+": "+IMPERR.bad);next();});};
+    r.readAsArrayBuffer(f);})();}
+function impVals(o,a,run){o.fi=a.ts;if(a.hr)o.hr=a.hr;if(a.hm)o.hm=a.hm;if(a.kc)o.kc=a.kc;if(run&&a.asc)o.asc=a.asc;}
+function impRead(){if(!IMP)return;IMP.items.forEach(function(it,i){var g=function(id){var e=document.getElementById(id+i);return e?e.value:null;},v;
+  v=g("im_rpe");if(v!=null)it.rpe=+v||0;v=g("im_id");if(v!=null&&own(RUNT,v))it.rid=v;v=g("im_to");if(v!=null)it.to=+v;});}
+function impOk(i,mode){var it=IMP.items[i];if(!it||it.st)return;var a=it.a,k=impEff(it),rk0=rankOf(xpTotal()),prs=[],o,L,mn=lim(a.min,MINMAX)||0,km=lim(a.km,KMMAX)||0;it.err="";
+  if(impDup(a.ts)){it.st="dup";return;}
+  if(k==="run"&&mode==="merge"){L=D.logs[impRunCand(a)];if(!L)return;impVals(L,a,true);if(!L.min&&mn)L.min=mn;it.st="ok";it.msg="Values added to your logged run. Your own entries stay as they are.";}
+  else if(k==="str"){var c=impStrCands(a);L=D.logs[c.indexOf(it.to)>=0?it.to:c[0]];if(!L)return;impVals(L,a,false);if(mn>=1)L.im=Math.round(mn);it.st="ok";it.msg="Added to "+L.t+". Sets and targets are untouched.";}
+  else{if([4,6,8,10].indexOf(it.rpe)<0){it.err="Please choose how hard it was.";return;}
+    if(k==="run"){o={d:a.d,id:it.rid,t:NAMES[it.rid],rpe:it.rpe,note:"",km:km,min:mn};
+      if(km&&mn){runTimes(km,mn,a.d);var pc=mn/km,b=D.pr["run:pace5"],bl=D.pr["run:long"];if(km>=5&&(!b||pc<b.p)){if(b)prs.push("Fastest 5 km+ pace: "+pace(o));D.pr["run:pace5"]={p:pc,d:a.d};}
+        if(!bl||km>bl.km){if(bl)prs.push("Longest run: "+fmtKg(Math.round(km*10)/10)+" km");D.pr["run:long"]={km:km,d:a.d};}}
+      if(prs.length)o.pr=prs.length;}
+    else o={d:a.d,id:"OA",t:impName(a),rpe:it.rpe,min:Math.max(1,Math.round(mn))||60,note:""};
+    if(a.d<TODAY)o.bl=1;impVals(o,a,k==="run");addLog(o);afterLog(rk0,prs,o.bl?undefined:o);
+    it.st="ok";it.msg="Logged for "+dLab(a.d)+": "+o.t+"."+(D._toastX?" "+D._toastX:"");D._toastX="";}
+  CWC.k=RHC.k=HSC.k=ODC.k=IDI.k=TDI.k="";lvClr();}
+function impAct(a,t){impRead();var i=+t.dataset.i;
+  if(a==="impok")impOk(i,t.dataset.m||"");
+  else if(a==="impx"){if(IMP&&IMP.items[i]&&!IMP.items[i].st)IMP.items[i].st="x";}
+  else if(a==="impdone"){D.tab=IMP&&IMP.from&&IMP.from!=="imp"?IMP.from:"start";IMP=null;}
+  save();render();}
+function impLine(a,k){var p=[];if(k==="run"){if(a.km)p.push(fmtKg(a.km)+" km"+(a.min?" in "+mss(a.min):""));else if(a.min)p.push(mss(a.min));if(a.km&&a.min)p.push(pace(a));}else if(a.min)p.push(Math.round(a.min)+" min");
+  if(a.hr)p.push("avg "+a.hr+" bpm");if(a.hm)p.push("max "+a.hm+" bpm");if(a.kc)p.push(a.kc+" kcal");if(k==="run"&&a.asc)p.push("↑ "+a.asc+" m");return p.join(" · ");}
+function impFileBtn(id,txt){return '<label class="filebtn" for="'+id+'">'+txt+'</label><input type="file" id="'+id+'" class="vh" multiple data-a="gfile">';}
+function vImp(){var st=IMP||{items:[],msgs:[],from:"start"},RP=[[0,"Choose"],[4,"Easy"],[6,"Fine"],[8,"Hard"],[10,"At the limit"]],opt=function(v,t,sel){return '<option value="'+v+'"'+(sel?" selected":"")+'>'+esc(t)+'</option>';};
+  var h='<button type="button" class="lnk bk" data-a="impdone">← Back</button><div class="hero"><span class="eyebrow">Watch import</span><h2>Check before saving</h2><p>Nothing is saved until you confirm it. Only the totals are kept, never the route.</p></div>';
+  if(st.msgs.length)h+='<div class="card impm" role="status">'+st.msgs.map(function(m){return '<p class="warn">'+esc(m)+'</p>';}).join("")+'</div>';
+  if(!st.items.length&&!st.msgs.length)h+='<div class="card"><p class="muted empty">No activity is waiting. Pick a file to start.</p></div>';
+  st.items.forEach(function(it,i){var a=it.a,k=impEff(it),nm=k==="run"?"Run":impName(a),rpe=function(){return '<label for="im_rpe'+i+'">How hard</label><select id="im_rpe'+i+'">'+RP.map(function(x){return opt(x[0],x[1],it.rpe===x[0]);}).join("")+'</select>';};
+    h+='<div class="card imp'+(it.st?" off":"")+'"><div class="sec"><div class="log"><b>'+esc(nm)+'</b><span class="muted">'+dLabY(a.d)+'</span><span class="muted">'+esc(impLine(a,k))+'</span></div><p class="muted impsrc">'+esc(it.src)+'</p>';
+    if(it.st==="ok")h+='<p class="gold" role="status">✓ '+esc(it.msg)+'</p>';
+    else if(it.st==="x")h+='<p class="muted">Discarded. Nothing was saved.</p>';
+    else if(it.st==="dup")h+='<p class="muted">Already imported. Nothing was saved.</p>';
+    else if(it.st==="fut")h+='<p class="muted">This activity is dated in the future. Nothing was saved.</p>';
+    else{var ok=function(txt,m,red){return '<button type="button" class="b'+(red?" red":"")+'" data-a="impok" data-i="'+i+'"'+(m?' data-m="'+m+'"':'')+'>'+txt+'</button>';},x='<button type="button" class="b" data-a="impx" data-i="'+i+'">Discard</button>';
+      if(k==="run"){var rc=impRunCand(a);
+        h+='<p>Becomes a run in your '+esc(W("chron"))+'.</p><div class="grid2"><label for="im_id'+i+'">Run type</label><select id="im_id'+i+'">'+Object.keys(RUNT).map(function(r){return opt(r,NAMES[r],it.rid===r);}).join("")+'</select>'+rpe()+'</div>';
+        if(rc>=0)h+='<p class="impc">You already logged a run that day ('+esc(fmtKg(D.logs[rc].km))+' km). Add the watch values to it instead of a second run?</p><div class="row">'+ok("Add to my run","merge",1)+ok("Log as new run","new")+x+'</div>';
+        else h+='<div class="row">'+x+ok("Log run","",1)+'</div>';}
+      else if(k==="str"){var c=impStrCands(a);
+        h+='<p>Adds duration and heart rate to your session of that day. Sets, targets and records stay untouched.</p>'+(c.length>1?'<div class="grid2"><label for="im_to'+i+'">Session</label><select id="im_to'+i+'">'+c.map(function(j){return opt(j,D.logs[j].t,it.to===j);}).join("")+'</select></div>':'<p class="impc">'+esc(D.logs[c[0]].t)+'</p>')+'<div class="row">'+x+ok("Add to session","",1)+'</div>';}
+      else h+='<p>Becomes an '+esc(NAMES.OA)+': '+esc(nm)+', '+Math.max(1,Math.round(a.min||0))+' min.</p><div class="grid2">'+rpe()+'</div><div class="row">'+x+ok("Log activity","",1)+'</div>';
+      if(it.err)h+='<p class="warn" role="alert">'+esc(it.err)+'</p>';}
+    h+='</div></div>';});
+  return h+'<div class="card"><div class="sec">'+impFileBtn("gfile",st.items.length?"Import more files":"Import activity file (FIT/ZIP)")+'<button type="button" class="b wide" data-a="impdone">Done</button></div></div>';}
+/* Chronicle and edit form: the watch values of an entry (display only) */
+function fitTxt(l){return (l.im?' · '+(+l.im)+' min measured':'')+(l.hr?' · avg '+(+l.hr)+' bpm':'')+(isRun(l)&&l.asc?' · ↑ '+(+l.asc)+' m':'');}
+function fitEdit(l){if(!(l.fi||l.hr||l.hm||l.kc||l.asc||l.im))return "";var p=[];if(l.im)p.push((+l.im)+" min measured");if(l.hr)p.push("avg "+(+l.hr)+" bpm");if(l.hm)p.push("max "+(+l.hm)+" bpm");if(l.kc)p.push((+l.kc)+" kcal");if(l.asc)p.push("↑ "+(+l.asc)+" m");
+  return '<p class="muted fitv">From your watch: '+(p.length?p.join(" · "):"imported")+'</p><button type="button" class="b sm" data-a="fitrm">Remove watch values</button>';}
 /* Copying the backup text by hand counts as a backup too. */
 document.addEventListener("copy",function(e){var t=e.target;if(t&&t.id==="bk"&&D._bk&&t.value===D._bk)markBk();});
 document.addEventListener("click",function(e){
@@ -3640,6 +3791,7 @@ document.addEventListener("click",function(e){
   if(a==="rsno"){RSP=null;D._msg="Restore cancelled. Nothing was changed.";render();return;}
   if(a==="rsundo"){if(!undoRestore()){D._msg="Nothing to undo.";render();}return;}
   if(t.dataset.tab){TB=null;if(t.dataset.tab==="favs")D._favFrom=t.dataset.from||D.tab;D.tab=t.dataset.tab;D._del=null;D._kitAsk=false;D._gmsg="";D._rs=false;D._msg="";dy.fin={};save();render();window.scrollTo(0,0);var h2=app.querySelector("h2");if(h2&&t.closest(".nav,.bk,.big")){h2.tabIndex=-1;h2.focus({preventScroll:true});}return;}
+  if(a==="impok"||a==="impx"||a==="impdone"){impAct(a,t);return;}
   if(a==="owopen"||a==="owpick"||a==="owshut"||a==="owx"||a==="owset"||a==="owsetrm"||a==="owrm"||a==="owrpe"||a==="owsave"||a==="owcancel"||a==="owtpl"||a==="owtdel"){owAct(a,t);return;}
   if(a==="rpe"){dy.fin.rpe=+t.dataset.v;}
   else if(a==="onb"){askPersist();D.onb=true;D.tab=D.logs.length?"start":"guide";D.obStep=0;D.seenFocus=true;D.seenFav=true;if(!D.logs.length)D.start=TODAY;D._toast=W("ready");}
@@ -3723,6 +3875,7 @@ document.addEventListener("click",function(e){
       if(isRun(L)){var km=lim(g("e_km"),KMMAX),mn=lim(msIn(g("e_min"),g("e_sec")),MINMAX);L.km=km?Math.round(km*100)/100:0;L.min=mn?Math.round(mn*1000)/1000:0;}
       L.note=(g("e_note")||"").slice(0,300);
       D.logs.sort(function(a,b){return a.d<b.d?-1:(a.d>b.d?1:0);});CWC.k=RHC.k=HSC.k=ODC.k=IDI.k=TDI.k="";lvClr();D._edit=null;D._toast="Entry updated.";}}
+  else if(a==="fitrm"){var FL=D.logs[D._edit];if(FL)["hr","hm","kc","asc","im","fi"].forEach(function(k){delete FL[k];});}
   else if(a==="del"){var i=+t.dataset.i; if(D._del===i){D.logs.splice(i,1);CWC.k=RHC.k=HSC.k=ODC.k=IDI.k=TDI.k="";lvClr();D._del=null;} else D._del=i;}
   else if(a==="exp"){D._bk=bkJSON();D._msg="Backup created. Copy it now and store it, e.g. in a note.";}
   else if(a==="copy"){var tx=document.getElementById("bk").value;try{navigator.clipboard.writeText(tx).then(function(){if(D._bk&&tx===D._bk)markBk();D._msg="Copied.";render();},function(){D._msg="Copying is not allowed. Please select the text by hand.";render();});}catch(x){D._msg="Copying is not allowed. Please select the text by hand.";}}
@@ -3791,14 +3944,8 @@ document.addEventListener("change",function(e){
   else if(q.start){ if(/^\d{4}-\d{2}-\d{2}$/.test(t.value)&&!isNaN(pd(t.value))){D.start=t.value; save(); render();} }
   else if(q.a==="bkin"&&t.files&&t.files[0]&&t.files[0].size>MAXBK){t.value="";D._msg="This file is too large for a backup (over 10 MB). Nothing was changed.";render();}
   else if(q.a==="bkin"&&t.files&&t.files[0]){var frb=new FileReader();frb.onload=function(){if(!restoreText(String(frb.result),D.onb?"mehr":"start")){D._msg="This file is not a valid backup.";render();}};frb.readAsText(t.files[0]);}
-  else if(q.a==="gfile"&&t.files&&t.files[0]&&t.files[0].size>TRKMAX){t.value="";dy.fin.gmsg="This run file is too large (over 20 MB). Nothing was imported.";save();render();}
-  else if(q.a==="gfile"&&t.files&&t.files[0]){ var fr=new FileReader(), name=t.files[0].name;
-    fr.onload=function(){ var r=null; try{r=parseTrack(String(fr.result));}catch(x){}
-      if(r){dy.fin.km=r.km; if(r.min>0){dy.fin.min=r.min;delete dy.fin.mm;delete dy.fin.ss;} dy.fin.gmsg="Imported from "+name+": "+fmtKg(r.km)+" km"+(r.min>0?" in "+mss(r.min)+".":". Please enter the time by hand.");}
-      else dy.fin.gmsg="The file could not be read. Please export GPX or TCX, FIT does not work.";
-      save(); render(); };
-    fr.onerror=function(){dy.fin.gmsg="The file could not be opened.";save();render();};
-    fr.readAsText(t.files[0]); }
+  else if(q.a==="gfile"&&t.files&&t.files[0]&&/\.(gpx|tcx)$/i.test(t.files[0].name||"")&&t.files.length===1&&D.tab==="run"&&t.files[0].size>TRKMAX){t.value="";dy.fin.gmsg="This run file is too large (over 20 MB). Nothing was imported.";save();render();}
+  else if(q.a==="gfile"&&t.files&&t.files[0]){impPick(t,dy);}/* A-080: FIT, ZIP, GPX and TCX through one button */
 });
 
 /* ================= Core Blitz timer (20 s work / 10 s rest) ================= */
@@ -3835,5 +3982,5 @@ document.getElementById("tstop").addEventListener("click",function(){stop();cloc
 render();
 /* A-054 (N-12): the test hook only outside the live site (file:, localhost, *.test) */
 var TESTENV=(function(){try{var h=location.hostname||"";return location.protocol==="file:"||h==="localhost"||h==="127.0.0.1"||/\.test$/.test(h);}catch(e){return false;}})();
-if(TESTENV)window.__kz={effPace:effPace,easyPace:easyPace,tempoTxt:tempoTxt,barEx:barEx,barW:barW,harderVar:harderVar,owSave:owSave,owNew:owNew,owRow:owRow,owParse:owParse,tgReg:tgReg,tgUI:function(v){if(v!==undefined)TGU=v;return TGU;},tgMake:tgMake,tgParse:tgParse,tgS:tgS,tgShow:tgShow,tgHTML:tgHTML,tgAct:tgAct,tgKey:tgKey,tgDay:tgDay,tgClean:tgClean,tgLock:tgLock,TGIDL:TGIDL,favGroups:favGroups,favGrp:favGrp,FAVG:FAVG,migTitles:migTitles,updNames:updNames,WKS:WKS,parseBk:parseBk,lbKey:lbKey,planDedup:planDedup,dupWhy:dupWhy,sesHas:sesHas,pkLim:pkLim,funOf:funOf,bandLo:bandLo,runPm:runPm,runCheck:runCheck,riForm0:riForm0,hsStage:hsStage,isoQ:isoQ,HSB:HSB,hardTile:hardTile,warmNv:warmNv,warmRep:warmRep,WALT:WALT,KITS:KITS,perNow:perNow,transWk:transWk,patGrp:patGrp,dlDay:dlDay,TH:TH,THEMES:THEMES,honTiers:honTiers,rankLabel:rankLabel,rankExt:rankExt,RKSTEP:RKSTEP,yearRev:yearRev,perMonths:perMonths,pickNR:pickNR,TXX:TXX,hold:holdOn,holdHTML:holdHTML,runPh:runPh,riForm:riForm,easyKm:easyKm,longCap:longCap,paceHint:paceHint,runBase:runBase,ROT:ROT,ROTK:ROTK,rotApply:rotApply,PATK:PATK,P:P,blkNo:blkNo,accOf:accOf,accNow:accNow,accWord:accWord,accApply:accApply,ACCK:ACCK,ACCW:ACCW,lvUp:lvUp,lvLo:lvLo,lvTxt:lvTxt,lvNext:lvNext,bStand:bStand,pStand:pStand,LVQ:LVQ,LVN:LVN,lvScan:lvScan,goalNextOf:goalNextOf,plNoGoal:plNoGoal,gUp:gUp,GCHAIN:GCHAIN,goalNextHTML:goalNextHTML,ladTake:ladTake,ladNext:ladNext,topTwice:topTwice,wOn:wOn,ORD:ORD,LADN:LADN,restoreText:restoreText,rsp:function(){return RSP;},cycWk:cycWk,dLabY:dLabY,LOGMAX:LOGMAX,rhythm:rhythm,backSteps:backSteps,patDates:patDates,gapDays:gapDays,patKey:patKey,shortN:shortN,FOREARM:FOREARM,trainId:trainId,tiredSets:tiredSets,tired3:tired3,applyState:applyState,plAge:plAge,dlWk:dlWk,begRun:begRun,chGap:chGap,goalIsCheck:goalIsCheck,KMPOST:KMPOST,ADDB:ADDB,logVs:logVs,FOC:FOC,vUnits:vUnits,avail:avail,LEGK:LEGK,PATN:PATN,painApply:painApply,painOK:painOK,painU:painU,goalBlocked:goalBlocked,goalDay:goalDay,absFor:absFor,mSections:mSections,coolItems:coolItems,PAINRX:PAINRX,ABS:ABS,prevSt:prevSt,PREVK:PREVK,own:own,dOK:dOK,lim:lim,pauseOn:pauseOn,pausedDay:pausedDay,pauseEnd:pauseEnd,pauseTick:pauseTick,cbInfo:cbInfo,painRun:painRun,painHit:painHit,PAINN:PAINN,REHAB:REHAB,streaks:streaks,bandCaps:bandCaps,bandFit:bandFit,itPat:itPat,volSets:volSets,vs7:vs7,vBand:vBand,volBias:volBias,plBoost:plBoost,goalPat:goalPat,platHTML:platHTML,kgStep:kgStep,nextVar:nextVar,patLast:patLast,runPlan:runPlan,hard3OK:hard3OK,longMode:longMode,kmStat:kmStat,weekKm:weekKm,hardRunL:hardRunL,runInfo:runInfo,logMin:logMin,logLoad:logLoad,weekLoad:weekLoad,loadStat:loadStat,restDue:restDue,easyNext:easyNext,easyOpen:easyOpen,trialItems:trialItems,lastTv:lastTv,gTaper:gTaper,gTrend:gTrend,goalTick:goalTick,setsOf:setsOf,design:design,GOALS:GOALS,goalCur:goalCur,goalDef:goalDef,goalPos:goalPos,goalLine:goalLine,goalCheck:goalCheck,setGoal:setGoal,saveRun:saveRun,xpTotal:xpTotal,favCatalog:favCatalog,blDays:blDays,ADDBI:ADDBI,loveFinIdx:loveFinIdx,patLast:patLast,kitOn:kitOn,kitGroup:kitGroup,kitReq:kitReq,kitCan:kitCan,KPOOL:KPOOL,LOC:LOC,cleanImport:cleanImport,weekPlan:weekPlan,WK:WK,termNote:termNote,weekHTML:weekHTML,blockSec:blockSec,bkJSON:bkJSON,bkDue:bkDue,MAXBK:MAXBK,tb:function(){return TB;},honours:function(){return honours();},estMin:estMin,wuSets:wuSets,legDay:legDay,DURMAX:DURMAX,legSets:legSets,legLog:legLog,hist:hist,today:function(s){if(s)TODAY=s;return TODAY;},day:day,saveTrain:saveTrain,recAll:recAll,recTrain:recTrain,S:S,NAMES:NAMES,D:function(){return D;},setD:function(x){D=x;},parseTrack:parseTrack,target:target,GYM:GYM,HOME:HOME,lvl:lvl,ctx:ctx,isoP:isoP,render:render,startRest:startRest,isKick:isKick,skillPlan:skillPlan,runRec:runRec,rounds:rounds,curVar:curVar,morning:morning,mSections:mSections,COOLS:COOLS,MMOD:MMOD,restore:function(t,w){var r=restoreText(t,w);if(r&&RSP)applyState(RSP.b,RSP.where,rsToast(RSP.b),true);return r;},love:{derive:loveDerive,open:loveOpen,pick:lovePick,unlock:loveUnlock,day:loveDay,on:loveOn,LV:LV,KK:LOVEKK,MIN:LOVEMIN}};
+if(TESTENV)window.__kz={fitParse:fitParse,fitCrc:fitCrc,zipFit:zipFit,impUI:function(v){if(v!==undefined)IMP=v;return IMP;},impKind:impKind,impName:impName,effPace:effPace,easyPace:easyPace,tempoTxt:tempoTxt,barEx:barEx,barW:barW,harderVar:harderVar,owSave:owSave,owNew:owNew,owRow:owRow,owParse:owParse,tgReg:tgReg,tgUI:function(v){if(v!==undefined)TGU=v;return TGU;},tgMake:tgMake,tgParse:tgParse,tgS:tgS,tgShow:tgShow,tgHTML:tgHTML,tgAct:tgAct,tgKey:tgKey,tgDay:tgDay,tgClean:tgClean,tgLock:tgLock,TGIDL:TGIDL,favGroups:favGroups,favGrp:favGrp,FAVG:FAVG,migTitles:migTitles,updNames:updNames,WKS:WKS,parseBk:parseBk,lbKey:lbKey,planDedup:planDedup,dupWhy:dupWhy,sesHas:sesHas,pkLim:pkLim,funOf:funOf,bandLo:bandLo,runPm:runPm,runCheck:runCheck,riForm0:riForm0,hsStage:hsStage,isoQ:isoQ,HSB:HSB,hardTile:hardTile,warmNv:warmNv,warmRep:warmRep,WALT:WALT,KITS:KITS,perNow:perNow,transWk:transWk,patGrp:patGrp,dlDay:dlDay,TH:TH,THEMES:THEMES,honTiers:honTiers,rankLabel:rankLabel,rankExt:rankExt,RKSTEP:RKSTEP,yearRev:yearRev,perMonths:perMonths,pickNR:pickNR,TXX:TXX,hold:holdOn,holdHTML:holdHTML,runPh:runPh,riForm:riForm,easyKm:easyKm,longCap:longCap,paceHint:paceHint,runBase:runBase,ROT:ROT,ROTK:ROTK,rotApply:rotApply,PATK:PATK,P:P,blkNo:blkNo,accOf:accOf,accNow:accNow,accWord:accWord,accApply:accApply,ACCK:ACCK,ACCW:ACCW,lvUp:lvUp,lvLo:lvLo,lvTxt:lvTxt,lvNext:lvNext,bStand:bStand,pStand:pStand,LVQ:LVQ,LVN:LVN,lvScan:lvScan,goalNextOf:goalNextOf,plNoGoal:plNoGoal,gUp:gUp,GCHAIN:GCHAIN,goalNextHTML:goalNextHTML,ladTake:ladTake,ladNext:ladNext,topTwice:topTwice,wOn:wOn,ORD:ORD,LADN:LADN,restoreText:restoreText,rsp:function(){return RSP;},cycWk:cycWk,dLabY:dLabY,LOGMAX:LOGMAX,rhythm:rhythm,backSteps:backSteps,patDates:patDates,gapDays:gapDays,patKey:patKey,shortN:shortN,FOREARM:FOREARM,trainId:trainId,tiredSets:tiredSets,tired3:tired3,applyState:applyState,plAge:plAge,dlWk:dlWk,begRun:begRun,chGap:chGap,goalIsCheck:goalIsCheck,KMPOST:KMPOST,ADDB:ADDB,logVs:logVs,FOC:FOC,vUnits:vUnits,avail:avail,LEGK:LEGK,PATN:PATN,painApply:painApply,painOK:painOK,painU:painU,goalBlocked:goalBlocked,goalDay:goalDay,absFor:absFor,mSections:mSections,coolItems:coolItems,PAINRX:PAINRX,ABS:ABS,prevSt:prevSt,PREVK:PREVK,own:own,dOK:dOK,lim:lim,pauseOn:pauseOn,pausedDay:pausedDay,pauseEnd:pauseEnd,pauseTick:pauseTick,cbInfo:cbInfo,painRun:painRun,painHit:painHit,PAINN:PAINN,REHAB:REHAB,streaks:streaks,bandCaps:bandCaps,bandFit:bandFit,itPat:itPat,volSets:volSets,vs7:vs7,vBand:vBand,volBias:volBias,plBoost:plBoost,goalPat:goalPat,platHTML:platHTML,kgStep:kgStep,nextVar:nextVar,patLast:patLast,runPlan:runPlan,hard3OK:hard3OK,longMode:longMode,kmStat:kmStat,weekKm:weekKm,hardRunL:hardRunL,runInfo:runInfo,logMin:logMin,logLoad:logLoad,weekLoad:weekLoad,loadStat:loadStat,restDue:restDue,easyNext:easyNext,easyOpen:easyOpen,trialItems:trialItems,lastTv:lastTv,gTaper:gTaper,gTrend:gTrend,goalTick:goalTick,setsOf:setsOf,design:design,GOALS:GOALS,goalCur:goalCur,goalDef:goalDef,goalPos:goalPos,goalLine:goalLine,goalCheck:goalCheck,setGoal:setGoal,saveRun:saveRun,xpTotal:xpTotal,favCatalog:favCatalog,blDays:blDays,ADDBI:ADDBI,loveFinIdx:loveFinIdx,patLast:patLast,kitOn:kitOn,kitGroup:kitGroup,kitReq:kitReq,kitCan:kitCan,KPOOL:KPOOL,LOC:LOC,cleanImport:cleanImport,weekPlan:weekPlan,WK:WK,termNote:termNote,weekHTML:weekHTML,blockSec:blockSec,bkJSON:bkJSON,bkDue:bkDue,MAXBK:MAXBK,tb:function(){return TB;},honours:function(){return honours();},estMin:estMin,wuSets:wuSets,legDay:legDay,DURMAX:DURMAX,legSets:legSets,legLog:legLog,hist:hist,today:function(s){if(s)TODAY=s;return TODAY;},day:day,saveTrain:saveTrain,recAll:recAll,recTrain:recTrain,S:S,NAMES:NAMES,D:function(){return D;},setD:function(x){D=x;},parseTrack:parseTrack,target:target,GYM:GYM,HOME:HOME,lvl:lvl,ctx:ctx,isoP:isoP,render:render,startRest:startRest,isKick:isKick,skillPlan:skillPlan,runRec:runRec,rounds:rounds,curVar:curVar,morning:morning,mSections:mSections,COOLS:COOLS,MMOD:MMOD,restore:function(t,w){var r=restoreText(t,w);if(r&&RSP)applyState(RSP.b,RSP.where,rsToast(RSP.b),true);return r;},love:{derive:loveDerive,open:loveOpen,pick:lovePick,unlock:loveUnlock,day:loveDay,on:loveOn,LV:LV,KK:LOVEKK,MIN:LOVEMIN}};
 })();

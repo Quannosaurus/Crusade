@@ -326,3 +326,5 @@ body[data-theme=love] .big.rec{border-color:var(--acc-l)}body[data-theme=love] .
 body[data-theme=love] .fincard{border-color:var(--acc-l)}
 .optrow{display:flex;flex-wrap:wrap;gap:8px}.optrow>details{flex:1 1 40%;margin:0}.optrow>details[open]{flex-basis:100%}.opt.pain>summary{font-weight:600}.tvh{display:flex;justify-content:space-between;align-items:center;gap:8px}.tvh h3{margin:0}.tvl{margin-top:6px}.empty{margin:4px 0}body[data-theme=plain]{--display:"Source Sans 3","Segoe UI",Roboto,Arial,sans-serif}body[data-theme=plain] .fs legend,body[data-theme=plain] .eyebrow{letter-spacing:.06em}
 .grp{margin:0;padding:14px 16px 2px;font-size:1.15rem}.mgrp .grp:not(:first-child){border-top:2px solid var(--line);margin-top:6px}
+/* A-080: watch import preview */
+.imp.off{opacity:.75}.imp p{margin:6px 0}.imp .row{margin-top:8px;flex-wrap:wrap}.imp .gold{color:var(--gold-t)}.impsrc{font-size:.8rem;overflow-wrap:anywhere}.impc{font-weight:600}.impm p{margin:4px 0;overflow-wrap:anywhere}.fitv{margin:8px 0 6px}
