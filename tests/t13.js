@@ -29,7 +29,7 @@ const P=[
  {n:'10 Kickboxer 3x/week (Mo/We/Fr)',prof:{pull:7,dips:12,push:30,hang:40,tuck:20,hsw:25},focus:'bal',skills:{hs:1},kick:[1,3,5],loc:'g',freq:0.75},
 ];
 const out=[];
-P.forEach(p=>{const {w,k,d,errs}=boot();const D=k.D();const flags=[];
+P.forEach(p=>{const {w,k,d,errs}=boot();const D=k.D();const flags=[];k.today('2026-11-20');/* fixed day: the 8 simulated weeks end on 2026-11-15; with the real date the 14-day windows ran empty from 2026-11-29 on */
  Object.assign(D.profile,p.prof);D.focus=p.focus;D.skills={hs:!!p.skills.hs,mu:!!p.skills.mu,ls:!!p.skills.ls,fl:!!p.skills.fl,pl:!!p.skills.pl};D.kickDays=p.kick;D.loc=p.loc;if(p.home)D.home=Object.assign({},p.home);D.pain=p.pain||{};D.short=!!p.short;D.onb=true;D.logs=[];D.start='2026-09-21';
  let dt=new Date('2026-09-21T12:00Z'),seq=[],durs=[],same=0,last='',hardStreak=0,maxHard=0;const rnd=(()=>{let x=7+p.n.length;return()=>{x=(x*9301+49297)%233280;return x/233280;};})();
  for(let i=0;i<56;i++){const s=dt.toISOString().slice(0,10);const rec=k.recAll(s,false);let id=rec.id;if(!rec||(!id&&rec.btn!=='pause'))flags.push('No recommendation on '+s);
