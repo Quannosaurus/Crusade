@@ -4,6 +4,7 @@
 // b) edit form: a run of 36.25 min shows 36 / 15; changing the seconds to 45 saves 36.75; minutes alone (old way) still work.
 // c) past day: a run with 27 min 12 s logs 27.2; a class with minutes only keeps its duration.
 // d) display: the Chronicle shows "27:12" and the pace rounds without "x:60" (5.9995 min/km → 6:00).
+// e) A-083: after the run 27 min 10 s for 5 km → logged ≈ 27.167 (to the second, not 27.2), Chronicle shows 27:10, pace without ":60".
 // One mutation per point must turn it red.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
 const HTML0=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
@@ -35,12 +36,18 @@ function run(html){const bad=[];
   {
    const pc=boot(html);pc.D.logs=[{d:'2026-11-10',id:'RE',t:'Easy run',rpe:4,km:2,min:11.999}];pc.D.tab='verlauf';pc.k.render();const tx=pc.d.getElementById('app').textContent;
    if(/:60/.test(tx))bad.push('d: pace or time shows ":60"');if(!/6:00\/km/.test(tx))bad.push('d: 5.9995 min/km not shown as 6:00/km');}
+  {const z=boot(html),{k,d,D}=z;D.tab='run';k.day().run='RE';k.render();
+   set(z,'#f_km','5');set(z,'#f_min','27');set(z,'#f_sec','10');k.day().fin.rpe=4;d.querySelector('[data-a=saverun]').click();
+   const l=D.logs[D.logs.length-1];if(!l||Math.abs(l.min-(27+10/60))>0.0006)bad.push('e: logged min '+(l&&l.min)+' (expected ≈ 27.167)');
+   D.tab='verlauf';k.render();const tx=d.getElementById('app').textContent;if(!/27:10/.test(tx))bad.push('e: Chronicle does not show 27:10');
+   if(/:60/.test(tx))bad.push('e: Chronicle shows ":60"');}
   return bad;}
 run(HTML0).forEach(issue);
 const MUT=[['a','return Math.round((a+b/60)*1000)/1000;}','return Math.round(a*1000)/1000;}','a'],
   ['b','function msPair(m){var t=Math.round((+m||0)*60);return m>0?[String(Math.floor(t/60)),String(t%60)]:["",""];}','function msPair(m){return m>0?[String(m),""]:["",""];}','a'],
   ['b2','mn=lim(msIn(g("e_min"),g("e_sec")),MINMAX)','mn=lim(g("e_min"),MINMAX)','b'],
   ['c','mn=lim(msIn(g("bl_min"),g("bl_sec")),MINMAX)','mn=lim(g("bl_min"),MINMAX)','c'],
+  ['e','min:mn===null?0:Math.round(mn*1000)/1000,pr:prs.length}','min:mn===null?0:Math.round(mn*10)/10,pr:prs.length}','e'],
   ['d','function pace(l){return mss(l.min/l.km)+"/km";}','function pace(l){var p=l.min/l.km;return Math.floor(p)+":"+pad(Math.round((p%1)*60))+"/km";}','d']];
 MUT.forEach(([n,a,b,u])=>{const m=HTML0.split(a).join(b);if(m===HTML0){issue('mutation '+n+': code not found');return;}
   let r;try{r=run(m);}catch(e){r=['crash '+e.message];}if(!r.some(x=>x.startsWith(u+':')||x.startsWith('crash')))issue('mutation '+n+' stays green');else rep.push('mutation '+n+': red');});
