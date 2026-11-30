@@ -3698,15 +3698,17 @@ function zipFit(b){var L=zipList(b);if(!L)return Promise.resolve([{n:"",err:"zip
     return inflateRaw(raw,FITMAX).then(function(u){out.push({n:nm,b:u});},function(c){out.push({n:nm,err:c});});});},Promise.resolve()).then(function(){return out;});}
 var IMPERR={nofit:"not an activity file (FIT). Nothing was imported.",cut:"the file is cut off. Nothing was imported.",crc:"the file is damaged (checksum does not match). Nothing was imported.",bad:"the file could not be read. Nothing was imported.",noact:"no activity found in this file.",big:"too large (over 20 MB). Nothing was imported.",zip:"this ZIP could not be read. Unzip the file first and open the .fit file.",zipnone:"no activity file (.fit) inside this ZIP.",nods:"Unzip the file first, then open the .fit file. This browser cannot unpack it.",open:"the file could not be opened.",trk:"GPX and TCX files fill in a run: open them on the run screen."};
 /* sport → what it becomes and its English name (own words, sport numbers of the FIT profile) */
-var IMPSP={0:"Activity",1:"Run",2:"Cycling",4:"Gym cardio",5:"Swimming",6:"Basketball",7:"Football",8:"Tennis",10:"Training",11:"Walking",12:"Cross-country skiing",13:"Skiing",14:"Snowboarding",15:"Rowing",16:"Mountaineering",17:"Hiking",18:"Multisport",19:"Paddling",21:"E-bike ride",25:"Golf",27:"Horse riding",30:"Inline skating",31:"Climbing",32:"Sailing",33:"Ice skating",35:"Snowshoeing",37:"Stand-up paddling",38:"Surfing",41:"Kayaking",43:"Windsurfing",44:"Kitesurfing",47:"Boxing",48:"Stair climbing",53:"Diving",62:"Interval training"},
+var IMPSP={0:"Activity",1:"Run",2:"Cycling",4:"Gym cardio",5:"Swimming",6:"Basketball",7:"Football",8:"Tennis",10:"Training",11:"Walking",12:"Cross-country skiing",13:"Skiing",14:"Snowboarding",15:"Rowing",16:"Mountaineering",17:"Hiking",18:"Multisport",19:"Paddling",21:"E-bike ride",25:"Golf",27:"Horse riding",30:"Inline skating",31:"Climbing",32:"Sailing",33:"Ice skating",35:"Snowshoeing",37:"Stand-up paddling",38:"Surfing",41:"Kayaking",43:"Windsurfing",44:"Kitesurfing",47:"Boxing",80:"Mixed martial arts",48:"Stair climbing",53:"Diving",62:"Interval training"},
     IMPSUB={14:"Indoor rowing",15:"Elliptical",16:"Stair climbing",19:"Stretching",20:"Strength training",26:"Cardio",43:"Yoga",44:"Pilates"};
-function impKind(a){if(a.sport===1)return "run";if(a.sport===62||((a.sport===10||a.sport===4)&&(a.sub==null||a.sub===0||a.sub===20||a.sub===26)))return "str";return "oa";}
+/* A-082: combat sports of the FIT profile (sport 47 boxing, 80 mixed martial arts) attach to the kickboxing session (KI) of that day */
+var FITCOMBAT=[47,80];
+function impKind(a){if(a.sport===1)return "run";if(FITCOMBAT.indexOf(a.sport)>=0)return "ki";if(a.sport===62||((a.sport===10||a.sport===4)&&(a.sub==null||a.sub===0||a.sub===20||a.sub===26)))return "str";return "oa";}
 function impName(a){return (a.sport!==1&&own(IMPSUB,String(a.sub))?IMPSUB[a.sub]:own(IMPSP,String(a.sport))?IMPSP[a.sport]:"Activity").slice(0,40);}
 function impDup(ts){return D.logs.some(function(l){return l.fi===ts;});}
 function impRunCand(a){var r=-1;if(a.km>0)D.logs.forEach(function(l,i){if(r<0&&l.d===a.d&&isRun(l)&&!l.fi&&l.km>0&&Math.abs(l.km-a.km)<=0.3001)r=i;});return r;}
-function impStrCands(a){var r=[];D.logs.forEach(function(l,i){if(l.d===a.d&&own(STR,l.id)&&!l.fi)r.push(i);});return r;}
+function impStrCands(a,k){var r=[];D.logs.forEach(function(l,i){if(l.d===a.d&&(k==="ki"?l.id==="KI":own(STR,l.id))&&!l.fi)r.push(i);});return r;}
 /* what the item becomes right now: a strength activity without a logged session that day is an Other activity */
-function impEff(it){return it.k==="str"&&!impStrCands(it.a).length?"oa":it.k;}
+function impEff(it){return (it.k==="str"||it.k==="ki")&&!impStrCands(it.a,it.k).length?"oa":it.k;}
 function impAdd(acts,src,st){acts.forEach(function(a){var it={a:a,src:String(src||"").slice(0,60),k:impKind(a),st:"",rpe:0,rid:"RE",to:-1};
   if(!dOK(a.d)||a.d>TODAY)it.st="fut";else if(impDup(a.ts)||st.items.some(function(x){return x.a.ts===a.ts;}))it.st="dup";
   if(st.items.length<IMPN)st.items.push(it);});}
@@ -3739,7 +3741,7 @@ function impRead(){if(!IMP)return;IMP.items.forEach(function(it,i){var g=functio
 function impOk(i,mode){var it=IMP.items[i];if(!it||it.st)return;var a=it.a,k=impEff(it),rk0=rankOf(xpTotal()),prs=[],o,L,mn=lim(a.min,MINMAX)||0,km=lim(a.km,KMMAX)||0;it.err="";
   if(impDup(a.ts)){it.st="dup";return;}
   if(k==="run"&&mode==="merge"){L=D.logs[impRunCand(a)];if(!L)return;impVals(L,a,true);if(!L.min&&mn)L.min=mn;it.st="ok";it.msg="Values added to your logged run. Your own entries stay as they are.";}
-  else if(k==="str"){var c=impStrCands(a);L=D.logs[c.indexOf(it.to)>=0?it.to:c[0]];if(!L)return;impVals(L,a,false);if(mn>=1)L.im=Math.round(mn);it.st="ok";it.msg="Added to "+L.t+". Sets and targets are untouched.";}
+  else if(k==="str"||k==="ki"){var c=impStrCands(a,k);L=D.logs[c.indexOf(it.to)>=0?it.to:c[0]];if(!L)return;impVals(L,a,false);if(mn>=1)L.im=Math.round(mn);it.st="ok";it.msg="Added to "+L.t+"."+(k==="ki"?" Duration, effort and note stay as you logged them.":" Sets and targets are untouched.");}
   else{if([4,6,8,10].indexOf(it.rpe)<0){it.err="Please choose how hard it was.";return;}
     if(k==="run"){o={d:a.d,id:it.rid,t:NAMES[it.rid],rpe:it.rpe,note:"",km:km,min:mn};
       if(km&&mn){runTimes(km,mn,a.d);var pc=mn/km,b=D.pr["run:pace5"],bl=D.pr["run:long"];if(km>=5&&(!b||pc<b.p)){if(b)prs.push("Fastest 5 km+ pace: "+pace(o));D.pr["run:pace5"]={p:pc,d:a.d};}
@@ -3772,8 +3774,8 @@ function vImp(){var st=IMP||{items:[],msgs:[],from:"start"},RP=[[0,"Choose"],[4,
         h+='<p>Becomes a run in your '+esc(W("chron"))+'.</p><div class="grid2"><label for="im_id'+i+'">Run type</label><select id="im_id'+i+'">'+Object.keys(RUNT).map(function(r){return opt(r,NAMES[r],it.rid===r);}).join("")+'</select>'+rpe()+'</div>';
         if(rc>=0)h+='<p class="impc">You already logged a run that day ('+esc(fmtKg(D.logs[rc].km))+' km). Add the watch values to it instead of a second run?</p><div class="row">'+ok("Add to my run","merge",1)+ok("Log as new run","new")+x+'</div>';
         else h+='<div class="row">'+x+ok("Log run","",1)+'</div>';}
-      else if(k==="str"){var c=impStrCands(a);
-        h+='<p>Adds duration and heart rate to your session of that day. Sets, targets and records stay untouched.</p>'+(c.length>1?'<div class="grid2"><label for="im_to'+i+'">Session</label><select id="im_to'+i+'">'+c.map(function(j){return opt(j,D.logs[j].t,it.to===j);}).join("")+'</select></div>':'<p class="impc">'+esc(D.logs[c[0]].t)+'</p>')+'<div class="row">'+x+ok("Add to session","",1)+'</div>';}
+      else if(k==="str"||k==="ki"){var c=impStrCands(a,k);
+        h+=(k==="ki"?'<p>Adds measured duration and heart rate to your class of that day. Your logged duration, effort and note stay as they are.</p>':'<p>Adds duration and heart rate to your session of that day. Sets, targets and records stay untouched.</p>')+(c.length>1?'<div class="grid2"><label for="im_to'+i+'">Session</label><select id="im_to'+i+'">'+c.map(function(j){return opt(j,D.logs[j].t,it.to===j);}).join("")+'</select></div>':'<p class="impc">'+esc(D.logs[c[0]].t)+'</p>')+'<div class="row">'+x+ok("Add to session","",1)+'</div>';}
       else h+='<p>Becomes an '+esc(NAMES.OA)+': '+esc(nm)+', '+Math.max(1,Math.round(a.min||0))+' min.</p><div class="grid2">'+rpe()+'</div><div class="row">'+x+ok("Log activity","",1)+'</div>';
       if(it.err)h+='<p class="warn" role="alert">'+esc(it.err)+'</p>';}
     h+='</div></div>';});
