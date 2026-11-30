@@ -267,4 +267,25 @@ Internal IDs and data keys never change, only the display name:
   - **Duplicates:** an entry keeps `fi` = start_time (FIT seconds); `impDup()` refuses the same activity again ("Already imported"), also inside one batch. A run logged by hand that day within ± 0.3 km without `fi` (`impRunCand`) is offered for completion ("Add to my run"): only the watch values are added, a missing time is filled, the user's km, time, rating and note are never overwritten.
   - **Log fields** (optional, display only, **no training rule reads them**): `hr` avg bpm, `hm` max bpm (30–240), `kc` kcal (1–20,000), `asc` ascent m (runs, 1–20,000), `im` measured minutes of a strength entry (1–1440; the load keeps using `min`), `fi` import mark. `cleanImport` takes integers in range only (between the markers `/*A-080>*/ … /*<A-080*/`, which t87 cuts out to stand in for a build without the fields). Chronicle: `fitTxt(l)` ("· 62 min measured · avg 152 bpm", runs "· ↑ 85 m"); edit form `fitEdit(l)` shows all values, "Remove watch values" (`fitrm`) deletes the six fields (the activity can then be imported again).
   - Texts: More → "Watch import" and Getting started (6 · Logging). `t86` decoder, `t87` import (browser, netguard); generator `tests/fixtures/fitgen.js` – **no real activity file in the repo**.
+- **Express (A-081, D-02):** the one exception to the 45-min floor (doctrine of the Captain, 30.11.2026). Fixed button every day:
+  Today `exBtn()` under the training card and a chip in the training chip row (`data-a="exopen"`), quick question `exHTML()`
+  (chips `exsel` u/l/f, `exno`; with a choice also `exend`); the choice is `day().ex` (today only, `cleanDays`), `trainId()`
+  returns `EX` before everything else, "Back to plan" (`exend`, also in the hero) deletes it and the planned session is
+  unchanged. Display name `NAMES.EX` = `W("exp")` + " · 30 min" (`updNames`; Plain/love/secret "Express", templar "Deep strike",
+  sanguine "Angel's strike", sisters "Swift penance", slaanesh "Quick indulgence", nurgle "Brief blight"; `WKS.EX`).
+  `S("EX")` → `exS(c)`: no `S0`/`postBlocks`/`design()`; items are copies of the own plan's items (`exPool`: S0 of KA/KB/KC/HO/CH,
+  `GLUTES`/`GLUTEX`/`COREX`; same keys, so targets, records, bar weight are shared) picked per slot from `EXK` by
+  availability at Gym/Home (`exPick`, one per `patKey`), pairs `EXP` (u: push+row, overhead push+vertical pull; l: squat+hip
+  extension, lunge+hinge; f: squat+push, hip extension+row), emphasis anchor (lower/glutes: `ANCH[e].KC[0]`) or the strength
+  goal's anchor (`GANCH`, slot `EXGS`) leads. Blocks `b.exb`/`b.sup` (rounds frozen in `b.tr` = 3, rest 120), then
+  `kitApply`, `neverApply`, `painApply`, `planDedup`; a lone lift after the filters goes set by set. Warm-up (≈ 4 min,
+  first): ramp-up sets of the first lift as an F item (`wuSets`; main items carry `it.nowu`, so no double display or time),
+  plus `LEGWARM` on lower/full; `COOL("up"|"legs")` last. `exFit()`: 27–33 min (`EXMIN`/`EXMAX`) – over: a pair 3 → 2 rounds;
+  under: back to 3, then extras `EXX` (core/calves first) in a "Finisher" block. Limited time, Tired, Hold-cut, accent, band
+  design, Core Blitz and additions do not act on it; target-side rules (stall, ladder, Hold) stay; deload week: `it.exdl` →
+  `target()` holds the last load. `swapOpts` as usual. Log via `saveTrain`: `id:"EX"`, `xa` = area (`cleanImport` between
+  `/*A-081>*/ … /*<A-081*/`, only u/l/f), `lg` = 1 for lower/full, 0 for upper, no `rd`; `day().ex` goes after logging. EX is in
+  `STR`/`HARD`, `MINEST`/`XPB` 30, not in `BANDIDS`/`ADDIDS`/`FAVIDS`/`TGIDL`/`BLIDS` (no Train together share, no past-day form).
+  Week preview: today with a choice = EX (`wkKey` has `dy.ex`, leg flag by area). Chronicle mark `.exm` "<name> · <area>", edit
+  form offers EX only for EX entries and keeps its title. [Q71] in `docs/longterm-concept.md`. `t88`.
 - **Test hook:** `window.__kz` exposes internals for tests – only outside the live site (`TESTENV`: `file:`, localhost, `*.test`).

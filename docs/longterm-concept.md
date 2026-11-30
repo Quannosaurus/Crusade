@@ -347,6 +347,25 @@ Umsetzung (A-046):
 - Zahlen und Grenzen bleiben (Satzband, 7-Tage-Spitze, Bein-Reserve, legs + hinge ≥ 10). Ältere Einträge liest `logVs()`
   nach der neuen Zuordnung (`VMAP` 4); die Einträge selbst bleiben unverändert.
 
+## Express · 30 min (A-081, Doktrin D-02 des Captains, 30.11.2026)
+
+- Einzige Ausnahme vom 45-min-Boden (`DURMIN`) und vom 60–90-Entwurf (`DURLO`): ein fester Knopf an jedem Tag, Wahl
+  Upper/Lower/Full body nur für heute. Aufwärmen zuerst und 5 min Cool-down bleiben.
+- Zeitrahmen 30 min (Schätzung 27–33): 4 min Aufwärmen + 21 min Hauptteil + 5 min Cool-down.
+- **Aufwärmen ≈ 4 min, nur übungsspezifisch** [Q71]: kein allgemeines Aufwärmen, sondern Aufwärmsätze der ersten
+  Hauptübung (`wuSets`: 2–3 leichtere Sätze ≈ je 1 min inklusive Wechsel) und an Unterkörper-/Ganzkörpertagen die kurze
+  Hüft-, Knie- und Sprunggelenk-Folge (`LEGWARM`). Die 4 min sind die Summe dieser Sätze, keine Zahl aus [Q71] selbst.
+- **Hauptteil ≈ 21 min als Supersätze** [Q71]: Supersätze gegensätzlicher Übungen halbieren etwa die Zeit bei gleichem
+  Volumen. Zwei Paare × 3 Runden × (2 Sätze à ≈ 45 s + 2 min Pause nach der Runde) = 2 × 10,5 min = 21 min (Schätzregel
+  der App, `blockSec`). Mehrgelenksübungen zuerst [Q71]: Drücken + Ziehen (horizontal, vertikal), Kniebeuge/Ausfallschritt
+  + Hüftstreckung, Ganzkörper Beine + Drücken und Hüftstreckung + Ziehen; Waden/Rumpf nur als Auffüllung bis 27 min.
+- **2–3 Sätze je Übung** im eigenen Wiederholungsband: [Q71] nennt das Wochenvolumen als wichtiger als die Häufigkeit und
+  mindestens 4 Wochensätze je Muskelgruppe bei 6–15 RM. Zwei Übungen je Muster × 2–3 Sätze = 4–6 Sätze je Muster in
+  einer einzigen Express-Einheit; der Boden ist also schon mit einer Einheit erreicht. Über 33 min geht eine Runde
+  zurück (3 → 2), unter 27 min kommt zuerst die dritte Runde, dann eine Auffüllübung.
+- Kein Ausgleich: Express zählt wie eine Krafteinheit (Satzband, Musterpause, Zyklus), fehlende Sätze werden nicht
+  nachgeholt, keine Grenze anderer Tage verschiebt sich. Deload-Woche: Lasten wie in der Woche, keine Steigerung.
+
 ## Datenmodell und Migration im Überblick
 
 | Baustein | Neue Felder | Migration | Alte Backups |
@@ -409,3 +428,4 @@ Prüfsteine, die erst ein späterer Auftrag erfüllt, meldet t49 als „offen“
 - [Q68] Maeo S, Huang M, Wu Y, et al. Greater hamstrings muscle hypertrophy but similar damage protection after training at long versus short muscle lengths. *Med Sci Sports Exerc* 2021;53(4):825–837 (12 weeks of leg curl training raised hamstrings volume, seated +14 %, prone +9 %; single-joint knee flexion as a hamstrings exercise).
 - [Q69] Bourne MN, Duhig SJ, Timmins RG, et al. Impact of the Nordic hamstring and hip extension exercises on hamstring architecture and morphology: implications for injury prevention. *Br J Sports Med* 2017;51(5):469–477 (both the Nordic hamstring exercise and hip extension raised semitendinosus volume against the control group, not different from each other; hip extension more for the biceps femoris long head).
 - [Q70] Kubo K, Ikebukuro T, Yata H. Effects of squat training with different depths on lower limb muscle volumes. *Eur J Appl Physiol* 2019;119(9):1933–1942 (MRI volumes of knee extensors, hamstrings, adductors and gluteus maximus measured as separate groups; full squats raised adductor and gluteus volume more than half squats, hamstrings unchanged).
+- [Q71] Iversen VM, Norum M, Schoenfeld BJ, Fimland MS. No Time to Lift? Designing Time-Efficient Training Programs for Strength and Hypertrophy: A Narrative Review. *Sports Med* 2021;51(10):2079–2095. doi:10.1007/s40279-021-01490-1 (multi-joint exercises first; supersets roughly halve session time at equal volume; exercise-specific warm-up only; weekly volume matters more than frequency, at least 4 weekly sets per muscle group at 6–15 RM).
