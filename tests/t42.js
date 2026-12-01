@@ -9,6 +9,8 @@
 // exercise swapped for one with room), goal anchor, additions, warm-up and skill blocks never cut, a logged session does
 // not shrink afterwards, Limited time, Level 0 vs Level 1 in rounds(), the cut sets reach the target text and l.vs.
 // A-059: session checks (60–90 min, anchor, swaps, functions, floors, leg day) and the 7-day peaks run over 48 weeks too.
+// A-093: plus Partner with hinge favourites and the Beginner of the A-087 probe over 48 weeks: every 7-day sum of the logged
+// sets ≤ the limit (core = its upper limit), over it only with a floor note.
 // A-057 c: the band is measured per accent block over 48 weeks (≤ upper limit; ≥ lower limit, or ⅔ of it for a pattern
 // outside emphasis and goal in the strength and skill blocks, A-056 c / N-6) instead of the 12-week average.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
@@ -175,6 +177,17 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
  if(s2.min<60||s2.min>90)issue('swapped KA '+s2.min+' min');
  rep.push('Pull over the band, KA: pull '+v2.pull+', swaps '+sw.map(([b,it])=>it.bx+' → '+it.opts[it.fx].n).join(', '));
  if(errs.length||z.errs.length)issue('JS errors '+errs.concat(z.errs).join('; '));}
+
+// 8 A-093 (F-2): Partner (Legs & glutes, favourites Barbell hip thrust + Cable kickbacks) and Beginner ("Just starting") of the
+// A-087 probe over 48 weeks (shared run tests/fixtures/peaks.js, studio): every 7-day sum of the logged sets ≤ the limit of
+// the control station (core = upper limit, emphasis/goal + 2, others + 4, measured at plan time), over it only with a floor
+// note of a session in the window (60 min, 2 sets – checked to be true –, legs + hinge 10, leg session 6)
+{const PK=require('./fixtures/peaks.js');['Partner','Beginner'].forEach(n=>{const {k,errs}=boot(),r=PK.run(k,PK.PROF[n],'2026-08-10',336),pk=PK.peaks(r,'2026-08-10');
+  const over=pk.filter(x=>!x.floor.length),noted=pk.filter(x=>x.floor.length);
+  over.forEach(x=>issue('A-093 '+n+' '+x.d+': '+x.q+' '+x.sum+' sets in 7 days > '+x.lim+' ('+x.parts+')'));
+  noted.forEach(x=>rep.push('  note: A-093 '+n+' '+x.d+' '+x.q+' '+x.sum+'/'+x.lim+', floor: '+x.floor.join('; ')));
+  rep.push('A-093 '+n+' (48 weeks, A-087 profile): '+r.ses.length+' sessions, peaks over the limit '+over.length+', with a floor note '+noted.length);
+  if(errs.length)issue('A-093 '+n+' JS errors '+errs.join('; '));});}
 
 console.log('--- 48 weeks per profile (peak = most sets in 7 days, avg = per training week; H hinge / L legs / P pull / D push / C core) ---');rep.forEach(r=>console.log(r));
 console.log('=== AUFFÄLLIGKEITEN ('+P.length+') ===');P.forEach(m=>console.log(' - '+m));

@@ -11,7 +11,8 @@
 //    tests, the flush and the cool-down; goalBlock never puts a goal anchor on TE and no emphasis, leg or favourite block
 //    rides on it. Checked for every profile × goal × gym/home/Field kit × the 3 TE versions; the mutation that puts a goal
 //    anchor on TE turns it red and shows the A-060 merge then takes over (set 1 = test).
-// d) I-49 leg reserve: the look-ahead reserve comes from the real week plan – every planned leg session k days on keeps
+// d) I-49 leg reserve: the look-ahead reserve comes from the real week plan – every planned leg session (A-093: every planned
+//    strength session with legs or hinge planned) k days on keeps
 //    its floor (4 sets, + 2 for a leg goal, at most what it plans of the pattern) inside the 7 days ending on it; no
 //    planned leg session in reach (pause from tomorrow) → no reserve. 60–90 min, hinge peak 20 + 2, legs + hinge ≥ 10 hold.
 // Each point has one mutation that must turn its check red.
@@ -154,7 +155,7 @@ function unitD(html,log){const bad=[];
    if(r.errs.length)bad.push('d: JS '+r.errs.join('; '));}
   {const r=caseD(html,0),lka=r.s._lka||[];
    /* independent derivation from the week plan */
-   const exp=[];r.P.forEach((e,i)=>{if(i<1||i>6||e.pause||e.done||!(e.leg||e.id==='KC'))return;const vs=e.vs||{};if((vs.legs||0)+(vs.hinge||0)>0)exp.push(i+':'+vs.hinge);});
+   const exp=[];r.P.forEach((e,i)=>{if(i<1||i>6||e.pause||e.done||!(e.leg||e.id==='KC'||['KA','KB','KC','CH','HO','DL','TE','OW','EX'].includes(e.id)||e.vs))return;/* A-093: every planned strength session keeps its floor */const vs=e.vs||{};if(['pull','push','legs','hinge','core'].some(q=>(vs[q]||0)>0))exp.push(i+':'+vs.hinge);});
    const got=lka.map(a=>a.k+':'+a.vs.hinge);if(got.join()!==exp.join())bad.push('d: look-ahead '+got.join()+' ≠ week plan '+exp.join());
    const first=lka[0];if(!first)bad.push('d: no planned leg session found');
    else{const res=Math.min(4,first.vs.hinge||0),uk=first.k<=3?14:0;
@@ -166,7 +167,7 @@ function courseD(html){const bad=[];let n=0,res=0,none=0;[['Partner glutes',null
   for(let i=0;i<168;i++){const s=addD(START,i);k.today(s);const r=k.recAll(s,false)||{};
     if(r.btn==='run'||r.btn==='kick'||!r.id||r.id==='RS'||r.btn==='pause'){D.logs.push({d:s,id:r.btn==='run'?r.id:(r.btn==='kick'?'KI':'RS'),t:'x',rpe:5,min:30,km:r.btn==='run'?5:undefined});continue;}
     const P=k.weekPlan(),S=doTrain(k,r.id);if(!['KA','KB','KC','CH'].includes(r.id))continue;n++;
-    const exp=[];P.forEach((e,j)=>{if(j<1||j>6||e.pause||e.done||!(e.leg||e.id==='KC'))return;const vs=e.vs||{};if((vs.legs||0)+(vs.hinge||0)>0)exp.push(j);});
+    const exp=[];P.forEach((e,j)=>{if(j<1||j>6||e.pause||e.done||!(e.leg||e.id==='KC'||['KA','KB','KC','CH','HO','DL','TE','OW','EX'].includes(e.id)||e.vs))return;/* A-093: every planned strength session keeps its floor */const vs=e.vs||{};if(['pull','push','legs','hinge','core'].some(q=>(vs[q]||0)>0))exp.push(j);});
     const got=(S._lka||[]).map(a=>a.k);if(got.join()!==exp.join()&&bad.length<4)bad.push('d: '+nm+' '+s+' '+r.id+': look-ahead '+got.join()+' ≠ plan '+exp.join());if(got.length)res++;else none++;
     if((S.min<60||S.min>90)&&bad.length<4)bad.push('d: '+nm+' '+s+' '+r.id+': '+S.min+' min');
 ['legs','hinge'].forEach(q=>{let t=0;D.logs.forEach(l=>{const x=(new Date(s)-new Date(l.d))/864e5;if(x>=0&&x<=6&&['KA','KB','KC','CH','HO'].includes(l.id)&&!l.bl){const w=k.logVs(l);if(w)t+=w[q]||0;}});

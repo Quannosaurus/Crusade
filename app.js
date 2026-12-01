@@ -1348,7 +1348,7 @@ function estMin(s,c,id){var t=0;s.blocks.forEach(function(b){if(D.short&&b.p>1)r
    Limited time, deload, test and non-strength sessions are only kept under 90 min, never filled up. */
 var DURMAX=90,DURLO=60,DURMIN=45,BANDIDS={KA:1,KB:1,KC:1,CH:1,HO:1};
 function isFavIt(it){var v=curVar(it,LOC());return v>=0&&(D.fav||[]).indexOf(it.opts[v].n)>=0;}
-function shMini(b){if(b.shm)return false;b.shm=1;b.items=b.items.slice(0,2);b.rounds=[2,2];b.name="Shoulder stability";b.info="Compact · 2 exercises back to back · 60 s rest after the round";return true;}
+function shMini(b){if(b.shm)return false;b.shm=1;b.sh0={items:b.items,info:b.info};/* A-093: the full form, for the base fill */b.items=b.items.slice(0,2);b.rounds=[2,2];b.name="Shoulder stability";b.info="Compact · 2 exercises back to back · 60 s rest after the round";return true;}
 /* Limited time keeps a needed leg block (week < 2 leg sessions or Legs & full body (KC) over 7 days ago). One upper-body round goes instead. */
 function shortLegs(s,c){var lb=s.blocks.filter(function(b){return b.legs;})[0];if(!lb||!c.legB)return;lb.p=1;
   s.blocks.some(function(b){if(b.p===1&&b.rounds&&!b.legs&&!b.lowb&&!b.warm&&!b.cool&&b.rounds[0]>2){b.rounds=[b.rounds[0]-1,b.rounds[0]-1];return true;}});}
@@ -1446,7 +1446,44 @@ function design0(s,id,c){s.ab=absFor(id);
       if(cap._u[p]+vv[p]>=lo||vv[p]>=Math.round(lo/cap._n[p]))return false;var j=-1;lbx.more.some(function(m,q){if(itPat(m)===p&&curVar(m,LOC())>=0&&!sesHas(s,m)){j=q;return true;}});if(j<0)return false;
       var m0=lbx.more[j];lbx.items.push(m0);lbx.more.splice(j,1);var m1=est(),v1=volSets(s,c,id);if(m1>DURMAX||v1[p]>cap[p]){lbx.items.pop();lbx.more.splice(j,0,m0);return false;}s.min=m1;return true;});}}
   if(cap&&peakGuard(s,c,id,cap,est))s.min=est();
+  /* A-093 (F-1): still under 60 min in the studio – the base fill in a fixed order that needs no favourites and no emphasis */
+  if(cap&&s.min<flo&&LOC()==="g"&&baseFill(s,c,id,cap,flo))s.min=est();/*@basefill*/
   return s;}
+/* A-093 (F-1, doctrine "60–90 min by design"): the base fill. Without favourites and without an emphasis block the under-60
+   fill had nothing to add (Beginner Pull & push 52 min, Skill Trial 56 min). Fixed order, each step kept only if the session
+   stays ≤ 90 min, every pattern keeps its band room over the 7 days (so its 7-day peak too) and nothing comes in twice
+   (sesHas): 1 a round more in a main circuit whose patterns all have band room (up to its upper count), 2 the full Core
+   Blitz while core has room, 3 Shoulder stability full (the compact form back, a round more up to 3, or the block itself),
+   4 an arm and shoulder block of pattern-free work (lateral raises, curls, rear delts), 5 a round more for pure accessory
+   work (up to 3). Nothing is trimmed afterwards, no note. Studio only: home sessions with little equipment may stay
+   under 60 (A-013). peakGuard's refill uses the same steps. */
+var FILBI={sh:81,arm:82};
+function fillSteps(s,c,id,cap){var u=cap._u,loc=LOC();
+  var vis=function(it){return !it.gone&&curVar(it,loc)>=0;};
+  function room(p,n){var v=volSets(s,c,id);return u[p]+v[p]+n<=vBand(p)[1];}
+  function put(b){var ci=-1;s.blocks.forEach(function(x,i){if(x.cool&&ci<0)ci=i;});if(ci<0)s.blocks.push(b);else s.blocks.splice(ci,0,b);return function(){var i=s.blocks.indexOf(b);if(i>=0)s.blocks.splice(i,1);};}
+  /* pattern-free, available here (gym profile, Never, pain), nothing the session has, and no two of one function */
+  function pick(list,n){var out=[];list.forEach(function(it){if(out.length>=n)return;var q=curVar(it,loc);if(q<0||itPat(it,q)||isNever(it.opts[q].n)||painHit(it.opts[q].n)||sesHas(s,it))return;
+    var nm=it.opts[q].n,f=funOf(nm),pk=patKey(it.k||"");if(out.some(function(x){var y=x.opts[curVar(x,loc)].n;return y===nm||(f&&funOf(y)===f)||patKey(x.k||"")===pk;}))return;out.push(it);});return out;}
+  return [
+    function(){var b=s.blocks.filter(function(x){if(!x.rounds||x.lowb||x.legs||x.warm||x.cool||x.acc||x.sh||x.gx||x.skill||x.trial||x.mu||x.hsb||x.lng||x.add||x.fav||x.fil)return false;
+        var its=x.items.filter(vis),n={};if(!its.length||rounds(x,c,id)>=x.rounds[1])return false;its.forEach(function(it){var p=itPat(it,curVar(it,loc));if(p)n[p]=(n[p]||0)+1;});
+        var ps=Object.keys(n);return ps.length&&ps.every(function(p){return room(p,n[p]);});})[0];if(!b)return;
+      var r0=b.rounds,t0=b.tr,r=rounds(b,c,id)+1;b.rounds=[r,r];delete b.tr;return function(){b.rounds=r0;if(t0!=null)b.tr=t0;else delete b.tr;};},
+    function(){if(!s.ab||!s.ab.mini||(id==="CH"&&D.skills.mu)||!room("core",blitzSets({rounds:8})-blitzSets(s.ab)))return;var a={r:s.ab.rounds,m:s.ab.mini};s.ab.rounds=8;s.ab.mini=false;return function(){s.ab.rounds=a.r;s.ab.mini=a.m;};},
+    function(){var b=s.blocks.filter(function(x){return x.sh;})[0];
+      if(b&&b.sh0){var o={i:b.items,r:b.rounds,n:b.info,f:b.sh0};if(b.sh0.items.some(function(it){return b.items.indexOf(it)<0&&vis(it)&&sesHas(s,it);}))return;b.items=o.f.items;b.info=o.f.info;b.rounds=[2,2];delete b.shm;delete b.sh0;
+        return function(){b.items=o.i;b.rounds=o.r;b.info=o.n;b.shm=1;b.sh0=o.f;};}
+      if(b){if(b.tr!=null||rounds(b,c,id)>=3||!b.items.some(vis))return;var r0=b.rounds,r=rounds(b,c,id)+1;b.rounds=[r,r];return function(){b.rounds=r0;};}
+      var its=pick(SHOULDER(3,false).items.concat(SHOULDER(3,true).items.slice(0,1)),3);if(its.length<2)return;
+      var nb=SHOULDER(3,false);nb.items=its;nb.fil="sh";nb.bi=FILBI.sh;return put(nb);},
+    function(){if(s.blocks.some(function(x){return x.fil==="arm"||x.name==="Arms & shoulders";}))return;var its=pick(UPPERX().filter(function(it){return /^(u_lat|u_cur|u_rd)$/.test(it.k);}),2);if(its.length<2)return;
+      return put({acc:1,fil:"arm",bi:FILBI.arm,name:"Arms & shoulders",info:"Back to back · 60 s rest after the round",p:3,rest:60,rounds:[2,2],items:its});},
+    function(){var b=s.blocks.filter(function(x){if(!(x.acc||x.sh)||!x.rounds||x.tr!=null||rounds(x,c,id)>=3)return false;var its=x.items.filter(vis);return its.length&&its.every(function(it){return !itPat(it,curVar(it,loc));});})[0];if(!b)return;
+      var r0=b.rounds,r=rounds(b,c,id)+1;b.rounds=[r,r];return function(){b.rounds=r0;};}];}
+function baseFill(s,c,id,cap,flo){var st=fillSteps(s,c,id,cap),ch=false,est=function(){return estMin(s,c,id);};
+  for(var g=0;g<6&&est()<flo;g++){var any=false;for(var j=0;j<st.length&&est()<flo;j++){var un=st[j]();if(!un)continue;if(est()>DURMAX)un();else{any=true;ch=true;}}if(!any)break;}
+  return ch;}
 /* Skill Trial (P-3): test items for the goal and the active skills (values go into the profile and the log's tv), with a
    lower/glute emphasis also a lower-body test: max clean reps of the anchor exercise at its working weight (tv.lb). */
 /* Beginners without a pull-up (A-024) test a fitting earlier stage instead of "0 reps": a dead hang in seconds (into the
@@ -2263,23 +2300,30 @@ var KCRES=4;
    legs/hinge planned) in the next 6 days, with the day it falls on and its planned sets. Without one in reach: no reserve.
    Called at the start of S() (outside the week preview: the preview itself keeps the old fixed look-ahead, legPlan()
    and a leg day 2 days on, so it never calls itself). */
-function legAhead(){var P=weekPlan(),out=[];for(var k=1;k<P.length&&k<=6;k++){var e=P[k];if(!e||e.pause||e.done||!(e.leg||e.id==="KC"))continue;var vs=e.vs||{};
-  if((vs.legs||0)+(vs.hinge||0)>0)out.push({k:k,vs:vs});}return out;}
-function pkLim(p){var hot=vHot(p);return vBand(p)[1]-(hot&&accNow()==="vol"?2:0)+(hot?2:4);}
-function peakGuard(s,c,id,cap,est){var u=cap._u,loc=LOC(),lg0=legSets(s,c,id),ch=false,lo=D.short?0:bfLo();
-  var hotP=VPAT.filter(function(p){return vHot(p);});if(!hotP.length)return false;
-  var vis=function(it){return !it.gone&&curVar(it,loc)>=0;};
+function legAhead(){var P=weekPlan(),out=[];for(var k=1;k<P.length&&k<=6;k++){var e=P[k];if(!e||e.pause||e.done||!(e.leg||e.id==="KC"||STR[e.id]||e.vs))continue;/* A-093: every planned session with sets (strength, deload/test, skill) keeps its floor (favourites, anchor), not only the leg sessions */var vs=e.vs||{};
+  if(VPAT.some(function(q){return (vs[q]||0)>0;}))out.push({k:k,vs:vs});}return out;}
+/* A-093 (control station 01.12.2026, A-026 word for word): core may reach only its upper limit, the others + 2 (emphasis/goal)
+   or + 4. */
+/* A-093: the 7-day peak counts every logged set of the last 6 days, also of sessions outside the band design (Skill session) */
+function pgU(t){var u={};VPAT.forEach(function(q){u[q]=t[q];});D.logs.forEach(function(l){if(STR[l.id]||!l.vs||l.bl)return;var x=diff(l.d,TODAY);if(x<1||x>6)return;var w=logVs(l);VPAT.forEach(function(q){u[q]+=w[q]||0;});});return u;}
+function pkLim(p){var hot=vHot(p),hi=vBand(p)[1]-(hot&&accNow()==="vol"?2:0);return p==="core"?hi:hi+(hot?2:4);}
+function peakGuard(s,c,id,cap,est){var u=pgU(cap._u),loc=LOC(),lg0=legSets(s,c,id),ch=false,lo=D.short?0:bfLo();
+  /* A-093 (F-2): every pattern has its peak, emphasis/goal patterns first; favourites and fixed load items (EMOM, base
+     blocks: they count in volSets, never cut) take part. s.pkx[p] names the floor that stopped a peak (60 min, 2 sets,
+     legs + hinge 10, leg session 6, band floor) – the only accepted reason for a peak over the limit. */
+  var hotP=VPAT.filter(function(p){return vHot(p);}).concat(VPAT.filter(function(p){return !vHot(p);}));
+  var vis=function(it){return !it.gone&&curVar(it,loc)>=0;},why="";
   var lb=s.blocks.filter(function(b){return b.lowb;})[0];
-  function okFl0(v,v0){if(VPAT.some(function(q){return v[q]<v0[q]&&u[q]+v[q]<bandLo(q,accNow())&&v[q]<Math.round(bandLo(q,accNow())/cap._n[q]);}))return false;
-    if(u.legs+u.hinge+v.legs+v.hinge<10&&v.legs+v.hinge<v0.legs+v0.hinge)return false;return true;}
+  function okFl0(v,v0){if(VPAT.some(function(q){return v[q]<v0[q]&&u[q]+v[q]<bandLo(q,accNow())&&v[q]<Math.round(bandLo(q,accNow())/cap._n[q]);})){why="band floor";return false;}
+    if(u.legs+u.hinge+v.legs+v.hinge<10&&v.legs+v.hinge<v0.legs+v0.hinge){why="legs + hinge 10";return false;}return true;}
   /* a session that has to stay a leg session keeps it with a leg exercise of the emphasis list (legs with room) instead of the hinge work */
   var legAdd=null;
   function okFloors(v,v0){legAdd=null;if(!okFl0(v,v0))return false;if(!legKeep(id,lg0)||legSets(s,c,id)>=6)return true;
-    if(!lb||!lb.more)return false;var need=6-legSets(s,c,id),r=rounds(lb,c,id),j=-1;if(need>Math.min(r,4))return false;var n=Math.max(2,need);
+    why="leg session 6";if(!lb||!lb.more)return false;var need=6-legSets(s,c,id),r=rounds(lb,c,id),j=-1;if(need>Math.min(r,4))return false;var n=Math.max(2,need);
     lb.more.some(function(m,q){if(itPat(m)==="legs"&&curVar(m,loc)>=0&&!sesHas(s,m)&&u.legs+v.legs+n<=(vHot("legs")?pkLim("legs"):vBand("legs")[1])){j=q;return true;}});if(j<0)return false;
     var m=lb.more.splice(j,1)[0],t0=m.ts;m.ts=Math.min(r,n);lb.items.push(m);legAdd=function(){lb.items.pop();if(t0==null)delete m.ts;else m.ts=t0;lb.more.splice(j,0,m);};
     if(legSets(s,c,id)<6||!okFl0(volSets(s,c,id),v0)){legAdd();legAdd=null;return false;}return true;}
-  function fits(v,v0){return VPAT.every(function(q){return !vHot(q)||v[q]<=v0[q]||u[q]+v[q]<=pkLim(q);});}
+  function fits(v,v0){return VPAT.every(function(q){return v[q]<=v0[q]||u[q]+v[q]<=pkLim(q);});}
   /* fill the time with work of patterns that have room; each step kept only if it stays ≤ 90 min and inside the peak */
   function refill(){var steps=[
       function(){if(s.ab&&s.ab.mini&&(id!=="CH"||!D.skills.mu)){var a={r:s.ab.rounds,m:s.ab.mini};s.ab.rounds=8;s.ab.mini=false;return function(){s.ab.rounds=a.r;s.ab.mini=a.m;};}},
@@ -2297,7 +2341,7 @@ function peakGuard(s,c,id,cap,est){var u=cap._u,loc=LOC(),lg0=legSets(s,c,id),ch
       function(){var b=s.blocks.filter(function(x){return (x.acc||x.sh)&&x.rounds&&rounds(x,c,id)<3&&x.items.filter(vis).length&&x.items.filter(vis).every(function(it){return !itPat(it);});})[0];if(!b)return;
         var r0=b.rounds,t0=b.tr,r=rounds(b,c,id)+1;b.rounds=[r,r];delete b.tr;return function(){b.rounds=r0;if(t0!=null)b.tr=t0;};},
       function(){var b=s.blocks.filter(function(x){return x.fav&&x.more&&x.more.length&&x.items.length<6;})[0];if(!b)return;var v=volSets(s,c,id),j=-1;b.more.some(function(m,q){var p=itPat(m);if(!sesHas(s,m)&&(!p||u[p]+v[p]+3<=(vHot(p)?pkLim(p):vBand(p)[1]))){j=q;return true;}});if(j<0)return;
-        var m=b.more.splice(j,1)[0];b.items.push(m);return function(){b.items.pop();b.more.splice(j,0,m);};}];
+        var m=b.more.splice(j,1)[0];b.items.push(m);return function(){b.items.pop();b.more.splice(j,0,m);};}].concat(LOC()==="g"?fillSteps(s,c,id,cap):[]);/* A-093: then the base fill */
     for(var g=0;g<6&&est()<lo;g++){var any=false;for(var j=0;j<steps.length&&est()<lo;j++){var vb=volSets(s,c,id),un=steps[j]();if(!un)continue;if(est()>DURMAX||!fits(volSets(s,c,id),vb))un();else any=true;}if(!any)break;}
     return est()>=lo;}
   /* look ahead (A-061, I-49): every leg session of the week plan k days on (k = 1–6) keeps its floor of legs and hinge –
@@ -2305,31 +2349,46 @@ function peakGuard(s,c,id,cap,est){var u=cap._u,loc=LOC(),lg0=legSets(s,c,id),ch
      logs 1 … 6−k days old + today + that floor. No planned leg session in reach: no reserve. The week preview keeps the
      old fixed look-ahead (legPlan(), a leg day 2 days on). */
   var AH=s._lka||(WK.sim&&legPlan()?[{k:2,vs:null}]:[]),ub=[];for(var x0=0;x0<6;x0++)ub.push(vsZero());
-  D.logs.forEach(function(l){if(!STR[l.id]||l.bl)return;var x=diff(l.d,TODAY);if(x<1||x>5)return;var w=logVs(l);if(w)VPAT.forEach(function(q){ub[x][q]+=w[q]||0;});});
+  D.logs.forEach(function(l){if(!(STR[l.id]||l.vs)||l.bl)return;var x=diff(l.d,TODAY);if(x<1||x>5)return;var w=logVs(l);if(w)VPAT.forEach(function(q){ub[x][q]+=w[q]||0;});});
   var flr=function(q){return KCRES+(goalPat()===q?2:0);};
   AH.forEach(function(a){a.u=vsZero();for(var x=1;x<=6-a.k;x++)VPAT.forEach(function(q){a.u[q]+=ub[x][q];});a.r=function(q){return a.vs?Math.min(flr(q),a.vs[q]||0):flr(q);};});
-  function over(q,v){return u[q]+v[q]>pkLim(q)||((q==="legs"||q==="hinge")&&(AH.some(function(a){return a.r(q)>0&&a.u[q]+v[q]+a.r(q)>pkLim(q);})||v[q]>cap[q]+2));}
-  fits=function(v,v0){return VPAT.every(function(q){return !vHot(q)||v[q]<=v0[q]||!over(q,v);});};
-  for(var g=0;g<20;g++){var v=volSets(s,c,id),p=hotP.filter(function(q){return over(q,v);})[0];if(!p)break;
+  /* A-093: the reserve of the planned sessions holds for every pattern (sessions of the week plan with their planned sets); the
+     fixed look-ahead of the week preview and the cap + 2 stay with the emphasis/goal legs and hinge */
+  function over(q,v){if(u[q]+v[q]>pkLim(q))return true;var lh=vHot(q)&&(q==="legs"||q==="hinge");if(lh&&v[q]>cap[q]+2)return true;
+    return AH.some(function(a){if(!a.vs&&!lh)return false;var r=0;AH.forEach(function(b){if(b.k<=a.k&&(b.vs||lh))r+=b.r(q);});return a.r(q)>0&&a.u[q]+v[q]+r>pkLim(q);});}
+  /* A-093: what the refill brings keeps a session after Legs & full body (KC) under the leg day's legs + hinge (kcCeil, A-032) */
+  var kcc=kcCeil(id);
+  fits=function(v,v0){return VPAT.every(function(q){return v[q]<=v0[q]||!over(q,v);})&&(!kcc||v.legs+v.hinge<=Math.max(kcc,v0.legs+v0.hinge));};
+  var stuck={};
+  for(var g=0;g<40;g++){var v=volSets(s,c,id),p=hotP.filter(function(q){return !stuck[q]&&over(q,v);})[0];if(!p)break;why="";
+    var tryIt=function(apply,undo){var v0=volSets(s,c,id),e0=est();apply();var v1=volSets(s,c,id);if(!okFloors(v1,v0)){undo();return false;}var la=legAdd;
+      if(est()>DURMAX||((est()<lo&&est()<e0)&&!refill())){why=est()>DURMAX?"90 min":"60 min";if(la)la();undo();return false;}return true;};
+    var done=false;
+    /* A-093: core first gives its Core Blitz: full → compact → none */
+    if(p==="core"&&s.ab){var ab0=s.ab,ar=ab0.rounds,am=ab0.mini;done=tryIt(function(){if(am)s.ab=null;else{ab0.rounds=4;ab0.mini=true;}},function(){s.ab=ab0;ab0.rounds=ar;ab0.mini=am;});}
     /* the companions of p, emphasis block first, then single exercises of the other blocks (circuits keep their rounds) */
     var C=[];s.blocks.forEach(function(b,bi){if(b.warm||b.cool||b.add||b.trial||b.gx||b.skill||b.mu||b.hsb||b.lng||(D.short&&b.p>1))return;var cir=b.rounds&&!b.lowb,fv=-1;b.items.forEach(function(x,q){if(fv<0&&vis(x))fv=q;});
-      b.items.forEach(function(it,ii){if(!vis(it)||itPat(it)!==p||(it.anc&&!it.gan)||it.gx||it.add||it.f||it.iso||it.test||isFavIt(it))return;if(cir&&(ii===fv||BASEK.test(it.k||"")||b.items.filter(vis).length<3))return;C.push({b:b,it:it,pr:b.lowb?0:(cir?2:1),i:bi,cir:cir});});});
+      /* A-093: favourites give sets too (floor 2), last; in their own block they may take turns: swap or leave out for a day with room */
+      b.items.forEach(function(it,ii){var fv0=isFavIt(it);if(!vis(it)||itPat(it)!==p||(it.anc&&!it.gan)||it.gx||it.add||it.f||it.iso||it.test)return;if(cir&&!b.fav&&!b.acc&&(ii===fv||BASEK.test(it.k||"")||b.items.filter(vis).length<3))return;C.push({b:b,it:it,pr:fv0?3:(b.lowb?0:(cir?2:1)),i:bi,cir:cir&&!b.fav,fav:fv0});});});
     C.sort(function(a,b){return a.pr-b.pr||setsOf(b.it,b.b,c,id)-setsOf(a.it,a.b,c,id)||b.i-a.i;});
-    var done=false;
-    for(var j=0;j<C.length&&!done;j++){var x=C[j],n0=setsOf(x.it,x.b,c,id),t0=x.it.ts,snap=JSON.stringify([s.ab]);
-      var tryIt=function(apply,undo){var v0=volSets(s,c,id),e0=est();apply();var v1=volSets(s,c,id);if(!okFloors(v1,v0)){undo();return false;}var la=legAdd;if(est()>DURMAX||((est()<lo&&est()<e0)&&!refill())){if(la)la();undo();return false;}return true;};
+    for(var j=0;j<C.length&&!done;j++){var x=C[j],n0=setsOf(x.it,x.b,c,id),t0=x.it.ts;
       /* 1 one set less (floor 2) */
       if(!x.cir&&n0>2&&tryIt(function(){x.it.ts=n0-1;},function(){if(t0==null)delete x.it.ts;else x.it.ts=t0;})){done=true;break;}
       /* 2 swap for an emphasis exercise of a pattern with room, else a pattern-free one */
-      if(x.b.lowb&&x.b.more){var nx=null;[1,0].some(function(pp){return x.b.more.some(function(m){var q=itPat(m);if(curVar(m,loc)>=0&&!sesHas(s,m,x.it)&&(pp?(q&&q!==p&&u[q]+v[q]+n0<=(vHot(q)?pkLim(q):vBand(q)[1])):!q)){nx=m;return true;}});});
+      if((x.b.lowb&&!x.fav||x.b.fav)&&x.b.more){var nx=null;/* a favourite swaps only for another favourite (they take turns) */[1,0].some(function(pp){return x.b.more.some(function(m){var q=itPat(m);if(curVar(m,loc)>=0&&!sesHas(s,m,x.it)&&(pp?(q&&q!==p&&u[q]+v[q]+n0<=(vHot(q)?pkLim(q):vBand(q)[1])):!q)){nx=m;return true;}});});
         if(nx){var its0=x.b.items,more0=x.b.more,tn=nx.ts;if(tryIt(function(){nx.ts=n0;x.b.items=its0.map(function(it){return it===x.it?nx:it;});x.b.more=more0.filter(function(m){return m!==nx;}).concat([x.it]);nx.sw=1;nx.sx=x.it.opts[curVar(x.it,loc)].n;nx.sxr="w";},
           function(){x.b.items=its0;x.b.more=more0;if(tn==null)delete nx.ts;else nx.ts=tn;delete nx.sw;delete nx.sx;delete nx.sxr;})){done=true;break;}}}
       /* 3 it goes (the block keeps another exercise) */
-      if(x.b.items.filter(vis).length>=2&&!grpLast(s,x.it)&&tryIt(function(){x.it.gone=1;x.it.pkd=1;},function(){delete x.it.gone;delete x.it.pkd;})){done=true;break;}}
+      if((x.b.items.filter(vis).length>=2||(x.fav&&x.b.fav))&&!grpLast(s,x.it)&&tryIt(function(){x.it.gone=1;x.it.pkd=1;},function(){delete x.it.gone;delete x.it.pkd;})){done=true;break;}}
+    /* A-093: a circuit that holds p gives a round (floor 2) when its items could not give */
+    if(!done)s.blocks.some(function(b){if(!b.rounds||b.lowb||b.fav||b.warm||b.cool||b.add||b.trial||b.gx||b.skill||b.mu||b.hsb||b.lng||(D.short&&b.p>1))return false;
+      if(!b.items.some(function(it){return vis(it)&&itPat(it)===p;}))return false;var r=rounds(b,c,id),t0=b.tr;if(r<=2)return false;
+      return (done=tryIt(function(){b.tr=r-1;},function(){if(t0==null)delete b.tr;else b.tr=t0;}));});
     /* last: the emphasis anchor stays, but gives an extra set back (never under 3; the goal anchor is never cut) */
     if(!done&&lb){var an=lb.items.filter(function(it){return vis(it)&&it.anc&&!it.gan&&!it.gx&&itPat(it)===p&&setsOf(it,lb,c,id)>3;})[0];
       if(an){var x={it:an},a0=an.ts,na=setsOf(an,lb,c,id),v0=volSets(s,c,id),e0=est();an.ts=na-1;var okA=okFloors(volSets(s,c,id),v0),la=legAdd;if(!okA||((est()<lo&&est()<e0)&&!refill())){if(okA&&la)la();if(a0==null)delete an.ts;else an.ts=a0;}else done=true;}}
-    if(!done)break;ch=true;}
+    if(!done){stuck[p]=why||"2 sets";continue;}ch=true;}
+  var sk=Object.keys(stuck).filter(function(q){return over(q,volSets(s,c,id));});if(sk.length){s.pkx={};sk.forEach(function(q){s.pkx[q]=stuck[q];});}else delete s.pkx;
   return ch;}
 function legLog(l){return l.lg!=null?!!l.lg:(l.id==="KC"||l.id==="HO");}
 function ago(n){return n===Infinity?"still to do":(n===1?"was yesterday":"last done "+n+" days ago");}
@@ -4561,7 +4620,7 @@ document.getElementById("tstop").addEventListener("click",function(){stop();cloc
 render();
 /* A-054 (N-12): the test hook only outside the live site (file:, localhost, *.test) */
 var TESTENV=(function(){try{var h=location.hostname||"";return location.protocol==="file:"||h==="localhost"||h==="127.0.0.1"||/\.test$/.test(h);}catch(e){return false;}})();
-if(TESTENV)window.__kz={gymReq:gymReq,gymOK:gymOK,gymLack:gymLack,gymAct:gymAct,gymMiss:gymMiss,gymKey:gymKey,gymApply:gymApply,gymTest:gymTest,gymTestT:gymTestT,gymTestAll:gymTestAll,gymOpen:gymOpen,gymCatch:gymCatch,tFam:tFam,gymFz:gymFz,gymTok:gymTok,GYMEQ:GYMEQ,GYMQ:GYMQ,gymMore:gymMore,gymChip:gymChip,gymNH:gymNH,S0:S0,migNames:migNames,migName:migName,HOW84:HOW84,HOW89:HOW89,GYMX3:GYMX3,painRx:painRx,CAT89:CAT89,howto:howto,GYMX2:GYMX2,CATPLAN:CATPLAN,fitParse:fitParse,fitCrc:fitCrc,zipFit:zipFit,impUI:function(v){if(v!==undefined)IMP=v;return IMP;},impKind:impKind,impName:impName,effPace:effPace,easyPace:easyPace,tempoTxt:tempoTxt,barEx:barEx,barW:barW,harderVar:harderVar,owSave:owSave,owNew:owNew,owRow:owRow,owParse:owParse,tgReg:tgReg,tgUI:function(v){if(v!==undefined)TGU=v;return TGU;},tgMake:tgMake,tgParse:tgParse,tgS:tgS,tgShow:tgShow,tgHTML:tgHTML,tgAct:tgAct,tgKey:tgKey,tgDay:tgDay,tgClean:tgClean,tgLock:tgLock,TGIDL:TGIDL,favGroups:favGroups,favGrp:favGrp,FAVG:FAVG,migTitles:migTitles,updNames:updNames,WKS:WKS,parseBk:parseBk,lbKey:lbKey,planDedup:planDedup,dupWhy:dupWhy,sesHas:sesHas,pkLim:pkLim,funOf:funOf,bandLo:bandLo,runPm:runPm,runCheck:runCheck,riForm0:riForm0,hsStage:hsStage,isoQ:isoQ,HSB:HSB,hardTile:hardTile,warmNv:warmNv,warmRep:warmRep,WALT:WALT,KITS:KITS,perNow:perNow,transWk:transWk,patGrp:patGrp,dlDay:dlDay,TH:TH,THEMES:THEMES,honTiers:honTiers,rankLabel:rankLabel,rankExt:rankExt,RKSTEP:RKSTEP,yearRev:yearRev,perMonths:perMonths,pickNR:pickNR,TXX:TXX,hold:holdOn,holdHTML:holdHTML,runPh:runPh,riForm:riForm,easyKm:easyKm,longCap:longCap,paceHint:paceHint,runBase:runBase,ROT:ROT,ROTK:ROTK,rotApply:rotApply,PATK:PATK,P:P,blkNo:blkNo,accOf:accOf,accNow:accNow,accWord:accWord,accApply:accApply,ACCK:ACCK,ACCW:ACCW,lvUp:lvUp,lvLo:lvLo,lvTxt:lvTxt,lvNext:lvNext,bStand:bStand,pStand:pStand,LVQ:LVQ,LVN:LVN,lvScan:lvScan,goalNextOf:goalNextOf,plNoGoal:plNoGoal,gUp:gUp,GCHAIN:GCHAIN,goalNextHTML:goalNextHTML,ladTake:ladTake,ladNext:ladNext,topTwice:topTwice,wOn:wOn,ORD:ORD,LADN:LADN,restoreText:restoreText,rsp:function(){return RSP;},cycWk:cycWk,dLabY:dLabY,LOGMAX:LOGMAX,rhythm:rhythm,backSteps:backSteps,patDates:patDates,gapDays:gapDays,patKey:patKey,shortN:shortN,FOREARM:FOREARM,trainId:trainId,tiredSets:tiredSets,tired3:tired3,applyState:applyState,plAge:plAge,dlWk:dlWk,begRun:begRun,chGap:chGap,goalIsCheck:goalIsCheck,KMPOST:KMPOST,ADDB:ADDB,logVs:logVs,FOC:FOC,vUnits:vUnits,avail:avail,LEGK:LEGK,PATN:PATN,painApply:painApply,painOK:painOK,painU:painU,goalBlocked:goalBlocked,goalDay:goalDay,absFor:absFor,mSections:mSections,coolItems:coolItems,PAINRX:PAINRX,ABS:ABS,prevSt:prevSt,PREVK:PREVK,own:own,dOK:dOK,lim:lim,pauseOn:pauseOn,pausedDay:pausedDay,pauseEnd:pauseEnd,pauseTick:pauseTick,cbInfo:cbInfo,painRun:painRun,painHit:painHit,PAINN:PAINN,REHAB:REHAB,streaks:streaks,bandCaps:bandCaps,bandFit:bandFit,itPat:itPat,volSets:volSets,vs7:vs7,vBand:vBand,volBias:volBias,plBoost:plBoost,goalPat:goalPat,platHTML:platHTML,kgStep:kgStep,nextVar:nextVar,patLast:patLast,runPlan:runPlan,hard3OK:hard3OK,longMode:longMode,kmStat:kmStat,weekKm:weekKm,hardRunL:hardRunL,runInfo:runInfo,logMin:logMin,logLoad:logLoad,weekLoad:weekLoad,loadStat:loadStat,restDue:restDue,easyNext:easyNext,easyOpen:easyOpen,trialItems:trialItems,lastTv:lastTv,gTaper:gTaper,gTrend:gTrend,goalTick:goalTick,setsOf:setsOf,design:design,GOALS:GOALS,goalCur:goalCur,goalDef:goalDef,goalPos:goalPos,goalLine:goalLine,goalCheck:goalCheck,setGoal:setGoal,saveRun:saveRun,xpTotal:xpTotal,favCatalog:favCatalog,blDays:blDays,ADDBI:ADDBI,loveFinIdx:loveFinIdx,patLast:patLast,kitOn:kitOn,kitGroup:kitGroup,kitReq:kitReq,kitCan:kitCan,KPOOL:KPOOL,LOC:LOC,cleanImport:cleanImport,weekPlan:weekPlan,WK:WK,termNote:termNote,weekHTML:weekHTML,blockSec:blockSec,bkJSON:bkJSON,bkDue:bkDue,MAXBK:MAXBK,tb:function(){return TB;},honours:function(){return honours();},estMin:estMin,wuSets:wuSets,legDay:legDay,DURMAX:DURMAX,legSets:legSets,legLog:legLog,hist:hist,today:function(s){if(s)TODAY=s;return TODAY;},day:day,saveTrain:saveTrain,recAll:recAll,recTrain:recTrain,S:S,NAMES:NAMES,D:function(){return D;},setD:function(x){D=x;},parseTrack:parseTrack,target:target,GYM:GYM,HOME:HOME,lvl:lvl,ctx:ctx,isoP:isoP,render:render,startRest:startRest,isKick:isKick,skillPlan:skillPlan,runRec:runRec,rounds:rounds,curVar:curVar,morning:morning,mSections:mSections,COOLS:COOLS,MMOD:MMOD,restore:function(t,w){var r=restoreText(t,w);if(r&&RSP)applyState(RSP.b,RSP.where,rsToast(RSP.b),true);return r;},love:{derive:loveDerive,open:loveOpen,pick:lovePick,unlock:loveUnlock,day:loveDay,on:loveOn,LV:LV,KK:LOVEKK,MIN:LOVEMIN}};
+if(TESTENV)window.__kz={grpLast:grpLast,isFavIt:isFavIt,vHot:vHot,baseFill:baseFill,fillSteps:fillSteps,gymReq:gymReq,gymOK:gymOK,gymLack:gymLack,gymAct:gymAct,gymMiss:gymMiss,gymKey:gymKey,gymApply:gymApply,gymTest:gymTest,gymTestT:gymTestT,gymTestAll:gymTestAll,gymOpen:gymOpen,gymCatch:gymCatch,tFam:tFam,gymFz:gymFz,gymTok:gymTok,GYMEQ:GYMEQ,GYMQ:GYMQ,gymMore:gymMore,gymChip:gymChip,gymNH:gymNH,S0:S0,migNames:migNames,migName:migName,HOW84:HOW84,HOW89:HOW89,GYMX3:GYMX3,painRx:painRx,CAT89:CAT89,howto:howto,GYMX2:GYMX2,CATPLAN:CATPLAN,fitParse:fitParse,fitCrc:fitCrc,zipFit:zipFit,impUI:function(v){if(v!==undefined)IMP=v;return IMP;},impKind:impKind,impName:impName,effPace:effPace,easyPace:easyPace,tempoTxt:tempoTxt,barEx:barEx,barW:barW,harderVar:harderVar,owSave:owSave,owNew:owNew,owRow:owRow,owParse:owParse,tgReg:tgReg,tgUI:function(v){if(v!==undefined)TGU=v;return TGU;},tgMake:tgMake,tgParse:tgParse,tgS:tgS,tgShow:tgShow,tgHTML:tgHTML,tgAct:tgAct,tgKey:tgKey,tgDay:tgDay,tgClean:tgClean,tgLock:tgLock,TGIDL:TGIDL,favGroups:favGroups,favGrp:favGrp,FAVG:FAVG,migTitles:migTitles,updNames:updNames,WKS:WKS,parseBk:parseBk,lbKey:lbKey,planDedup:planDedup,dupWhy:dupWhy,sesHas:sesHas,pkLim:pkLim,funOf:funOf,bandLo:bandLo,runPm:runPm,runCheck:runCheck,riForm0:riForm0,hsStage:hsStage,isoQ:isoQ,HSB:HSB,hardTile:hardTile,warmNv:warmNv,warmRep:warmRep,WALT:WALT,KITS:KITS,perNow:perNow,transWk:transWk,patGrp:patGrp,dlDay:dlDay,TH:TH,THEMES:THEMES,honTiers:honTiers,rankLabel:rankLabel,rankExt:rankExt,RKSTEP:RKSTEP,yearRev:yearRev,perMonths:perMonths,pickNR:pickNR,TXX:TXX,hold:holdOn,holdHTML:holdHTML,runPh:runPh,riForm:riForm,easyKm:easyKm,longCap:longCap,paceHint:paceHint,runBase:runBase,ROT:ROT,ROTK:ROTK,rotApply:rotApply,PATK:PATK,P:P,blkNo:blkNo,accOf:accOf,accNow:accNow,accWord:accWord,accApply:accApply,ACCK:ACCK,ACCW:ACCW,lvUp:lvUp,lvLo:lvLo,lvTxt:lvTxt,lvNext:lvNext,bStand:bStand,pStand:pStand,LVQ:LVQ,LVN:LVN,lvScan:lvScan,goalNextOf:goalNextOf,plNoGoal:plNoGoal,gUp:gUp,GCHAIN:GCHAIN,goalNextHTML:goalNextHTML,ladTake:ladTake,ladNext:ladNext,topTwice:topTwice,wOn:wOn,ORD:ORD,LADN:LADN,restoreText:restoreText,rsp:function(){return RSP;},cycWk:cycWk,dLabY:dLabY,LOGMAX:LOGMAX,rhythm:rhythm,backSteps:backSteps,patDates:patDates,gapDays:gapDays,patKey:patKey,shortN:shortN,FOREARM:FOREARM,trainId:trainId,tiredSets:tiredSets,tired3:tired3,applyState:applyState,plAge:plAge,dlWk:dlWk,begRun:begRun,chGap:chGap,goalIsCheck:goalIsCheck,KMPOST:KMPOST,ADDB:ADDB,logVs:logVs,FOC:FOC,vUnits:vUnits,avail:avail,LEGK:LEGK,PATN:PATN,painApply:painApply,painOK:painOK,painU:painU,goalBlocked:goalBlocked,goalDay:goalDay,absFor:absFor,mSections:mSections,coolItems:coolItems,PAINRX:PAINRX,ABS:ABS,prevSt:prevSt,PREVK:PREVK,own:own,dOK:dOK,lim:lim,pauseOn:pauseOn,pausedDay:pausedDay,pauseEnd:pauseEnd,pauseTick:pauseTick,cbInfo:cbInfo,painRun:painRun,painHit:painHit,PAINN:PAINN,REHAB:REHAB,streaks:streaks,bandCaps:bandCaps,bandFit:bandFit,itPat:itPat,volSets:volSets,vs7:vs7,vBand:vBand,volBias:volBias,plBoost:plBoost,goalPat:goalPat,platHTML:platHTML,kgStep:kgStep,nextVar:nextVar,patLast:patLast,runPlan:runPlan,hard3OK:hard3OK,longMode:longMode,kmStat:kmStat,weekKm:weekKm,hardRunL:hardRunL,runInfo:runInfo,logMin:logMin,logLoad:logLoad,weekLoad:weekLoad,loadStat:loadStat,restDue:restDue,easyNext:easyNext,easyOpen:easyOpen,trialItems:trialItems,lastTv:lastTv,gTaper:gTaper,gTrend:gTrend,goalTick:goalTick,setsOf:setsOf,design:design,GOALS:GOALS,goalCur:goalCur,goalDef:goalDef,goalPos:goalPos,goalLine:goalLine,goalCheck:goalCheck,setGoal:setGoal,saveRun:saveRun,xpTotal:xpTotal,favCatalog:favCatalog,blDays:blDays,ADDBI:ADDBI,loveFinIdx:loveFinIdx,patLast:patLast,kitOn:kitOn,kitGroup:kitGroup,kitReq:kitReq,kitCan:kitCan,KPOOL:KPOOL,LOC:LOC,cleanImport:cleanImport,weekPlan:weekPlan,WK:WK,termNote:termNote,weekHTML:weekHTML,blockSec:blockSec,bkJSON:bkJSON,bkDue:bkDue,MAXBK:MAXBK,tb:function(){return TB;},honours:function(){return honours();},estMin:estMin,wuSets:wuSets,legDay:legDay,DURMAX:DURMAX,legSets:legSets,legLog:legLog,hist:hist,today:function(s){if(s)TODAY=s;return TODAY;},day:day,saveTrain:saveTrain,recAll:recAll,recTrain:recTrain,S:S,NAMES:NAMES,D:function(){return D;},setD:function(x){D=x;},parseTrack:parseTrack,target:target,GYM:GYM,HOME:HOME,lvl:lvl,ctx:ctx,isoP:isoP,render:render,startRest:startRest,isKick:isKick,skillPlan:skillPlan,runRec:runRec,rounds:rounds,curVar:curVar,morning:morning,mSections:mSections,COOLS:COOLS,MMOD:MMOD,restore:function(t,w){var r=restoreText(t,w);if(r&&RSP)applyState(RSP.b,RSP.where,rsToast(RSP.b),true);return r;},love:{derive:loveDerive,open:loveOpen,pick:lovePick,unlock:loveUnlock,day:loveDay,on:loveOn,LV:LV,KK:LOVEKK,MIN:LOVEMIN}};
 })();
 
 if("serviceWorker" in navigator&&window.top===window.self){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}
