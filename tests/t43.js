@@ -133,7 +133,7 @@ const polluted=w=>({}).polluted!==undefined||({}).x!==undefined||w.eval('({}).po
  x.$('#bk').value=bk;x.$('[data-a=imp]').click();x.$('[data-a=rsok]').click();x.$('#bk').value=bk;x.$('[data-a=imp]').click();x.$('[data-a=rsok]').click();
  const p2=JSON.parse(x.w.localStorage.getItem('kz_app_v3_prev'));if(!p2||p2.s.logs.length!==5)issue('prev not the last replaced state');
  // older than 1 day: no undo, removed on start
- const old={at:Date.now()-864e5-1000,s:{profile:{},logs:logs(1)}};
+ const old={at:clock.now(CLK)-864e5-1000,s:{profile:{},logs:logs(1)}};
  const y=boot(Object.assign(JSON.parse(x.w.localStorage.getItem('kz_app_v3')),{tab:'mehr'}),null,w=>w.localStorage.setItem('kz_app_v3_prev',JSON.stringify(old)));
  y.k.render();if(y.$('[data-a=rsundo]'))issue('undo offered after 1 day');if(y.w.localStorage.getItem('kz_app_v3_prev'))issue('stale prev not removed');
  // restore into fresh storage stays one step (nothing to replace)

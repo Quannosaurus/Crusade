@@ -71,7 +71,7 @@ if(D.ex['a_sbd#0'])issue('Ausgelassene Übung wurde trotzdem gespeichert');
 // next session target for weighted
 const it=A.k.S('KA',{phase:1}).blocks[3].items[0];console.log('Nächste Vorgabe Weste:',JSON.stringify(A.k.target(it,1)));
 // 3 Tuesday no-kick
-const tue=(()=>{const x=new Date();return x.getDay();})();
+const tue=new Date(clock.now(CLK)).getDay();/* weekday of the test day (A-085) */
 A.k.D().kickDays=[tue];A.k.render();A.click('.nav [data-tab=start]');
 if(!/No kickboxing today/.test(A.txt()))issue('Dienstag-Alternative fehlt');else{A.click('[data-a=nokick]');console.log('Ohne Kickboxen:',A.$('.big.rec span:last-child')?A.$('.big.rec span:last-child').textContent:'(keine Empfehlung markiert)');}
 // 4 test session writes profile

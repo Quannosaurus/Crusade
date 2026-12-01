@@ -20,7 +20,7 @@ function boot(pre,clk){const dom=new JSDOM(html,{runScripts:'outside-only',url:'
   w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,errs,$:s=>w.document.querySelector(s),$$:s=>[...w.document.querySelectorAll(s)]};}
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const TD='2026-11-16',KB='Cable kickbacks';
-function base(k){const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,start:'2026-10-05',tab:'start',emph:'bal',loc:'g',fav:[],kickDays:[],bkTs:Date.now()});
+function base(k){const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,start:'2026-10-05',tab:'start',emph:'bal',loc:'g',fav:[],kickDays:[],bkTs:clock.now(TD)});
   Object.assign(D.profile,{pull:10,dips:15,push:25,expl:5,mu:0,hsw:30,hang:45});D.skills={hs:true,mu:true,ls:false,fl:false,pl:false};k.today(TD);
   D.logs=[{d:addD(TD,-3),id:'KC',t:'Strength C',rpe:6,lg:1},{d:addD(TD,-2),id:'RE',t:'Easy run',rpe:4,km:5,min:32}];return D;}
 const names=s=>s.blocks.map(b=>b.name+':'+b.items.map(it=>it.opts.map(o=>o.n).join('/')).join(',')+':'+(b.rounds||'')).join(' | ');

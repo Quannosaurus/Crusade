@@ -65,7 +65,7 @@ for(const [th,word] of [['templar','Swear a vow'],['plain','Set a goal'],['sangu
 // ---------- A-029 ----------
 const {sim,addD}=require('./fixtures/sim.js');const PROF=require('./fixtures/profiles.json');
 function prof(z,i,o){const k=z.k,D=k.D(),p=PROF[i];const S0='2026-10-05';k.today(S0);
-  Object.assign(D.profile,p.prof);Object.assign(D,{focus:p.focus,emph:p.emph,skills:Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills),kickDays:p.kick.slice(),loc:'g',onb:true,seenFocus:true,seenFav:true,start:S0,fav:(p.fav||[]).slice(),bkTs:Date.now()},o||{});
+  Object.assign(D.profile,p.prof);Object.assign(D,{focus:p.focus,emph:p.emph,skills:Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills),kickDays:p.kick.slice(),loc:'g',onb:true,seenFocus:true,seenFav:true,start:S0,fav:(p.fav||[]).slice(),bkTs:clock.now(CLK)},o||{});
   return D;}
 const PLAINBAD=/crusade|Emperor|\boath\b|\bvow\b|Templar|heretic|battle|Battle day|First Oath|Dawn Vigil|Iron Week|Lever of Faith|Trial of Strength|the challenge/i;
 // Today: quote, card name · length, run "Also possible", header order, done card

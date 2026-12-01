@@ -34,7 +34,7 @@ r=sim('WENIG ZEIT: 2× pro Woche (Mi, So)',56,(i,wd)=>[3,0].includes(wd));
 r=sim('OFT AM LIMIT',28,()=> 'limit');
 // pause week counting
 {const {k}=boot();const D=k.D();D.start='2026-09-01';D.logs=[{d:'2026-09-02',id:'KA',rpe:6},{d:'2026-09-09',id:'KA',rpe:6}];
- const c=k.ctx(ds(new Date()));console.log('\nPause seit September → Woche',c.week);if(c.week>4)issue('Pausenwochen zählen mit');}
+ const c=k.ctx(ds(new Date(clock.now(CLK))));console.log('\nPause seit September → Woche',c.week);if(c.week>4)issue('Pausenwochen zählen mit');}
 // Profiles
 function sess(label,prof,ph){const {k}=boot();const D=k.D();Object.assign(D.profile,prof);D.onb=true;
  console.log('\n'+label+' (Stufe '+['Basis','Fortg.','Profi'][k.lvl()]+')');
@@ -43,8 +43,8 @@ function sess(label,prof,ph){const {k}=boot();const D=k.D();Object.assign(D.prof
 sess('ANFÄNGER',{pull:2,dips:3,push:8,expl:0,negmu:0,mu:0,tuck:8,lsit:0,hsw:8,hsf:0,pike:3});
 sess('PROFI',{pull:20,dips:30,expl:12,negmu:10,mu:8,tuck:60,lsit:30,hsw:90,hsf:30,pike:25},2);
 // target logic
-{const {k}=boot();const D=k.D();const it=k.S('KA',{phase:1}).blocks[3].items[0];const t=ds(new Date());
- const ago=n=>{const x=new Date();x.setDate(x.getDate()-n);return ds(x);};
+{const {k}=boot();const D=k.D();const it=k.S('KA',{phase:1}).blocks[3].items[0];const t=ds(new Date(clock.now(CLK)));
+ const ago=n=>{const x=new Date(clock.now(CLK));x.setDate(x.getDate()-n);return ds(x);};
  const cases=[['normal',{r:4,d:ago(3)}],['oben',{r:6,d:ago(3)}],['unten',{r:1,d:ago(3)}],['Limit',{r:4,d:ago(3),hold:true}],['12 Tage Pause',{r:5,d:ago(12)}],['40 Tage Pause',{r:5,d:ago(40)}]];
  cases.forEach(([n,st])=>{D.ex['a_expu#0']=st;console.log(' Ziel '+n+':',JSON.stringify(k.target(it,0)));});
  D.ex['a_expu#1']={r:6,w:5,d:ago(3)};console.log(' Weste oben:',JSON.stringify(k.target(it,1)));
