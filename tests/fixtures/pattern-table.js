@@ -11,6 +11,15 @@ const ROWS=[
   // A-069 gym catalogue forms
   ...'y_sip y_fly'.split(' ').map(k=>[k,'*','push','push']),['y_dl','*','hinge','hip'],
   ...'y_hs y_le'.split(' ').map(k=>[k,'*','legs','knee']),['y_jk','*','core','core'],
+  // A-084 catalogue gap closure: presses/rows by pattern, triceps push, carry and holds core, adduction its own group (hipad),
+  // shrugs, raises, rear-delt fly and curls pattern-free
+  ...'y_bp y_cgb y_ohp y_idp y_cfly y_fepu y_cot'.split(' ').map(k=>[k,'*','push','push']),
+  ...'y_bor y_smr y_apm y_wch y_chu'.split(' ').map(k=>[k,'*','pull','pull']),
+  ...'y_fsq y_slp y_sss y_brl'.split(' ').map(k=>[k,'*','legs','knee']),
+  ...'y_tbd y_drd y_bht y_slht y_smht'.split(' ').map(k=>[k,'*','hinge','hip']),
+  ...'y_fc y_hb y_pl'.split(' ').map(k=>[k,'*','core','core']),
+  ['y_cad','*','','hipad'],['y_shr','*','','shoulder'],['y_mlr','*','','shoulder'],['y_crd','*','','shoulder'],
+  ...'y_crh y_sac y_idc y_prc'.split(' ').map(k=>[k,'*','','arms']),
   // legs (knee-dominant)
   ...'c_sq c_lu g_bss g_su gl_sq h_sq'.split(' ').map(k=>[k,'*','legs','knee']),
   // hinge = hip extension (x_be bench and a_hyp included)
@@ -30,7 +39,7 @@ const ROWS=[
   // core
   ...'x_aw x_db x_lr x_pal x_sp kp_pal kp_rot'.split(' ').map(k=>[k,'*','core','core']),
   // variant-dependent arms: only chin-up negatives pull
-  ['u_cur','EZ-bar curls','','arms'],['u_cur','Dumbbell curls','','arms'],['u_cur','Band curls','','arms'],['u_cur','Chin-up negatives','pull','arms'],
+  ['u_cur','EZ-bar curls','','arms'],['u_cur','Dumbbell curls','','arms'],['u_cur','Band curls','','arms'],['u_cur','Chin-up negatives','pull','arms'],['u_cur','Cable curls','','arms'],
   // pattern-free accessory (leg accessory: calf raises and abduction never count for legs)
   ['c_calf','*','','calf'],['c_tib','*','','calf'],['g_ab','*','','hipab'],['c_gm','*','','hipab'],['kp_cop','*','','hipad'],
   ['b2_cu','*','','arms'],['fa_rc','*','','fore'],['fa_wc','*','','fore'],
@@ -40,7 +49,7 @@ const ROWS=[
 const HOME_GROUP={x_be:'core'};
 // Fixed items with real load: [block, first option ('*' any), pattern, counted sets (null = by level)]; deload/warm-up
 // fixed items carry no load. One set per started 10 reps of the dose (EMOM 10 × 2 → 2, "30" → 3). Core Blitz: rounds / 2.
-const FIXED=[['Muscle-Up EMOM','*','pull',2],['Muscle-Up-Skill','*','pull',null],['Block 2','Push-Ups','push',3],['Block 3','Bodyweight Rows','pull',3],['Block 4','Jumping Squats','legs',3]];
+const FIXED=[['Muscle-Up EMOM','*','pull',2],['Muscle-Up-Skill','*','pull',null],['Block 2','Push-ups','push',3],['Block 3','Bodyweight Rows','pull',3],['Block 4','Jumping Squats','legs',3]];
 const BLITZ={full:4,mini:2};
 // A-052 pain doctrine for the rotation sets B/C: one row per exercise name with the pain regions that filter it
 // (w wrist, s shoulder, e elbow, k knee, b lower back, a ankle, h hip; '' = none), written down by hand. A new
@@ -139,7 +148,7 @@ const PAIN=[
 ];
 // A-064: every knee-flexion form (pattern hinge, never legs) and every adductor form (group hipad, no pattern), by name.
 const KNEEF=['Leg curl machine','Nordic Curls','Nordic curls, feet under the sofa'];
-const ADDF=['Copenhagen Plank','Adductor machine','Short-lever adductor plank','Side-lying adductor raises'];
+const ADDF=['Copenhagen Plank','Adductor machine','Short-lever adductor plank','Side-lying adductor raises','Cable hip adduction'];
 const pk=k=>String(k||'').replace(/^(mx_|fav_)+/,'');
 function row(key,name){const k=pk(key);return ROWS.find(r=>r[0]===k&&r[1]===name)||ROWS.find(r=>r[0]===k&&r[1]==='*')||null;}
 function pattern(key,name){const r=row(key,name);return r?r[2]:undefined;}

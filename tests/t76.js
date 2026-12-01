@@ -42,8 +42,8 @@ function unitE(html){const bad=[];const {k}=boot(html),cat=k.favCatalog();
     if(n==='Diagonal jackknife'){if(!can('h'))bad.push('e: '+n+' not available at home');}else{if(can('h'))bad.push('e: '+n+' available at home');if(!can('g'))bad.push('e: '+n+' not available in the gym');}});return bad;}
 function run(html){return [].concat(unitA(html),unitB(html),unitC(html),unitD(html),unitE(html));}
 run(HTML0).forEach(issue);
-const MUT=[['a',[['push:"y_sip y_fly a2_dtp','push:"y_fly a2_dtp'],['core:"y_jk x_aw','core:"y_jk y_sip x_aw']],'a'],
-  ['b',[['hinge:"y_dl c_rdl','hinge:"c_rdl'],['legs:"y_hs y_le c_sq','legs:"y_hs y_le y_dl c_sq']],'b'],
+const MUT=[['a',[['y_cot y_sip y_fly a2_dtp','y_cot y_fly a2_dtp'],['y_pl y_jk x_aw','y_pl y_jk y_sip x_aw']],'a'],
+  ['b',[['y_smht y_dl c_rdl','y_smht c_rdl'],['y_brl y_hs y_le c_sq','y_brl y_hs y_le y_dl c_sq']],'b'],
   ['c',[['GLUTES().concat(GLUTEX(),UPPERX(),COREX(),GYMX())','GLUTES().concat(GLUTEX(),UPPERX(),COREX())']],'c'],
   ['d',[['itPat(it,i)===pt&&!sesHas(s,cp(it,i),it)','itPat(it,i)===pt']],'d'],
   ['e',[['["Hack squat|g|w"','["Hack squat||w"']],'e']];

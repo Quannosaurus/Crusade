@@ -37,7 +37,7 @@ const shown=(k,s)=>{const out=[];s.blocks.forEach(b=>{if(b.warm||b.cool||b.trial
 // level 0 vs level 1 on the same items
 {const z=boot(),k=z.k,D=setup(k,prof('Captain'),START);k.today(TD);D.logs=[{d:addD(TD,-20),id:'KA',t:'KA',rpe:6}];const b2=s=>s.blocks.find(b=>b.name==='Block 2');
  const pu=s=>{const it=b2(s).items.find(x=>x.fp==='push');return it.opts[k.curVar(it,'g')].n;};const hi=pu(k.S('CH',k.ctx(TD)));
- Object.assign(D.profile,{pull:0,dips:0,mu:0});const lo=pu(k.S('CH',k.ctx(TD)));if(hi!=='Push-Ups'||!/easier/.test(lo))issue('level 1 → '+hi+', level 0 → '+lo+' (want Push-Ups / the easy variant)');}
+ Object.assign(D.profile,{pull:0,dips:0,mu:0});const lo=pu(k.S('CH',k.ctx(TD)));if(hi!=='Push-ups'||!/easier/.test(lo))issue('level 1 → '+hi+', level 0 → '+lo+' (want Push-ups / the easy variant)');}
 
 // 2 M-6: no trial the day after a hard other activity; a trial on such a day: anchor only with 2 sets, no jumps
 ['Partner lower','Partner glutes','Captain'].forEach(pn=>{const z=boot(),k=z.k,D=setup(k,prof(pn),START);D.kickDays=[];

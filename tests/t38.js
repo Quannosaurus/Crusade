@@ -11,7 +11,10 @@ const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
 const R=path.resolve(__dirname,'..');
 const html=fs.readFileSync(R+'/.build/index.html','utf8').replace(/<link[^>]*>/g,'');
 const P=[];const issue=m=>P.push(m);
-function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};const errs=[];
+// A-084: the reload boots with the clock on the test day (clk): load() drops day progress older than 14 days by the real clock,
+// so a fixed test day 15+ days in the past lost its additions on reload (failed from 01.12.2026 on, date-dependent).
+function boot(pre,clk){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};const errs=[];
+  if(clk){const RD=w.Date,T=new RD(clk+'T12:00:00').getTime();class FD extends RD{constructor(...a){if(a.length)super(...a);else super(T);}static now(){return T;}}w.Date=FD;}
   w.addEventListener('error',e=>errs.push(e.message));if(pre)w.localStorage.setItem('kz_app_v3',typeof pre==='string'?pre:JSON.stringify(pre));
   w.URL.createObjectURL=()=>'blob:x';w.URL.revokeObjectURL=()=>{};w.HTMLAnchorElement.prototype.click=function(){};
   w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,errs,$:s=>w.document.querySelector(s),$$:s=>[...w.document.querySelectorAll(s)]};}
@@ -63,7 +66,7 @@ let taps=0;const tap=(x,sel)=>{const e=x.$(sel);if(!e)throw new Error('missing '
  D.pain.e=false;x.k.render();
  // reload: still there; next day: gone
  x.k.render();const ls=x.w.localStorage.getItem('kz_app_v3');
- const y=boot(ls);y.k.today(TD);y.k.D().tab='train';y.k.render();if(!y.$('details[data-blk="KA-80"]')||!/Cable kickbacks/.test(y.$('details[data-blk="KA-80"]').textContent))issue('additions gone after reload');
+ const y=boot(ls,TD);y.k.today(TD);y.k.D().tab='train';y.k.render();if(!y.$('details[data-blk="KA-80"]')||!/Cable kickbacks/.test(y.$('details[data-blk="KA-80"]').textContent))issue('additions gone after reload');
  y.k.today(addD(TD,1));y.k.day().pick='KA';y.k.render();if(y.$('details[data-blk="KA-80"]')||sess(y.k,'KA').blocks.some(b=>b.add))issue('additions still there the next day');
  // remove with one tap; inputs of the other addition move with it
  const dd=x.k.day();dd.add=['Dumbbell curls',KB];dd.inp={'KA-80-1':{s:['12','11','10'],w:'15'}};dd.done={'KA-80-0':1};x.k.render();

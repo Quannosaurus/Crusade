@@ -32,7 +32,7 @@ const sets=(k,S,c,id)=>S.blocks.reduce((a,b)=>b.warm||b.cool?a:a+b.items.reduce(
     res.push(id+'/'+wk+' '+n0+'→'+n1+' ('+S1.min+' min)');});
   rep.push('strength hold: '+res.join(' · '));}
 // 3 no standstill step back, no ladder offer, stall not counted while holding
-{const {k}=boot();const D=setup(k,5);D.hold.str=true;const it=k.P('h_pu',8,20,'reps','',['Archer Push-Ups','Diamond Push-Ups']);
+{const {k}=boot();const D=setup(k,5);D.hold.str=true;const it=k.P('h_pu',8,20,'reps','',['Archer Push-Ups','Diamond push-ups']);
   D.ex['h_pu#0']={r:12,w:0,d:addD(k.today(),-3),stall:3};let g=k.target(it,0);if(g.reset)issue('standstill reset while holding: '+g.note);
   D.ex['h_pu#0']={r:20,w:0,d:addD(k.today(),-3),stall:0};D.logs.push({d:addD(k.today(),-10),id:'HO',t:'HO',rpe:6,ex:{'h_pu#0':[20,0]}},{d:addD(k.today(),-3),id:'HO',t:'HO',rpe:6,ex:{'h_pu#0':[20,0]}});D.logs.sort((a,b)=>a.d<b.d?-1:1);
   g=k.target(it,0);if(g.lad)issue('ladder offered while holding');D.hold.str=false;const g2=k.target(it,0);rep.push('stall 3 → '+(g.reset?'reset':'no reset')+', ladder while holding '+(g.lad?'yes':'no')+' (off: '+(g2.lad?'offered':'none')+')');
