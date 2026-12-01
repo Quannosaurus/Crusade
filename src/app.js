@@ -3954,7 +3954,8 @@ function parseTrack(txt){
       prev=[la,lo]; if(tm){var t=Date.parse(tm.textContent); if(!isNaN(t)){ if(t0===null)t0=t; t1=t; }} }
     if(t0!==null) sec=(t1-t0)/1000; }
   if(!(m>0)) return null;
-  return {km:Math.round(m/10)/100,min:Math.round(sec/6)/10};
+  /* A-085: the time to the second like every other way in (A-083): decimal minutes with 3 places, 27:10 → 27.167 */
+  return {km:Math.round(m/10)/100,min:Math.round(sec/60*1000)/1000};
 }
 /* A-080: activity file import (FIT, also inside the ZIP of an "export original"). Everything happens on the device:
    own decoder, no library, no request. Only the totals of each session message are read (sport, start, timer time,

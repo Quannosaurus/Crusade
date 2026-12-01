@@ -5,11 +5,14 @@
 // c) past day: a run with 27 min 12 s logs 27.2; a class with minutes only keeps its duration.
 // d) display: the Chronicle shows "27:12" and the pace rounds without "x:60" (5.9995 min/km → 6:00).
 // e) A-083: after the run 27 min 10 s for 5 km → logged ≈ 27.167 (to the second, not 27.2), Chronicle shows 27:10, pace without ":60".
+// f) A-085: a GPX file (27:10 between first and last point) and a TCX file (lap 1630 s) on the run page fill the form with
+//    27 min 10 s and the run is logged ≈ 27.167; parseTrack keeps 3 decimals. Mutation "rounded to 0.1 min" turns it red.
 // One mutation per point must turn it red.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const clock=require('./clock'),CLK='2026-11-23';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const HTML0=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
 const P=[];const issue=m=>P.push(m);const rep=[];const TD='2026-11-23';
-function boot(html){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
+function boot(html){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
   w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);const k=w.__kz,D=k.D();
   Object.assign(D,{onb:true,seenFocus:true,loc:'g',logs:[],start:'2026-09-21',kickDays:[]});k.today(TD);return {w,k,d:w.document,D};}
 const set=(z,sel,v)=>{const e=z.d.querySelector(sel);e.value=v;e.dispatchEvent(new z.w.Event('change',{bubbles:true}));};
@@ -42,6 +45,25 @@ function run(html){const bad=[];
    D.tab='verlauf';k.render();const tx=d.getElementById('app').textContent;if(!/27:10/.test(tx))bad.push('e: Chronicle does not show 27:10');
    if(/:60/.test(tx))bad.push('e: Chronicle shows ":60"');}
   return bad;}
+/* f) A-085: GPX/TCX through the run page's file button (FileReader is asynchronous) */
+const GPX='<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>'+
+  '<trkpt lat="50.9000" lon="6.9000"><time>2026-11-20T07:00:00Z</time></trkpt><trkpt lat="50.9225" lon="6.9000"><time>2026-11-20T07:13:00Z</time></trkpt>'+
+  '<trkpt lat="50.9450" lon="6.9000"><time>2026-11-20T07:27:10Z</time></trkpt></trkseg></trk></gpx>';
+const TCX='<?xml version="1.0"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="Running">'+
+  '<Lap StartTime="2026-11-20T07:00:00Z"><TotalTimeSeconds>1000</TotalTimeSeconds><DistanceMeters>3000</DistanceMeters></Lap>'+
+  '<Lap StartTime="2026-11-20T07:16:40Z"><TotalTimeSeconds>630</TotalTimeSeconds><DistanceMeters>2000</DistanceMeters></Lap></Activity></Activities></TrainingCenterDatabase>';
+async function runF(html){const bad=[];
+  for(const [kind,name,txt] of [['GPX','run.gpx',GPX],['TCX','run.tcx',TCX]]){const z=boot(html),{k,d,D,w}=z;D.tab='run';k.day().run='RE';k.render();
+    const r=k.parseTrack(txt);if(!r||Math.abs(r.min-27.167)>1e-9)bad.push('f: '+kind+' parseTrack min '+(r&&r.min)+' (expected 27.167)');
+    const inp=d.getElementById('gfile');if(!inp){bad.push('f: no file button on the run page');continue;}
+    Object.defineProperty(inp,'files',{configurable:true,value:[new w.File([txt],name,{type:'application/xml'})]});inp.dispatchEvent(new w.Event('change',{bubbles:true}));
+    for(let i=0;i<50&&!k.day().fin.gmsg;i++)await new Promise(q=>setTimeout(q,20));
+    const fm=d.getElementById('f_min'),fs=d.getElementById('f_sec');
+    if(!fm||fm.value!=='27'||!fs||fs.value!=='10')bad.push('f: '+kind+' form shows '+(fm&&fm.value)+' min '+(fs&&fs.value)+' s (expected 27 min 10 s)');
+    if(!/27:10/.test(k.day().fin.gmsg||''))bad.push('f: '+kind+' import line '+JSON.stringify(k.day().fin.gmsg));
+    k.day().fin.rpe=4;d.querySelector('[data-a=saverun]').click();const l=D.logs[D.logs.length-1];
+    if(!l||Math.abs(l.min-27.167)>0.0006||Math.abs(l.km-5)>0.06)bad.push('f: '+kind+' logged '+(l&&(l.km+' km '+l.min+' min'))+' (expected 5 km ≈ 27.167)');}
+  return bad;}
 run(HTML0).forEach(issue);
 const MUT=[['a','return Math.round((a+b/60)*1000)/1000;}','return Math.round(a*1000)/1000;}','a'],
   ['b','function msPair(m){var t=Math.round((+m||0)*60);return m>0?[String(Math.floor(t/60)),String(t%60)]:["",""];}','function msPair(m){return m>0?[String(m),""]:["",""];}','a'],
@@ -49,8 +71,13 @@ const MUT=[['a','return Math.round((a+b/60)*1000)/1000;}','return Math.round(a*1
   ['c','mn=lim(msIn(g("bl_min"),g("bl_sec")),MINMAX)','mn=lim(g("bl_min"),MINMAX)','c'],
   ['e','min:mn===null?0:Math.round(mn*1000)/1000,pr:prs.length}','min:mn===null?0:Math.round(mn*10)/10,pr:prs.length}','e'],
   ['d','function pace(l){return mss(l.min/l.km)+"/km";}','function pace(l){var p=l.min/l.km;return Math.floor(p)+":"+pad(Math.round((p%1)*60))+"/km";}','d']];
+(async()=>{
+(await runF(HTML0)).forEach(issue);
 MUT.forEach(([n,a,b,u])=>{const m=HTML0.split(a).join(b);if(m===HTML0){issue('mutation '+n+': code not found');return;}
   let r;try{r=run(m);}catch(e){r=['crash '+e.message];}if(!r.some(x=>x.startsWith(u+':')||x.startsWith('crash')))issue('mutation '+n+' stays green');else rep.push('mutation '+n+': red');});
+{const a='return {km:Math.round(m/10)/100,min:Math.round(sec/60*1000)/1000};',b='return {km:Math.round(m/10)/100,min:Math.round(sec/6)/10};',m=HTML0.split(a).join(b);
+  if(m===HTML0)issue('mutation f: code not found');else{const r=await runF(m);if(r.filter(x=>/^f: (GPX|TCX)/.test(x)).length<2)issue('mutation f (rounded to 0.1 min) stays green: '+r.join('; '));else rep.push('mutation f: red ('+r.length+')');}}
 rep.forEach(r=>console.log(r));
 console.log('=== AUFFÄLLIGKEITEN ('+P.length+') ===');P.forEach(m=>console.log(' - '+m));
 process.exitCode=P.length?1:0;
+})();
