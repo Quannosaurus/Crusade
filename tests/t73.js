@@ -17,7 +17,7 @@ const clock=require('./clock'),CLK='2026-11-20';/* A-085: test day of this test,
 const HTML=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
 const TBL=require('./fixtures/pattern-table.js');const {longSim}=require('./fixtures/longsim.js');const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const TD='2026-11-20';
-const KNEERX=/\bleg curls?\b|nordic|hamstring curls?|glute[- ]ham|knee flexion/i,ADDRX=/adduct|copenhagen/i,RDLRX=/romanian deadlift/i;
+const KNEERX=/\bleg curls?\b|(?<!reverse )nordic|hamstring curls?|glute[- ]ham|knee flexion/i,ADDRX=/adduct|copenhagen/i,RDLRX=/romanian deadlift/i;
 const ORDER=['Pull','Push','Arms & shoulders','Squat & lunge','Glutes & hamstrings','Adductors','Calves','Core'];
 function boot(html){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
   w.addEventListener('error',e=>errs.push(e.message));w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {k:w.__kz,errs};}

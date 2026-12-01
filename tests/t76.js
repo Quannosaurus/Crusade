@@ -45,7 +45,7 @@ function run(html){return [].concat(unitA(html),unitB(html),unitC(html),unitD(ht
 run(HTML0).forEach(issue);
 const MUT=[['a',[['y_cot y_sip y_fly a2_dtp','y_cot y_fly a2_dtp'],['y_pl y_jk x_aw','y_pl y_jk y_sip x_aw']],'a'],
   ['b',[['y_smht y_dl c_rdl','y_smht c_rdl'],['y_brl y_hs y_le c_sq','y_brl y_hs y_le y_dl c_sq']],'b'],
-  ['c',[['GLUTES().concat(GLUTEX(),UPPERX(),COREX(),GYMX())','GLUTES().concat(GLUTEX(),UPPERX(),COREX())']],'c'],
+  ['c',[['GLUTES().concat(GLUTEX(),UPPERX(),COREX(),GYMX())','GLUTES().concat(GLUTEX(),UPPERX(),COREX())'],['var g3=GYMX3();','var g3=[];']],'c'],/* A-089: GYMX3 alternatives name GYMX forms too */
   ['d',[['itPat(it,i)===pt&&!sesHas(s,cp(it,i),it)','itPat(it,i)===pt']],'d'],
   ['e',[['["Hack squat|g|w"','["Hack squat||w"']],'e']];
 MUT.forEach(([n,rs,u])=>{let m=HTML0;for(const [a,b] of rs){const m2=m.split(a).join(b);if(m2===m){issue('mutation '+n+': code not found ('+a+')');return;}m=m2;}

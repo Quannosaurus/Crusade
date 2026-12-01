@@ -16,7 +16,7 @@
 //    ("missing here") but selectable
 // h) backup new ↔ new and new → old build (A-086 block cut out) without difference otherwise; cleanImport refuses unknown
 //    equipment ids, prototype names, more than 6 profiles, overlong names and an out-of-range selection
-// i) every one of the 313 catalogue exercises and every plan form has a checked requirement (independent table below)
+// i) every one of the 344 catalogue exercises (A-089: 313 + 31) and every plan form has a checked requirement (independent table below)
 // At least 10 mutations must turn it red.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');const sim=require('./fixtures/sim.js');
 const HTML0=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
@@ -48,8 +48,8 @@ function unitI(html){const bad=[];const {k}=boot(html),cat=k.favCatalog(),EQ=new
     r.forEach(cl=>cl.split('/').forEach(a=>a.split('+').forEach(id=>{if(!EQ.has(id))bad.push('i: '+nm+' needs unknown "'+id+'"');})));
     if(all[nm].req.indexOf('g')>=0&&!r.length)amb.push(nm);});
   Object.keys(REQ).forEach(nm=>{const o=all[nm];if(!o){bad.push('i: table name missing in app: '+nm);return;}const got=k.gymReq(o).slice().sort().join(' ')||'-';if(got!==REQ[nm])bad.push('i: '+nm+' needs "'+got+'" (table "'+REQ[nm]+'")');});
-  if(Object.keys(cat).length!==313)bad.push('i: catalogue holds '+Object.keys(cat).length);
-  if(!bad.length)rep.push('i: '+n+' forms (313 catalogue + plan/pool forms) with a checked requirement; gym-only without studio gear: '+amb.join(', '));return bad;}
+  if(Object.keys(cat).length!==344)/* A-089: catalogue part 3 */bad.push('i: catalogue holds '+Object.keys(cat).length);
+  if(!bad.length)rep.push('i: '+n+' forms (344 catalogue + plan/pool forms) with a checked requirement; gym-only without studio gear: '+amb.join(', '));return bad;}
 // a) no profile = profile without missing gear = the plan before
 function unitA(html){const bad=[];let n=0;
   for(const pr of [{focus:'bal',emph:'none'},{focus:'str',emph:'lower',skills:{mu:true,hs:false,fl:true,pl:false,ls:false}}]){const sig=[];

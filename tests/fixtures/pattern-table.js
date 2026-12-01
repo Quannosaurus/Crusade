@@ -20,12 +20,21 @@ const ROWS=[
   ...'y_fc y_hb y_pl'.split(' ').map(k=>[k,'*','core','core']),
   ['y_cad','*','','hipad'],['y_shr','*','','shoulder'],['y_mlr','*','','shoulder'],['y_crd','*','','shoulder'],
   ...'y_crh y_sac y_idc y_prc'.split(' ').map(k=>[k,'*','','arms']),
+  // A-089 catalogue part 3: presses, flyes, triceps and the kettlebell press push; high row pull; squat, lunge, knee extension
+  // and sled legs; rack pull, sumo deadlift and the glute-ham raise hinge; crunches, twists, slams and the get-up core;
+  // raises, upright rows, battle ropes pattern-free (shoulder), curls pattern-free (arms), calf raises calf
+  ...'z_ibp z_dfl z_lhf z_arn z_tkb z_kcp'.split(' ').map(k=>[k,'*','push','push']),['z_mhr','*','pull','pull'],
+  ...'z_smq z_rnd z_srl z_sld'.split(' ').map(k=>[k,'*','legs','knee']),
+  ...'z_rkp z_ssd z_ghr'.split(' ').map(k=>[k,'*','hinge','hip']),
+  ...'z_cru z_mcr z_rtw z_mbs z_tgu'.split(' ').map(k=>[k,'*','core','core']),
+  ...'z_frr z_upr z_btr'.split(' ').map(k=>[k,'*','','shoulder']),
+  ...'z_bcu z_ccu z_spc z_bbc'.split(' ').map(k=>[k,'*','','arms']),['z_scr','*','','calf'],
   // legs (knee-dominant)
   ...'c_sq c_lu g_bss g_su gl_sq h_sq'.split(' ').map(k=>[k,'*','legs','knee']),
   // hinge = hip extension (x_be bench and a_hyp included)
   ...'g_ht g_kb g_rdl g_fp g_45 b_gl a_hyp gl_ht gl_rdl'.split(' ').map(k=>[k,'*','hinge','hip']),
   // A-064 (doctrine of the Captain): knee flexion trains the hamstrings and counts to the posterior chain (hinge, group hip)
-  ['c_rdl','Romanian deadlift','hinge','hip'],['c_rdl','Leg curl machine','hinge','hip'],['c_rdl','Nordic Curls','hinge','hip'],
+  ['c_rdl','Romanian deadlift','hinge','hip'],['c_rdl','Leg curl machine','hinge','hip'],['c_rdl','Nordic Curls','hinge','hip'],['c_rdl','Seated leg curl','hinge','hip'],['c_rdl','Lying leg curl','hinge','hip'],
   ['h_ham','Single-leg glute bridge','hinge','hip'],['h_ham','Romanian deadlift','hinge','hip'],['h_ham','Nordic curls, feet under the sofa','hinge','hip'],
   ['b_jump','Kettlebell Swings','hinge','hip'],['b_jump','Box Jumps','legs','hip'],['b_jump','Jumping Squats','legs','hip'],
   ['x_be','Back extension bench','hinge','hip'],['x_be','Superman holds','core','hip'],['x_be','Bird dog','core','hip'],
@@ -147,7 +156,7 @@ const PAIN=[
   ["r_ur2","Table rows, feet elevated",""],
 ];
 // A-064: every knee-flexion form (pattern hinge, never legs) and every adductor form (group hipad, no pattern), by name.
-const KNEEF=['Leg curl machine','Nordic Curls','Nordic curls, feet under the sofa'];
+const KNEEF=['Leg curl machine','Nordic Curls','Nordic curls, feet under the sofa','Seated leg curl','Lying leg curl','Glute-ham raise'];  // A-089: seated / lying leg curl, glute-ham raise
 const ADDF=['Copenhagen Plank','Adductor machine','Short-lever adductor plank','Side-lying adductor raises','Cable hip adduction'];
 const pk=k=>String(k||'').replace(/^(mx_|fav_)+/,'');
 function row(key,name){const k=pk(key);return ROWS.find(r=>r[0]===k&&r[1]===name)||ROWS.find(r=>r[0]===k&&r[1]==='*')||null;}

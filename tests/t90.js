@@ -35,7 +35,7 @@ const NEW=[
 const PLAN=[['Push-ups','gl_push#0','push','Push'],['Goblet squat','gl_sq#1','legs','Squat & lunge'],['Cable curls','u_cur#4','','Arms & shoulders']];
 const OLD={'Band Pull-Aparts':'Band pull-aparts','Diamond Push-Ups':'Diamond push-ups','Pike Push-Ups':'Pike push-ups','Reverse Hyperextension':'Reverse hyperextension',
   'Band row':'Band rows','Single-leg glute bridges':'Single-leg glute bridge','Reverse Butterfly':'Reverse fly machine','Chin-Ups':'Chin-ups','Push-Ups':'Push-ups','Hollow Body Hold':'Hollow body hold'};
-const CATN=313;
+const CATN=344;/* A-089: 313 + 31 forms of catalogue part 3 (t94) */
 function boot(html,ls){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
   if(ls)w.localStorage.setItem('kz_app_v3',ls);w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);const k=w.__kz,D=k.D();
   Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',kickDays:[],focus:'bal'});if(!ls)Object.assign(D,{never:[],fav:[],logs:[],ex:{}});
@@ -107,7 +107,7 @@ function unitG(html){const bad=[];const {k}=boot(html),cat=k.favCatalog();
 function run(html,quick){return [].concat(unitA(html),unitB(html),quick?[]:unitC(html),unitD(html),unitE(html),unitF(html),unitG(html));}
 run(HTML0,false).forEach(issue);
 const MUT=[['a','CATPLAN().forEach(function(x){add(x[0],x[1]);});','','a'],
-  ['b','hinge:"y_tbd y_drd','hinge:"y_drd','b'],['b2','|adductors?|adduction|cossack|','|adductors?|cossack|','b'],
+  ['b','z_ghr y_tbd y_drd','z_ghr y_drd','b'],['b2','|adductors?|adduction|cossack|','|adductors?|cossack|','b'],
   ['c','["EZ-bar curls|g|w","Dumbbell curls|d|w","Band curls|b","Chin-up negatives|k","Cable curls|g|w"]','["Cable curls|g|w","EZ-bar curls|g|w","Dumbbell curls|d|w","Band curls|b","Chin-up negatives|k"]','c',false],
   ['d','"Band pull-aparts|b","Prone Y-T-W"','"Band Pull-"+"Aparts|b","Prone Y-T-W"','d'],
   ['e','  migNames(b);\n  return b;}','  return b;}','e'],

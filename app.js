@@ -280,7 +280,7 @@ function kitReq(o){var n=o.n.toLowerCase(),r=o.req.replace(/w/g,"");
   if(/parallettes/.test(n))r+="p";
   if(o.w||/dumbbell|kettlebell|goblet|weighted|vest/.test(n))r+="d";
   if(/band/.test(n))r+="b";
-  if(/chair|\bbox\b|bench|step-ups?|on a step|sofa|table|bulgarian|copenhagen|dragon flag|nordic/.test(n))r+="s";
+  if(/chair|\bbox\b|bench|step-ups?|on a step|sofa|table|bulgarian|copenhagen|dragon flag|nordic/.test(n)&&!/reverse nordic/.test(n))r+="s";
   return r;}
 function kitCan(o){var r=kitReq(o),k=D.kit||[];for(var i=0;i<r.length;i++){var ch=r[i];
     if(ch==="g")return false;if(ch==="p"){if(k.indexOf("s")<0)return false;continue;}if(ch==="x"){if(k.indexOf("k")<0&&k.indexOf("r")<0)return false;continue;}
@@ -306,17 +306,22 @@ function gymReq(o){if(typeof o==="string")o=O(o);var ck=o.n+"|"+o.req+"|"+(o.w?1
   if(/dumbbell/.test(n))add("db");
   if(/goblet|suitcase|farmer|weighted russian/.test(n)&&!has("db")&&!has("kb"))add("db/kb");
   if(!band&&/cable|pulldown|pull-down|pushdown/.test(n)&&!/on the floor/.test(n))add("cab");
-  if(/rowing machine|assisted pull-up machine|hack squat|leg extension|leg curl|abductor|adductor machine|reverse fly machine|chest press machine|chest fly|shoulder press machine|lateral raises|seated machine row|hip thrust machine|kickback machine|hip extension/.test(n)&&/machine|hack squat|leg extension|leg curl|abductor/.test(n)&&!has("smi")&&!has("lp"))add("mac");
+  if(/rowing machine|high row|machine crunch|assisted pull-up machine|hack squat|leg extension|leg curl|abductor|adductor machine|reverse fly machine|chest press machine|chest fly|shoulder press machine|lateral raises|seated machine row|hip thrust machine|kickback machine|hip extension/.test(n)&&/machine|hack squat|leg extension|leg curl|abductor/.test(n)&&!has("smi")&&!has("lp"))add("mac");
   if(/seated calf raises|standing calf raises/.test(n))add("mac/db");
   if(/chest-supported row/.test(n))add("mac/ben+db");
   if(/barbell|\bsz\b|ez-bar|back squat|front squat|bench press|seal row|good mornings/.test(n)&&!/hands behind head|sumo good|dumbbell/.test(n)&&!has("smi")&&!has("db"))add("bb");
-  if(/^romanian deadlift|^seated good mornings/.test(n))add("bb");
+  if(/^romanian deadlift|^seated good mornings|^rack pull/.test(n))add("bb");
+  /* A-089 */
+  if(/^upright row/.test(n))add("cab/bb/db");
+  if(/arnold press|concentration curls|spider curls|dumbbell chest fly/.test(n)&&!has("db"))add("db");
+  if(/spider curls|dumbbell chest fly/.test(n))add("ben");
+  if(/glute-ham/.test(n))add("bex");
   if(/hip thrust/.test(n)&&!/dumbbell|machine|smith|single-leg|barbell/.test(n))add("bb");
   if(/back extension|hyperextension bench|45°/.test(n))add("bex");
   else if(/reverse hyperextension/.test(n))add("bex/ben");
   if(/box jumps?/.test(n))add("box");
   else if(/box squat|step-ups?|on a step|feet on a chair|on a chair|incline push-ups on a chair|feet elevated|feet-elevated|bulgarian/.test(n)&&!/shoulders on a chair|row on a chair|hip thrust on a chair|lateral raises/.test(n))add("box/ben");
-  if(/bench|chairs?\b|sofa|\bbed\b|decline sit-ups|preacher|incline dumbbell|seal row|hip thrust|copenhagen|adductor plank|dragon flag|nordic|pullover|seated dumbbell/.test(n)&&r.indexOf("box/ben")<0&&!/or door|back extension|hyperextension|b-stance hip hinge|hip thrust machine|bench press machine/.test(n)&&!/on a chair\b.*squat/.test(n))add("ben");
+  if(/bench|chairs?\b|sofa|\bbed\b|decline sit-ups|preacher|incline dumbbell|seal row|hip thrust|copenhagen|adductor plank|dragon flag|nordic|pullover|seated dumbbell/.test(n)&&r.indexOf("box/ben")<0&&!/or door|back extension|hyperextension|b-stance hip hinge|hip thrust machine|bench press machine|reverse nordic/.test(n)&&!/on a chair\b.*squat/.test(n))add("ben");
   if(/preacher/.test(n))add("bb/db");
   if(/\bring/.test(n)&&!/bar\/rings/.test(n))add("ring");
   else if(/bar\/rings|bodyweight rows|explosive rows|l-rows|table rows|under a table|bodyweight bar curls/.test(n))add("smi/ring/pu");
@@ -329,7 +334,7 @@ function gymReq(o){if(typeof o==="string")o=O(o);var ck=o.n+"|"+o.req+"|"+(o.w?1
   if(q.indexOf("r")>=0&&!has("ring"))add("ring");
   if(q.indexOf("s")>=0&&!has("ben")&&!has("box"))add("box/ben");
   if(/^shrugs$/.test(n))add("db/bb");
-  else if((o.w||q.indexOf("d")>=0)&&!r.length&&!/machine|medicine ball/.test(n))add("db/kb");
+  else if((o.w||q.indexOf("d")>=0)&&!r.length&&!/machine|medicine ball|sled/.test(n))add("db/kb");
   GRC[ck]=r;return r;}
 function gymSet(){return Array.isArray(D.gyms)?D.gyms:[];}
 function gymAct(){var g=gymSet();if(!g.length)return null;if(g.length===1)return g[0];var i=D.gymSel;return g[typeof i==="number"&&i>=0&&i<g.length?i:0];}
@@ -349,7 +354,7 @@ function kitGroup(it,v){var q=v!=null?v:(it.opts?curVar(it,D.loc==="h"?"h":"g"):
 /* the name rules for pattern-free items (A-062: also the picker groups them) */
 function kitName(it){var n=it.opts.map(function(o){return o.n;}).join(" ").toLowerCase();
   if(/wrist|reverse curl/.test(n))return "fore";
-  if(/face pull|external rotation|y-raise|y-t-w|reverse fl|rear delt|shrug|lateral raise|serratus|scapula|pull-apart|t-raise/.test(n))return "shoulder";
+  if(/face pull|external rotation|y-raise|y-t-w|reverse fl|rear delt|shrug|lateral raise|front raise|upright row|battle rope|serratus|scapula|pull-apart|t-raise/.test(n))return "shoulder";
   if(/calf|tibialis/.test(n))return "calf";
   if(/copenhagen|adductor/.test(n))return "hipad";
   if(/abduct|band walk|hydrant|side-lying leg raise/.test(n))return "hipab";
@@ -551,7 +556,7 @@ function FOREARM(){return {acc:1,name:"Forearms & elbows",info:D.skills.mu?"Back
   P("fa_wc",15,20,"reps","Alternate wrist flexors and extensors",["Dumbbell wrist curls|g|w","Band wrist curls|b"],"more weight","2")]};}
 function LEGMINI(why){return {legs:1,name:"Compact legs",info:(why==="week"?"Second leg day this week":why==="ch"?"Legs on trial day too":"Leg day was a while ago")+" · 3 sets · 90 s rest",p:2,rest:90,items:[
   P("c_sq",6,10,"reps","",["Dumbbell Bulgarian split squat|g|w","Barbell back squat|g|w","Leg press|g|w","Assisted pistol squat"],"more weight","3",[3,0]),
-  P("c_rdl",8,12,"reps","Hips back, back straight",["Romanian deadlift|g|w","Leg curl machine|g|w","Nordic Curls"],"more weight","3")]};}
+  P("c_rdl",8,12,"reps","Hips back, back straight",["Romanian deadlift|g|w","Leg curl machine|g|w","Nordic Curls","Seated leg curl|g|w","Lying leg curl|g|w"],"more weight","3")]};}
 /* Lower-body emphasis: glute- and leg-focused exercises, rotated two per session. */
 function GLUTES(){return [
   P("g_ht",8,12,"reps","Chin tucked, ribs down, squeeze the glutes 2 s at the top",["Barbell hip thrust|g|w","Hip thrust machine|g|w","Single-leg glute bridge","Dumbbell hip thrust on a chair|sd|w"],"more weight","3"),
@@ -573,7 +578,7 @@ function GLUTEX(){var g=GLUTES();return [g[0],g[1],g[3],
 function UPPERX(){return [
   P("u_lat",10,15,"reps","Lead with the elbows, stop at shoulder height",["Cable lateral raises|g|w","Dumbbell lateral raises|d|w","Band lateral raises|b"],"more weight or slower","3"),
   P("u_cur",8,12,"reps","Elbows fixed at your sides",["EZ-bar curls|g|w","Dumbbell curls|d|w","Band curls|b","Chin-up negatives|k","Cable curls|g|w"],"more weight","3"),
-  P("u_tri",10,15,"reps","Elbows stay still, full lockout",["Cable triceps pushdown|g|w","Overhead dumbbell extension|d|w","Diamond push-ups","Bench dips between chairs|s"],"more weight or reps","3"),
+  P("u_tri",10,15,"reps","Elbows stay still, full lockout",["Cable triceps pushdown|g|w","Overhead dumbbell extension|d|w","Diamond push-ups","Bench dips between chairs|s","Rope pushdown|g|w"],"more weight or reps","3"),
   P("u_row",8,12,"reps","Pull the elbow to the hip, pause 1 s",["Chest-supported row|g|w","One-arm dumbbell row|d|w","Band rows|b","Inverted rows under a table"],"more weight","3"),
   P("u_rd",12,20,"reps","Thumbs up, squeeze the shoulder blades",["Reverse fly machine|g|w","Bent-over dumbbell reverse fly|d|w","Band pull-aparts|b","Prone T-raises"],"more weight","3"),
   P("u_sh",8,12,"reps","Ribs down, press straight up",["Seated dumbbell shoulder press|g|w","Dumbbell shoulder press|d|w","Pike push-ups"],"more weight","3")];}
@@ -630,6 +635,45 @@ function GYMX2(){return [
   P("y_pl",30,60,"s","Forearms under the shoulders, body in one line, glutes tight",["Plank","Plank shoulder taps"],"longer, then a harder variation","3")];}
 /* A-084: plan forms that join the catalogue with the key of their plan item (shared progression): [factory, variant]. */
 function CATPLAN(){return [[GANCH.push(),0],[GANCH.sq(),1]];}
+/* A-089: catalogue part 3 (forms from the comparison with common training apps) – catalogue only like GYMX/GYMX2 (picker,
+   favourites, additions, Own workout, Swap, Never/pain replacements of their group, never in a generated plan). Each new form
+   leads its own item, the alternatives are catalogue forms of the same function. Patterns by the doctrine (A-064): presses and
+   triceps push, rows pull, squats/lunges/knee extension/sled legs, hinge, knee flexion and hip extension hinge, curls, raises,
+   upright rows, calves and battle ropes pattern-free, crunches/twists/slams/get-up core. Two forms join an existing item as its
+   last options (stored order kept, CAT89): Rope pushdown (u_tri, beside Cable triceps pushdown) and Seated / Lying leg curl
+   (c_rdl of the compact leg block, beside Leg curl machine; values stay per form, Leg curl machine keeps its name and store).
+   Gear without a studio item (sled, battle ropes, medicine ball) needs none; the glute-ham raise needs the back extension (bex). */
+function GYMX3(){return [
+  P("z_ibp",6,10,"reps","Bench at 30–45°, bar to the upper chest, elbows about 45°",["Incline barbell bench press|g|w","Smith machine incline press|g|w","Incline dumbbell press|g|w"],"more weight","3"),
+  P("z_dfl",10,15,"reps","Soft elbows, open wide until the chest stretches, bring the dumbbells together",["Dumbbell chest fly|sd|w","Cable chest fly|g|w","Machine chest fly|g|w"],"more weight","3"),
+  P("z_lhf",10,15,"reps","Pulleys low, sweep the handles up to chin height, soft elbows",["Low-to-high cable fly|g|w","Cable chest fly|g|w"],"more weight","3"),
+  P("z_arn",8,12,"reps","Palms face you at the bottom, turn them out as you press up",["Arnold press|d|w","Seated dumbbell shoulder press|g|w","Dumbbell shoulder press|d|w"],"more weight","3"),
+  P("z_frr",10,15,"reps","Arms almost straight, lift to shoulder height, lower slowly",["Dumbbell front raises|d|w","Cable front raises|g|w"],"more weight or slower","3"),
+  P("z_tkb",10,15,"each side","Upper arm along the body, straighten the elbow fully, squeeze 1 s",["Dumbbell triceps kickbacks|d|w","Cable triceps pushdown|g|w","Overhead dumbbell extension|d|w"],"more weight","3"),
+  P("z_mhr",8,12,"reps","Chest against the pad, pull the elbows down and back",["Machine high row|g|w","Seated machine row|g|w","Chest-supported row|g|w"],"more weight","3"),
+  P("z_rkp",3,6,"reps","Bar just below the knees in the rack, flat back, stand tall",["Rack pull|g|w","Barbell deadlift|g|w","Trap bar deadlift|g|w"],"more weight","3"),
+  P("z_upr",10,15,"reps","Wide grip, elbows lead, stop at chest height",["Upright row|g|w","Machine lateral raises|g|w","Dumbbell lateral raises|d|w"],"more weight or slower","3"),
+  P("z_bcu",6,10,"reps","Elbows at your sides, curl without swinging",["Barbell curls|g|w","EZ-bar curls|g|w","Dumbbell curls|d|w"],"more weight","3"),
+  P("z_ccu",10,15,"each side","Seated, elbow against the inner thigh, curl slowly",["Concentration curls|d|w","Dumbbell curls|d|w","Preacher curls|g|w"],"more weight","3"),
+  P("z_spc",10,15,"reps","Chest on the incline bench, arms hang straight down, curl to the top",["Spider curls|g|w","Preacher curls|g|w","Incline dumbbell curls|g|w"],"more weight","3"),
+  P("z_bbc",10,15,"each side","Back to the cable, arm long behind the body, curl without moving the elbow forward",["Behind-the-body cable curls|g|w","Incline dumbbell curls|g|w","Cable curls|g|w"],"more weight","3"),
+  P("z_smq",6,10,"reps","Feet a little in front of the bar, sit down between the heels",["Smith machine squat|g|w","Barbell back squat|g|w","Hack squat|g|w","Goblet squat|d|w"],"more weight","3"),
+  P("z_ssd",4,8,"reps","Wide stance, toes out, hands inside the knees, push the knees out",["Barbell sumo deadlift|g|w","Kettlebell sumo deadlift|g|w","Barbell deadlift|g|w","Trap bar deadlift|g|w"],"more weight","3"),
+  P("z_ghr",5,10,"reps","Knees behind the pad, body straight, lower slowly and pull back with the hamstrings",["Glute-ham raise|g","Nordic Curls","Leg curl machine|g|w"],"slower, then more reps","3"),
+  P("z_rnd",6,12,"reps","Kneel tall, hips straight, lean back only as far as you control",["Reverse Nordic","Leg extension|g|w","Split squat"],"further back, then slower","3"),
+  P("z_srl",8,12,"each side","Bar on the upper back, step back, back knee lightly to the floor",["Smith machine reverse lunges|g|w","Barbell reverse lunges|g|w","Dumbbell reverse lunges|d|w"],"more weight","3"),
+  P("z_scr",12,20,"reps","Balls of the feet on a plate, full stretch at the bottom, pause at the top",["Smith machine calf raises|g|w","Standing calf raises|g|w","Leg press calf raises|g|w"],"more weight","3"),
+  P("z_cru",15,25,"reps","Lower back on the floor, curl the ribs towards the pelvis",["Crunches","Reverse crunches","Cable crunch|g|w"],"slower, then hold a plate","3"),
+  P("z_mcr",10,15,"reps","Round the spine, pull the ribs down, slow back",["Machine crunch|g|w","Cable crunch|g|w","Crunches"],"more weight","3"),
+  P("z_rtw",10,20,"each side","Sit tall leaning back, turn the shoulders, not just the arms",["Russian twists","Cable Woodchopper|g|w","Band Pallof press|b"],"feet up, then hold a weight","3"),
+  P("z_mbs",8,15,"reps","Reach high, slam the ball down with the whole body, squat to pick it up",["Medicine ball slams|g|w","Medicine ball rotational throw|g|w"],"heavier ball or more reps","3"),
+  P("z_sld",20,40,"s","Arms long, body leaning in, short powerful steps",["Sled push|g|w","Leg press|g|w","Dumbbell walking lunges|d|w"],"more weight","3"),
+  P("z_btr",20,40,"s","Soft knees, brace, fast waves from the shoulders",["Battle ropes|g"],"longer or faster waves","3"),
+  P("z_kcp",5,8,"each side","Clean the bell to the shoulder, then press it straight up",["Kettlebell clean and press|d|w","Dumbbell shoulder press|d|w","Landmine Press|g|w"],"more weight","3"),
+  P("z_tgu",2,4,"each side","Eyes on the bell, arm locked, one step at a time",["Turkish get-up|d|w","Farmer's carry|d|w"],"more weight","3")];}
+/* A-089: forms that join an existing item as its last options: [factory of the item, its key] (catalogue entries u_tri#4,
+   c_rdl#3, c_rdl#4). */
+function CAT89(){var a=[];UPPERX().forEach(function(it){if(it.k==="u_tri")a.push(it);});LEGMINI("week").items.forEach(function(it){if(it.k==="c_rdl")a.push(it);});return a;}
 function COREX(){return [
   P("x_db",8,12,"each side","Lower back stays on the floor, exhale fully",["Dead bug with a weight|g|w","Dead bug"],"slower or add weight","3"),
   P("x_pal",10,12,"each side","Press out, resist the turn, hips square",["Cable Pallof press|g|w","Band Pallof press|b","Side plank with reach"],"step further out","3"),
@@ -716,6 +760,8 @@ function favCatalog(){var cat={};function add(it,v){var n=it.opts[v].n;if(!cat[n
   ["KA","KB","KC","HO"].forEach(function(id){[1,2].forEach(function(ph){var s=S0(id,{phase:ph,week:2,cyc:2,lowFreq:false});s.blocks.forEach(function(b){b.items.forEach(function(it){if(it.f||it.test||it.iso)return;it.opts.forEach(function(o,v){add(it,v);});});});});});
   /* A-084: after every older entry, so no existing name changes its item: plan forms first, then each new form as the lead of its item */
   CATPLAN().forEach(function(x){add(x[0],x[1]);});var gx=GYMX2();gx.forEach(function(it){add(it,0);});gx.forEach(function(it){it.opts.forEach(function(o,v){add(it,v);});});
+  /* A-089: after every older entry again (no old name changes its item): the new options of existing items, each new lead, its alternatives */
+  CAT89().forEach(function(it){it.opts.forEach(function(o,v){add(it,v);});});var g3=GYMX3();g3.forEach(function(it){add(it,0);});g3.forEach(function(it){it.opts.forEach(function(o,v){add(it,v);});});
   return cat;}
 function FAVB(id,present){var fav=(D.fav||[]).filter(function(n){return present.indexOf(n)<0&&!isNever(n);});if(!fav.length)return null;var cat=favCatalog(),items=[];
   var off=fav.length>4?(D.logs.filter(function(l){return STR[l.id];}).length*4)%fav.length:0;fav=fav.slice(off).concat(fav.slice(0,off));
@@ -749,14 +795,14 @@ var PAINN={w:"Wrist",s:"Shoulder",e:"Elbow",k:"Knee",b:"Lower back",a:"Ankle",h:
 /* A-027 (N-2): word boundaries, so a name only hits its own region: Woodchopper is no hop, external rotation and
    march in place are no loaded back rotation/swing, Frogstand/Crow no hip opener, side plank dips no dips. */
 var PAINRX={w:/\b(?:handstands?|(?:chest|back)-to-wall|push-ups?|shoulder taps|bail|frog ?stand|wall walks?|pike|crow|planche|dips|l-sit|heel pulls|toe pulls|kick-ups?|shape changes|line hold|victorian|wrist (?:prep|curls?|flexor|rocks)|hspu|front squats?)\b/i,
-  s:/\b(?:german hang|(?:chest|back)-to-wall|shoulder press|overhead|shoulder taps|bail|dips|handstands?|wall walks?|skin the cat|dislocates|muscle-ups?|transitions?|pike|landmine press|hspu|heel pulls|toe pulls|kick-ups?|shape changes|line hold)\b/i,
-  k:/\b(?:hops?|hopping|squats?|lunges?|step-ups?|pistol|leg press|box jumps?|jumping|jump rope|skipping|cossack|leg curls?|nordic|wall sit|horse stance|leg extensions?|sumo)\b/i,
-  b:/\b(?:deadlifts?|good mornings?|kettlebell swings?|back extensions?|hyperextensions?|superman|pull-through|bent-over|t-bar|woodchoppers?|chops?|hip extension off a bed|(?:hip|reaching) hinge|windshield wipers?|toe touches|rotational|landmine rotation|leg raises|knee raises|barbell back squat|rowing machine|jefferson)\b/i,
-  a:/\b(?:jumps?|jumping|skipping|hops?|hopping|calf raises?|pistol|lunges?|step-ups?|sprints?|tibialis|cossack)\b/i,
+  s:/\b(?:german hang|(?:chest|back)-to-wall|shoulder press|overhead|shoulder taps|bail|dips|handstands?|wall walks?|skin the cat|dislocates|muscle-ups?|transitions?|pike|landmine press|hspu|heel pulls|toe pulls|kick-ups?|shape changes|line hold|arnold press|upright rows?|battle ropes|slams?|clean and press|get-ups?)\b/i,
+  k:/\b(?:hops?|hopping|squats?|lunges?|step-ups?|pistol|leg press|box jumps?|jumping|jump rope|skipping|cossack|leg curls?|nordic|wall sit|horse stance|leg extensions?|sumo|glute-ham raises?|sled)\b/i,
+  b:/\b(?:deadlifts?|good mornings?|kettlebell swings?|back extensions?|hyperextensions?|superman|pull-through|bent-over|t-bar|woodchoppers?|chops?|hip extension off a bed|(?:hip|reaching) hinge|windshield wipers?|toe touches|rotational|landmine rotation|leg raises|knee raises|barbell back squat|rowing machine|jefferson|rack pulls?|russian twists?|slams?)\b/i,
+  a:/\b(?:jumps?|jumping|skipping|hops?|hopping|calf raises?|pistol|lunges?|step-ups?|sprints?|tibialis|cossack|sled)\b/i,
   h:/\b(?:hip extensions?|donkey kicks?|clamshells?|hip thrusts?|glute bridges?|kickbacks?|abduction|abductor|hydrants?|side-lying leg raises|copenhagen|adductors?|adduction|cossack|split squats?|lunges?|sumo|frog(?! ?stand)|hip flexor|leg raises|horse stance|90\/90|pigeon)\b/i,
-  e:/\b(?:muscle-ups?|pull-ups?|pulldowns?|curls?|triceps|chin-ups?|transitions?|false-grip|explosive|frenchie|dips|french press|close-grip bench press)\b/i};
+  e:/\b(?:muscle-ups?|pull-ups?|pulldowns?|curls?|triceps|chin-ups?|transitions?|false-grip|explosive|frenchie|dips|french press|close-grip bench press|pushdowns?)\b/i};
 /* A-052: exceptions per region instead of lookbehind (older iOS Safari has none): these names are cut before the test. */
-var PAINEX={w:/\bplank dips\b/gi,s:/\bplank dips\b/gi,e:/\bplank dips\b|\b(?:nordic|leg) curls?\b/gi,b:/\bside-lying leg raises\b/gi};
+var PAINEX={w:/\bplank dips\b/gi,s:/\bplank dips\b/gi,e:/\bplank dips\b|\b(?:nordic|leg) curls?\b/gi,b:/\bside-lying leg raises\b/gi,h:/\btriceps kickbacks?\b/gi};
 function painRx(k,name){var n=String(name||"");if(own(PAINEX,k))n=n.replace(PAINEX[k]," ");return PAINRX[k].test(n);}
 /* A-027: the pain filter works on whole sessions too. Knee, ankle or hip: no Legs & full body (KC), no leg block on upper-body days,
    no run goal day; shoulder, elbow or wrist: no Skill Trial or test (postponed); knee or ankle: kickboxing only with a hint. */
@@ -1854,14 +1900,14 @@ var VSEST={KA:{pull:8,push:8,core:3},KB:{pull:8,push:8,core:3},KC:{legs:9,hinge:
    Logs written since carry vm = VMAP (3 since A-035); older logs are read through logVs() by this mapping, the logs stay unchanged. */
 /* A-035: triceps work of Volume day (KB) (b2_tr) counts as pressing too (VMAP 3); logs before carry it under no pattern. */
 var VMAP=4,V1P={c_calf:"legs",x_be:"core",u_tri:"",u_cur:"",b_jump:"hinge",c_rdl:"hinge",h_ham:"hinge",b2_tr:""};
-var PATK=(function(){var m={},t={pull:"a2_com a2_row a2_wpu a_expu a_lat a_row b2_lr b2_sw b_er b_fr b_neg c_pu ch_row fl_pull gl_pull h_pull mu_neg mu_pro u_row r_ur1 r_ur2 y_bor y_smr y_apm y_wch y_chu",
-  push:"y_bp y_cgb y_ohp y_idp y_cfly y_fepu y_cot y_sip y_fly a2_dtp a2_fl a2_ww a_pike a_sbd b2_am b2_dl b2_dp b2_tr b_pk b_pu c_dip ch_push gl_dip gl_push h_dip h_pike h_pu pl_pu u_sh u_tri",
-  legs:"y_fsq y_slp y_sss y_brl y_hs y_le c_sq c_lu g_bss g_su gl_sq h_sq r_lu1 r_lu2 r_bs1 r_bs2 r_su1 r_su2",hinge:"y_tbd y_drd y_bht y_slht y_smht y_dl c_rdl g_ht g_kb g_rdl g_fp g_45 h_ham b_gl b_jump a_hyp gl_ht gl_rdl x_be r_rd1 r_rd2 r_kb1 r_kb2 r_fp1 r_fp2 r_45a r_45b",
-  core:"y_fc y_hb y_pl y_jk x_aw x_db x_lr x_pal x_sp kp_pal kp_rot r_db1 r_db2 r_pa1 r_pa2 r_sp1 r_sp2 r_lr1 r_lr2 r_aw1 r_aw2"};Object.keys(t).forEach(function(p){t[p].split(" ").forEach(function(k){m[k]=p;});});return m;})();
+var PATK=(function(){var m={},t={pull:"a2_com a2_row a2_wpu a_expu a_lat a_row b2_lr b2_sw b_er b_fr b_neg c_pu ch_row fl_pull gl_pull h_pull mu_neg mu_pro u_row r_ur1 r_ur2 y_bor y_smr y_apm y_wch y_chu z_mhr",
+  push:"z_ibp z_dfl z_lhf z_arn z_tkb z_kcp y_bp y_cgb y_ohp y_idp y_cfly y_fepu y_cot y_sip y_fly a2_dtp a2_fl a2_ww a_pike a_sbd b2_am b2_dl b2_dp b2_tr b_pk b_pu c_dip ch_push gl_dip gl_push h_dip h_pike h_pu pl_pu u_sh u_tri",
+  legs:"z_smq z_rnd z_srl z_sld y_fsq y_slp y_sss y_brl y_hs y_le c_sq c_lu g_bss g_su gl_sq h_sq r_lu1 r_lu2 r_bs1 r_bs2 r_su1 r_su2",hinge:"z_rkp z_ssd z_ghr y_tbd y_drd y_bht y_slht y_smht y_dl c_rdl g_ht g_kb g_rdl g_fp g_45 h_ham b_gl b_jump a_hyp gl_ht gl_rdl x_be r_rd1 r_rd2 r_kb1 r_kb2 r_fp1 r_fp2 r_45a r_45b",
+  core:"z_cru z_mcr z_rtw z_mbs z_tgu y_fc y_hb y_pl y_jk x_aw x_db x_lr x_pal x_sp kp_pal kp_rot r_db1 r_db2 r_pa1 r_pa2 r_sp1 r_sp2 r_lr1 r_lr2 r_aw1 r_aw2"};Object.keys(t).forEach(function(p){t[p].split(" ").forEach(function(k){m[k]=p;});});return m;})();
 /* Variant names that move to another pattern than their item key (knee flexion, jumps, home back-extension forms, chin-up negatives).
    A-064 (doctrine of the Captain): knee flexion trains the hamstrings and counts to the posterior chain (hinge) [Q68][Q69];
    adductor forms are their own pattern-free group (kitGroup "hipad") [Q70], also the adductor form of the side-plank rotation. */
-var PATN={"Leg curl machine":"hinge","Nordic Curls":"hinge","Nordic curls, feet under the sofa":"hinge","Short-lever adductor plank":"","Box Jumps":"legs","Jumping Squats":"legs","Kettlebell Swings":"hinge",
+var PATN={"Leg curl machine":"hinge","Seated leg curl":"hinge","Lying leg curl":"hinge","Nordic Curls":"hinge","Nordic curls, feet under the sofa":"hinge","Short-lever adductor plank":"","Box Jumps":"legs","Jumping Squats":"legs","Kettlebell Swings":"hinge",
   "Superman holds":"core","Bird dog":"core","Back extension bench":"hinge","Chin-up negatives":"pull"};
 var EMPAT={lower:["legs","hinge"],glutes:["hinge"],upper:["pull","push"],core:["core"]};
 var GPAT={pull:"pull",dips:"push",push:"push",sq:"legs",ht:"hinge",rdl:"hinge",mu:"pull",fl:"pull",hs:"push",pl:"push",ls:"core"};
@@ -1879,7 +1925,7 @@ function vsZero(){return {pull:0,push:0,legs:0,hinge:0,core:0};}
    remapped exercise under its old pattern; they are taken off it (its default 3 sets, as the log keeps no set count). */
 /* Old logs by today's mapping: an exercise whose pattern changed has its sets (its default 3, the log keeps no set count)
    moved from the old pattern to the new one; a done Core Blitz adds its core sets. Field kit copies ("mx_") keep their key. */
-var KEYV=null;function keyVar(k,i){if(!KEYV){KEYV={c_rdl:["Romanian deadlift","Leg curl machine","Nordic Curls"]};var cat=favCatalog();Object.keys(cat).forEach(function(n){var it=cat[n].it;if(it.k&&!KEYV[it.k])KEYV[it.k]=it.opts.map(function(o){return o.n;});});}var a=KEYV[k];return a&&a[i]||"";}
+var KEYV=null;function keyVar(k,i){if(!KEYV){KEYV={c_rdl:["Romanian deadlift","Leg curl machine","Nordic Curls","Seated leg curl","Lying leg curl"]};var cat=favCatalog();Object.keys(cat).forEach(function(n){var it=cat[n].it;if(it.k&&!KEYV[it.k])KEYV[it.k]=it.opts.map(function(o){return o.n;});});}var a=KEYV[k];return a&&a[i]||"";}
 function oldPat(k,vm){if(k==="g_ab")return vm<1?"hinge":"";if(own(V1P,k))return V1P[k];return own(PATK,k)?PATK[k]:"";}
 /* A-064: patterns of variants before VMAP 4 (knee flexion counted for legs, the adductor plank for core). */
 var V4N={"Leg curl machine":"legs","Nordic Curls":"legs","Nordic curls, feet under the sofa":"legs","Short-lever adductor plank":"core"};
@@ -2478,8 +2524,41 @@ var HOW84=[
  [/farmer's carry/i,"Heavy weight in each hand, stand tall, shoulders down. Walk with short quick steps for the time, do not lean. Set the weights down with a flat back."],
  [/^hollow body hold$/i,"Lie on your back, lower back pressed into the floor. Lift shoulders and legs a little, arms long; hold. Bend the knees if the back lifts."],
  [/^plank$/i,"Forearms under the shoulders, body in one line from head to heels. Glutes and belly tight, breathe calmly; stop when the hips sag."]];
+/* A-089: one technique note per form of catalogue part 3; they come first, so older notes (e.g. "barbell bench press") do not catch them. */
+var HOW89=[
+ [/incline barbell bench press/i,"Bench at 30–45°, eyes under the bar, shoulder blades pulled back. Lower the bar to the upper chest with the elbows about 45°, press up over the shoulders."],
+ [/dumbbell chest fly/i,"Lie on a flat bench, dumbbells over the chest, palms facing. Open the arms in a wide arc with soft elbows until the chest stretches, bring them back together over the chest."],
+ [/low-to-high cable fly/i,"Pulleys at the lowest setting, one step forward. Sweep the handles up and together to about chin height, soft elbows, lower slowly back down."],
+ [/arnold press/i,"Sit or stand tall, dumbbells in front of the shoulders, palms facing you. Press up and turn the palms forward on the way, reverse it on the way down."],
+ [/dumbbell front raises/i,"Stand tall, dumbbells in front of the thighs. Lift with almost straight arms to shoulder height, lower slowly. No swinging from the back."],
+ [/cable front raises/i,"Back to a low pulley, handle between the legs. Lift with an almost straight arm to shoulder height, lower slowly against the cable."],
+ [/rope pushdown/i,"Rope on a high pulley, elbows pinned to your sides. Push down and pull the rope ends apart at the bottom, let it come up slowly to about 90°."],
+ [/dumbbell triceps kickbacks/i,"Hinge forward with a flat back, upper arm along the body. Straighten the elbow until the arm is in one line, squeeze 1 s, bend slowly. The upper arm stays still."],
+ [/machine high row/i,"Chest against the pad, handles above shoulder height. Pull the elbows down and back towards the hips, squeeze the shoulder blades, let the arms go up slowly."],
+ [/^rack pull$/i,"Bar on the rack pins just below the knees. Flat back, hips back, push the floor away and stand tall with the bar along the thighs; lower to the pins under control."],
+ [/^upright row$/i,"Bar, dumbbells or cable handle in front of the thighs, grip wider than the shoulders. Lift with the elbows leading up to chest height, lower slowly. Stop lower if the shoulder pinches."],
+ [/^barbell curls$/i,"Straight bar, hands shoulder-wide, elbows at your sides. Curl up without swinging the hips, lower slowly to straight arms."],
+ [/concentration curls/i,"Sit on a bench, elbow against the inside of the thigh. Curl the dumbbell up to the shoulder, squeeze, lower slowly to a full stretch."],
+ [/spider curls/i,"Chest on an incline bench, arms hang straight down with the dumbbells. Curl up without moving the elbows back, lower to straight arms."],
+ [/behind-the-body cable curls/i,"Stand with your back to a low pulley, handle in one hand, arm stretched back behind the body. Curl forward and up without moving the elbow forward, return slowly to the stretch."],
+ [/smith machine squat/i,"Bar on the upper back, feet a little in front of the bar and shoulder-wide. Sit down between the heels, knees over the toes, stand up through the whole foot."],
+ [/barbell sumo deadlift/i,"Wide stance, toes turned out, shins close to the bar, hands inside the knees. Push the knees out, flat back, push the floor away and stand tall."],
+ [/seated leg curl/i,"Knee joint in line with the pivot, pad above the heels, thigh pad tight. Pull the heels under the seat, pause, let them up slowly."],
+ [/lying leg curl/i,"Lie face down, knees just past the bench, pad above the heels. Curl the heels to the glutes with the hips pressed down, lower slowly."],
+ [/glute-ham raise/i,"Knees just behind the pad, feet locked. Lower the straight body forward slowly, then pull yourself back up with the hamstrings, hips stay straight."],
+ [/reverse nordic/i,"Kneel tall on a mat, feet anchored or free, hips straight. Lean back from the knees in one line as far as you control, then come back up with the thighs."],
+ [/smith machine reverse lunges/i,"Bar on the upper back under the Smith bar. Step back, lower the back knee lightly to the floor, push through the front foot to stand up."],
+ [/smith machine calf raises/i,"Bar on the upper back, balls of the feet on a plate or step. Lower the heels to a full stretch, rise as high as you can, pause at the top."],
+ [/^crunches$/i,"Lie on your back, knees bent, hands by the head. Curl the ribs towards the pelvis until the shoulder blades leave the floor, lower slowly. Do not pull on the neck."],
+ [/machine crunch/i,"Sit in the machine, hold the handles or pads. Round the spine and pull the ribs down towards the hips, pause, let the weight back slowly."],
+ [/russian twists/i,"Sit, lean back with a long spine, feet on the floor or up. Turn the shoulders from side to side, the hands follow; move slowly and breathe."],
+ [/medicine ball slams/i,"Ball overhead, rise onto the toes, then slam it down hard in front of you with the whole body. Squat with a flat back to pick it up."],
+ [/sled push/i,"Hands on the poles, arms long, body leaning in at about 45°. Drive with short powerful steps, push through the balls of the feet, keep the back flat."],
+ [/battle ropes/i,"Rope ends in the hands, soft knees, hips back, belly tight. Make fast even waves with the arms from the shoulders for the time; breathe."],
+ [/kettlebell clean and press/i,"Swing the bell between the legs, pull it up close to the body into the rack at the shoulder, then press it straight up. Lower to the rack, then down."],
+ [/turkish get-up/i,"Lie on your back, bell locked out over the shoulder. Stand up step by step (elbow, hand, bridge, knee, stand) with the eyes on the bell, then reverse it slowly."]];
 /* Short technique notes: first matching pattern wins. Families share one note. */
-var HOWTO=HOW84.concat([
+var HOWTO=HOW89.concat(HOW84,[
  /* A-069: gym catalogue forms */
  [/smith machine incline press/i,"Set the bench to about 30°. Lower the bar to the upper chest with the elbows a little in, press up without locking out hard. The shoulder blades stay pulled back."],
  [/machine chest fly/i,"Elbows slightly bent and fixed. Open until you feel a stretch across the chest, then bring the handles together and squeeze for a moment. No bouncing at the back."],
@@ -3265,7 +3344,7 @@ var OWMAX=12,OWSMAX=12;
    EZ/SZ bar 10 kg). */
 var BARX=/barbell|smith|landmine|ez-bar|\bsz\b|t-bar|trap bar/i;
 /* barbell lifts whose name does not say "barbell" (Romanian deadlift, good mornings, seal row …), unless the name names other gear */
-var BARN=/romanian deadlift|good mornings?|seal row|back squat|front squat|bench press|overhead press|military press|bent-over row|hip thrust/i,NOBAR=/dumbbell|kettlebell|single-leg|cable|machine|band|goblet|one-arm/i;
+var BARN=/romanian deadlift|good mornings?|seal row|back squat|front squat|bench press|overhead press|military press|bent-over row|hip thrust|rack pull/i,NOBAR=/dumbbell|kettlebell|single-leg|cable|machine|band|goblet|one-arm/i;
 function barEx(it,v){if(!(v>=0&&!!it.opts[v]&&wOn(it,v)&&!it.iso&&!it.test))return false;var n=it.opts[v].n;return BARX.test(n)||(BARN.test(n)&&!NOBAR.test(n));}
 function barW(n){var b=D.bar&&own(D.bar,n)?D.bar[n]:null;return typeof b==="number"&&b>=0?b:(/ez-bar|\bsz\b/i.test(n)?10:/trap bar/i.test(n)?25:20);}
 /* A-077: "only Bar" means training with the bar alone: the bar is the total (Training and Own workout alike);
@@ -4440,7 +4519,7 @@ document.getElementById("tstop").addEventListener("click",function(){stop();cloc
 render();
 /* A-054 (N-12): the test hook only outside the live site (file:, localhost, *.test) */
 var TESTENV=(function(){try{var h=location.hostname||"";return location.protocol==="file:"||h==="localhost"||h==="127.0.0.1"||/\.test$/.test(h);}catch(e){return false;}})();
-if(TESTENV)window.__kz={gymReq:gymReq,gymOK:gymOK,gymLack:gymLack,gymAct:gymAct,gymMiss:gymMiss,gymKey:gymKey,gymApply:gymApply,gymTest:gymTest,gymFz:gymFz,gymTok:gymTok,GYMEQ:GYMEQ,GYMQ:GYMQ,gymMore:gymMore,gymChip:gymChip,gymNH:gymNH,S0:S0,migNames:migNames,migName:migName,HOW84:HOW84,howto:howto,GYMX2:GYMX2,CATPLAN:CATPLAN,fitParse:fitParse,fitCrc:fitCrc,zipFit:zipFit,impUI:function(v){if(v!==undefined)IMP=v;return IMP;},impKind:impKind,impName:impName,effPace:effPace,easyPace:easyPace,tempoTxt:tempoTxt,barEx:barEx,barW:barW,harderVar:harderVar,owSave:owSave,owNew:owNew,owRow:owRow,owParse:owParse,tgReg:tgReg,tgUI:function(v){if(v!==undefined)TGU=v;return TGU;},tgMake:tgMake,tgParse:tgParse,tgS:tgS,tgShow:tgShow,tgHTML:tgHTML,tgAct:tgAct,tgKey:tgKey,tgDay:tgDay,tgClean:tgClean,tgLock:tgLock,TGIDL:TGIDL,favGroups:favGroups,favGrp:favGrp,FAVG:FAVG,migTitles:migTitles,updNames:updNames,WKS:WKS,parseBk:parseBk,lbKey:lbKey,planDedup:planDedup,dupWhy:dupWhy,sesHas:sesHas,pkLim:pkLim,funOf:funOf,bandLo:bandLo,runPm:runPm,runCheck:runCheck,riForm0:riForm0,hsStage:hsStage,isoQ:isoQ,HSB:HSB,hardTile:hardTile,warmNv:warmNv,warmRep:warmRep,WALT:WALT,KITS:KITS,perNow:perNow,transWk:transWk,patGrp:patGrp,dlDay:dlDay,TH:TH,THEMES:THEMES,honTiers:honTiers,rankLabel:rankLabel,rankExt:rankExt,RKSTEP:RKSTEP,yearRev:yearRev,perMonths:perMonths,pickNR:pickNR,TXX:TXX,hold:holdOn,holdHTML:holdHTML,runPh:runPh,riForm:riForm,easyKm:easyKm,longCap:longCap,paceHint:paceHint,runBase:runBase,ROT:ROT,ROTK:ROTK,rotApply:rotApply,PATK:PATK,P:P,blkNo:blkNo,accOf:accOf,accNow:accNow,accWord:accWord,accApply:accApply,ACCK:ACCK,ACCW:ACCW,lvUp:lvUp,lvLo:lvLo,lvTxt:lvTxt,lvNext:lvNext,bStand:bStand,pStand:pStand,LVQ:LVQ,LVN:LVN,lvScan:lvScan,goalNextOf:goalNextOf,plNoGoal:plNoGoal,gUp:gUp,GCHAIN:GCHAIN,goalNextHTML:goalNextHTML,ladTake:ladTake,ladNext:ladNext,topTwice:topTwice,wOn:wOn,ORD:ORD,LADN:LADN,restoreText:restoreText,rsp:function(){return RSP;},cycWk:cycWk,dLabY:dLabY,LOGMAX:LOGMAX,rhythm:rhythm,backSteps:backSteps,patDates:patDates,gapDays:gapDays,patKey:patKey,shortN:shortN,FOREARM:FOREARM,trainId:trainId,tiredSets:tiredSets,tired3:tired3,applyState:applyState,plAge:plAge,dlWk:dlWk,begRun:begRun,chGap:chGap,goalIsCheck:goalIsCheck,KMPOST:KMPOST,ADDB:ADDB,logVs:logVs,FOC:FOC,vUnits:vUnits,avail:avail,LEGK:LEGK,PATN:PATN,painApply:painApply,painOK:painOK,painU:painU,goalBlocked:goalBlocked,goalDay:goalDay,absFor:absFor,mSections:mSections,coolItems:coolItems,PAINRX:PAINRX,ABS:ABS,prevSt:prevSt,PREVK:PREVK,own:own,dOK:dOK,lim:lim,pauseOn:pauseOn,pausedDay:pausedDay,pauseEnd:pauseEnd,pauseTick:pauseTick,cbInfo:cbInfo,painRun:painRun,painHit:painHit,PAINN:PAINN,REHAB:REHAB,streaks:streaks,bandCaps:bandCaps,bandFit:bandFit,itPat:itPat,volSets:volSets,vs7:vs7,vBand:vBand,volBias:volBias,plBoost:plBoost,goalPat:goalPat,platHTML:platHTML,kgStep:kgStep,nextVar:nextVar,patLast:patLast,runPlan:runPlan,hard3OK:hard3OK,longMode:longMode,kmStat:kmStat,weekKm:weekKm,hardRunL:hardRunL,runInfo:runInfo,logMin:logMin,logLoad:logLoad,weekLoad:weekLoad,loadStat:loadStat,restDue:restDue,easyNext:easyNext,easyOpen:easyOpen,trialItems:trialItems,lastTv:lastTv,gTaper:gTaper,gTrend:gTrend,goalTick:goalTick,setsOf:setsOf,design:design,GOALS:GOALS,goalCur:goalCur,goalDef:goalDef,goalPos:goalPos,goalLine:goalLine,goalCheck:goalCheck,setGoal:setGoal,saveRun:saveRun,xpTotal:xpTotal,favCatalog:favCatalog,blDays:blDays,ADDBI:ADDBI,loveFinIdx:loveFinIdx,patLast:patLast,kitOn:kitOn,kitGroup:kitGroup,kitReq:kitReq,kitCan:kitCan,KPOOL:KPOOL,LOC:LOC,cleanImport:cleanImport,weekPlan:weekPlan,WK:WK,termNote:termNote,weekHTML:weekHTML,blockSec:blockSec,bkJSON:bkJSON,bkDue:bkDue,MAXBK:MAXBK,tb:function(){return TB;},honours:function(){return honours();},estMin:estMin,wuSets:wuSets,legDay:legDay,DURMAX:DURMAX,legSets:legSets,legLog:legLog,hist:hist,today:function(s){if(s)TODAY=s;return TODAY;},day:day,saveTrain:saveTrain,recAll:recAll,recTrain:recTrain,S:S,NAMES:NAMES,D:function(){return D;},setD:function(x){D=x;},parseTrack:parseTrack,target:target,GYM:GYM,HOME:HOME,lvl:lvl,ctx:ctx,isoP:isoP,render:render,startRest:startRest,isKick:isKick,skillPlan:skillPlan,runRec:runRec,rounds:rounds,curVar:curVar,morning:morning,mSections:mSections,COOLS:COOLS,MMOD:MMOD,restore:function(t,w){var r=restoreText(t,w);if(r&&RSP)applyState(RSP.b,RSP.where,rsToast(RSP.b),true);return r;},love:{derive:loveDerive,open:loveOpen,pick:lovePick,unlock:loveUnlock,day:loveDay,on:loveOn,LV:LV,KK:LOVEKK,MIN:LOVEMIN}};
+if(TESTENV)window.__kz={gymReq:gymReq,gymOK:gymOK,gymLack:gymLack,gymAct:gymAct,gymMiss:gymMiss,gymKey:gymKey,gymApply:gymApply,gymTest:gymTest,gymFz:gymFz,gymTok:gymTok,GYMEQ:GYMEQ,GYMQ:GYMQ,gymMore:gymMore,gymChip:gymChip,gymNH:gymNH,S0:S0,migNames:migNames,migName:migName,HOW84:HOW84,HOW89:HOW89,GYMX3:GYMX3,painRx:painRx,CAT89:CAT89,howto:howto,GYMX2:GYMX2,CATPLAN:CATPLAN,fitParse:fitParse,fitCrc:fitCrc,zipFit:zipFit,impUI:function(v){if(v!==undefined)IMP=v;return IMP;},impKind:impKind,impName:impName,effPace:effPace,easyPace:easyPace,tempoTxt:tempoTxt,barEx:barEx,barW:barW,harderVar:harderVar,owSave:owSave,owNew:owNew,owRow:owRow,owParse:owParse,tgReg:tgReg,tgUI:function(v){if(v!==undefined)TGU=v;return TGU;},tgMake:tgMake,tgParse:tgParse,tgS:tgS,tgShow:tgShow,tgHTML:tgHTML,tgAct:tgAct,tgKey:tgKey,tgDay:tgDay,tgClean:tgClean,tgLock:tgLock,TGIDL:TGIDL,favGroups:favGroups,favGrp:favGrp,FAVG:FAVG,migTitles:migTitles,updNames:updNames,WKS:WKS,parseBk:parseBk,lbKey:lbKey,planDedup:planDedup,dupWhy:dupWhy,sesHas:sesHas,pkLim:pkLim,funOf:funOf,bandLo:bandLo,runPm:runPm,runCheck:runCheck,riForm0:riForm0,hsStage:hsStage,isoQ:isoQ,HSB:HSB,hardTile:hardTile,warmNv:warmNv,warmRep:warmRep,WALT:WALT,KITS:KITS,perNow:perNow,transWk:transWk,patGrp:patGrp,dlDay:dlDay,TH:TH,THEMES:THEMES,honTiers:honTiers,rankLabel:rankLabel,rankExt:rankExt,RKSTEP:RKSTEP,yearRev:yearRev,perMonths:perMonths,pickNR:pickNR,TXX:TXX,hold:holdOn,holdHTML:holdHTML,runPh:runPh,riForm:riForm,easyKm:easyKm,longCap:longCap,paceHint:paceHint,runBase:runBase,ROT:ROT,ROTK:ROTK,rotApply:rotApply,PATK:PATK,P:P,blkNo:blkNo,accOf:accOf,accNow:accNow,accWord:accWord,accApply:accApply,ACCK:ACCK,ACCW:ACCW,lvUp:lvUp,lvLo:lvLo,lvTxt:lvTxt,lvNext:lvNext,bStand:bStand,pStand:pStand,LVQ:LVQ,LVN:LVN,lvScan:lvScan,goalNextOf:goalNextOf,plNoGoal:plNoGoal,gUp:gUp,GCHAIN:GCHAIN,goalNextHTML:goalNextHTML,ladTake:ladTake,ladNext:ladNext,topTwice:topTwice,wOn:wOn,ORD:ORD,LADN:LADN,restoreText:restoreText,rsp:function(){return RSP;},cycWk:cycWk,dLabY:dLabY,LOGMAX:LOGMAX,rhythm:rhythm,backSteps:backSteps,patDates:patDates,gapDays:gapDays,patKey:patKey,shortN:shortN,FOREARM:FOREARM,trainId:trainId,tiredSets:tiredSets,tired3:tired3,applyState:applyState,plAge:plAge,dlWk:dlWk,begRun:begRun,chGap:chGap,goalIsCheck:goalIsCheck,KMPOST:KMPOST,ADDB:ADDB,logVs:logVs,FOC:FOC,vUnits:vUnits,avail:avail,LEGK:LEGK,PATN:PATN,painApply:painApply,painOK:painOK,painU:painU,goalBlocked:goalBlocked,goalDay:goalDay,absFor:absFor,mSections:mSections,coolItems:coolItems,PAINRX:PAINRX,ABS:ABS,prevSt:prevSt,PREVK:PREVK,own:own,dOK:dOK,lim:lim,pauseOn:pauseOn,pausedDay:pausedDay,pauseEnd:pauseEnd,pauseTick:pauseTick,cbInfo:cbInfo,painRun:painRun,painHit:painHit,PAINN:PAINN,REHAB:REHAB,streaks:streaks,bandCaps:bandCaps,bandFit:bandFit,itPat:itPat,volSets:volSets,vs7:vs7,vBand:vBand,volBias:volBias,plBoost:plBoost,goalPat:goalPat,platHTML:platHTML,kgStep:kgStep,nextVar:nextVar,patLast:patLast,runPlan:runPlan,hard3OK:hard3OK,longMode:longMode,kmStat:kmStat,weekKm:weekKm,hardRunL:hardRunL,runInfo:runInfo,logMin:logMin,logLoad:logLoad,weekLoad:weekLoad,loadStat:loadStat,restDue:restDue,easyNext:easyNext,easyOpen:easyOpen,trialItems:trialItems,lastTv:lastTv,gTaper:gTaper,gTrend:gTrend,goalTick:goalTick,setsOf:setsOf,design:design,GOALS:GOALS,goalCur:goalCur,goalDef:goalDef,goalPos:goalPos,goalLine:goalLine,goalCheck:goalCheck,setGoal:setGoal,saveRun:saveRun,xpTotal:xpTotal,favCatalog:favCatalog,blDays:blDays,ADDBI:ADDBI,loveFinIdx:loveFinIdx,patLast:patLast,kitOn:kitOn,kitGroup:kitGroup,kitReq:kitReq,kitCan:kitCan,KPOOL:KPOOL,LOC:LOC,cleanImport:cleanImport,weekPlan:weekPlan,WK:WK,termNote:termNote,weekHTML:weekHTML,blockSec:blockSec,bkJSON:bkJSON,bkDue:bkDue,MAXBK:MAXBK,tb:function(){return TB;},honours:function(){return honours();},estMin:estMin,wuSets:wuSets,legDay:legDay,DURMAX:DURMAX,legSets:legSets,legLog:legLog,hist:hist,today:function(s){if(s)TODAY=s;return TODAY;},day:day,saveTrain:saveTrain,recAll:recAll,recTrain:recTrain,S:S,NAMES:NAMES,D:function(){return D;},setD:function(x){D=x;},parseTrack:parseTrack,target:target,GYM:GYM,HOME:HOME,lvl:lvl,ctx:ctx,isoP:isoP,render:render,startRest:startRest,isKick:isKick,skillPlan:skillPlan,runRec:runRec,rounds:rounds,curVar:curVar,morning:morning,mSections:mSections,COOLS:COOLS,MMOD:MMOD,restore:function(t,w){var r=restoreText(t,w);if(r&&RSP)applyState(RSP.b,RSP.where,rsToast(RSP.b),true);return r;},love:{derive:loveDerive,open:loveOpen,pick:lovePick,unlock:loveUnlock,day:loveDay,on:loveOn,LV:LV,KK:LOVEKK,MIN:LOVEMIN}};
 })();
 
 if("serviceWorker" in navigator&&window.top===window.self){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}
