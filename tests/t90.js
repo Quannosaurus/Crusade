@@ -14,6 +14,7 @@
 // g) Cable curls is the last option of u_cur and b2_cu; the options before it keep their order.
 // One mutation per point must turn it red.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');const sim=require('./fixtures/sim.js');
+const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const HTML0=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
 const P=[];const issue=m=>P.push(m);const rep=[];const TD='2026-12-01';
 // name, pattern, picker group, bar lift, pain regions (w wrist, s shoulder, e elbow, k knee, b lower back, a ankle, h hip)
@@ -35,7 +36,7 @@ const PLAN=[['Push-ups','gl_push#0','push','Push'],['Goblet squat','gl_sq#1','le
 const OLD={'Band Pull-Aparts':'Band pull-aparts','Diamond Push-Ups':'Diamond push-ups','Pike Push-Ups':'Pike push-ups','Reverse Hyperextension':'Reverse hyperextension',
   'Band row':'Band rows','Single-leg glute bridges':'Single-leg glute bridge','Reverse Butterfly':'Reverse fly machine','Chin-Ups':'Chin-ups','Push-Ups':'Push-ups','Hollow Body Hold':'Hollow body hold'};
 const CATN=313;
-function boot(html,ls){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
+function boot(html,ls){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
   if(ls)w.localStorage.setItem('kz_app_v3',ls);w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);const k=w.__kz,D=k.D();
   Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',kickDays:[],focus:'bal'});if(!ls)Object.assign(D,{never:[],fav:[],logs:[],ex:{}});
   Object.keys(D.home).forEach(q=>D.home[q]=true);k.today(TD);return {w,k,d:w.document,D};}

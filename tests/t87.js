@@ -15,6 +15,7 @@
 //    the edit form shows the watch values and removes them
 // Screenshots: /tmp/a080-preview.png, /tmp/a080-chronicle.png. One mutation per point must turn it red.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');const R=path.resolve(__dirname,'..');const G=require('./fixtures/fitgen.js');
+const clock=require('./clock'),CLK='2026-11-23';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const HTML0=fs.readFileSync(R+'/.build/index.html','utf8');
 const P=[];const issue=m=>P.push(m);const rep=[];const TD='2026-11-23';
 const ST=G.fitTime(2026,11,20,7,30);
@@ -22,7 +23,7 @@ const RUN={st:ST,min:27.2,km:5.2,sport:1,sub:3,hr:152,hm:171,kc:410,asc:85},STRN
 const buf=u=>Buffer.from(u);
 const NEWF=['hr','hm','kc','asc','im','fi'];
 // ---------- f) backup round trip (JSDOM) ----------
-function bootJ(html){html=html.replace(/<link[^>]*>/g,'');const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return w.__kz;}
+function bootJ(html){html=html.replace(/<link[^>]*>/g,'');const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return w.__kz;}
 function backup(html){const bad=[];const strip=html.replace(/\/\*A-080>\*\/[\s\S]*?\/\*<A-080\*\//,'');if(strip===html)return ['f: marker of the new fields not found'];
   const kn=bootJ(html),ko=bootJ(strip);
   const base={profile:{pull:8},logs:[{d:'2026-11-10',id:'RE',t:'Easy run',rpe:4,km:6,min:36.25,note:'n'},{d:'2026-11-12',id:'KA',t:'Pull & push',rpe:6,min:80,lg:0,sk:[],ex:{'c_pu#0':[8,0]},exs:{'c_pu#0':[8,8,7]},vs:{pull:6,push:6,legs:0,hinge:0,core:2},vm:4},{d:'2026-11-14',id:'OA',t:'Hiking',rpe:4,min:90}],start:'2026-10-05',theme:'plain',bkTs:1795000000000};
@@ -38,7 +39,7 @@ function backup(html){const bad=[];const strip=html.replace(/\/\*A-080>\*\/[\s\S
   return bad;}
 // ---------- browser ----------
 async function run(b,file){const bad=[],net=[];const guard=require('./netguard');
-  const p=await b.newPage({viewport:{width:390,height:844}});p.on('pageerror',e=>net.push('page error: '+e.message));await guard(p,net);
+  const p=await b.newPage({viewport:{width:390,height:844}});await clock.page(p,CLK);p.on('pageerror',e=>net.push('page error: '+e.message));await guard(p,net);
   await p.addInitScript(()=>{window.__csp=[];document.addEventListener('securitypolicyviolation',e=>window.__csp.push(e.blockedURI||e.violatedDirective));});
   const fresh=async(logs,extra)=>{await p.goto('file://'+file);await p.evaluate(([td,logs,extra])=>{const k=window.__kz,D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,loc:'g',logs:logs,start:'2026-10-05',kickDays:[],theme:'templar',tab:'start'},extra||{});k.today(td);k.impUI(null);k.render();},[TD,logs||[],extra||null]);};
   const logs=()=>p.evaluate(()=>JSON.parse(JSON.stringify(window.__kz.D().logs)));

@@ -9,6 +9,7 @@
 // plus a Captain course with Field kit days: 0 duplicates in every session (also deload, test, Skill Trial, skill, home).
 // One mutation per case must turn the check red.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const HTML=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
 const {doTrain}=require('./fixtures/sim.js');const PROF=require('./fixtures/profiles.json').slice();
 PROF.push({n:'Beginner',prof:null,startP:'s0',focus:'bal',emph:'glutes',skills:{},kick:[]});
@@ -16,7 +17,7 @@ PROF.push({n:'Home',prof:{pull:6,dips:10,push:20,expl:2,mu:0,hsw:20,hsf:0,pike:6
 const GOAL={Captain:'pull','Partner lower':'sq','Partner glutes':'ht',Runner:'d10',Beginner:'ht',Home:'push'};
 const P=[];const issue=m=>P.push(m);const rep=[];const START='2026-09-21',DAYS=336;
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
-function boot(html){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};const errs=[];
+function boot(html){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
   w.addEventListener('error',e=>errs.push(e.message));w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {k:w.__kz,errs};}
 const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,gk){const D=k.D();if(p.startP)D.startP=p.startP;

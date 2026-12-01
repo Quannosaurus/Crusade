@@ -1,8 +1,9 @@
 // @name data-migration
 const {JSDOM}=require('./domguard');const fs=require('fs');
+const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const html=fs.readFileSync(require('path').resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
 const P=[];const issue=m=>P.push(m);
-function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};
+function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};
  if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return w;}
 // migration old v3 with kickDay 2
 let w=boot({v:3,start:'2026-11-01',tab:'start',onb:true,profile:{pull:10,dips:15},logs:[],days:{},ex:{},vr:{},kickDay:2,pain:{},home:{b:true}});

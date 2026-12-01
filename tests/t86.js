@@ -11,9 +11,10 @@
 //    entry answers "nods" (message "Unzip the file first") while a stored one still works
 // One mutation per point must turn it red.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');const G=require('./fixtures/fitgen.js');
+const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const HTML0=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(html,nods){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};
+function boot(html,nods){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};
   if(!nods)w.DecompressionStream=DecompressionStream;
   w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz};}
 const ST=G.fitTime(2026,11,20,7,30);

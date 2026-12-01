@@ -10,10 +10,11 @@
 // working sets, same exercises), test on the date, deload week replaced, ended after the date; trend label; one-time focus
 // hint; never list vs goal exercise; Field kit bodyweight goal anchor; additions stay outside the precedence.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');const R=path.resolve(__dirname,'..');
+const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const html=fs.readFileSync(R+'/.build/index.html','utf8').replace(/<link[^>]*>/g,'');
 const {sim,addD}=require('./fixtures/sim.js');const INV=require('./fixtures/invariants.js');const PROF=require('./fixtures/profiles.json'),FX=require('./fixtures/t31-nogoal.json');
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};const errs=[];
+function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
   w.addEventListener('error',e=>errs.push(e.message));w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);const $=s=>w.document.querySelector(s);
   return {w,k:w.__kz,errs,$,click:s=>{const e=$(s);if(!e){issue('missing '+s);return;}e.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));}};}
 const START='2026-09-21';

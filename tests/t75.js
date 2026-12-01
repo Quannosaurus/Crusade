@@ -7,11 +7,12 @@
 // d) Backup round trip keeps tv.lbb and the record test:lbb (letters only, cleanImport).
 // Mutation: every variant back into "lb" turns (b) red.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const HTML0=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
 const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const rep=[];const START='2026-09-21';
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
-function boot(html){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};
+function boot(html){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};
   w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {k:w.__kz,w};}
 const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,loc){const D=k.D();if(p.startP)D.startP=p.startP;

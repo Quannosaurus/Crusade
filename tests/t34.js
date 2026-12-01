@@ -6,15 +6,16 @@
 // logged past runs count for the weekly km and the easy share; km insight > 30 %; texts and names (long run, taper);
 // week preview uses the planned km; legs ≥ 2 per week stay (not with the run focus, which caps strength at 2 per week); a run that would break the 30 % cap is not suggested; old backup.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');const R=path.resolve(__dirname,'..');
+const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const html=fs.readFileSync(R+'/.build/index.html','utf8').replace(/<link[^>]*>/g,'');
 const {doTrain,addD}=require('./fixtures/sim.js');const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};const errs=[];
+function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
   w.addEventListener('error',e=>errs.push(e.message));if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);
   return {w,k:w.__kz,errs,$:s=>w.document.querySelector(s),txt:()=>w.document.body.textContent};}
 const START='2026-09-21';const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,start,td){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:start||START,short:false,fav:(p.fav||[]).slice(),tab:'start',bkTs:Date.now()});k.today(td||start||START);return D;}
+  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:start||START,short:false,fav:(p.fav||[]).slice(),tab:'start',bkTs:clock.now(CLK)});k.today(td||start||START);return D;}
 /* like fixtures/sim.js, but runs are logged with the planned distance (what the run page asks for) */
 function simR(k,days,start,cb){const D=k.D(),out=[];
   for(let i=0;i<days;i++){const s=addD(start,i);k.today(s);const r=k.recAll(s,false);const row={d:s,id:r.id,btn:r.btn};

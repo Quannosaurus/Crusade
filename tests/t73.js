@@ -13,12 +13,13 @@
 //    knee-flexion form next to a Romanian deadlift are counted.
 // Mutations: Leg curl back on legs → (a) red; adductors back on hipab → (b) red; group "Adductors" removed → (c) red.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const clock=require('./clock'),CLK='2026-11-20';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const HTML=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
 const TBL=require('./fixtures/pattern-table.js');const {longSim}=require('./fixtures/longsim.js');const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const TD='2026-11-20';
 const KNEERX=/\bleg curls?\b|nordic|hamstring curls?|glute[- ]ham|knee flexion/i,ADDRX=/adduct|copenhagen/i,RDLRX=/romanian deadlift/i;
 const ORDER=['Pull','Push','Arms & shoulders','Squat & lunge','Glutes & hamstrings','Adductors','Calves','Core'];
-function boot(html){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};const errs=[];
+function boot(html){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
   w.addEventListener('error',e=>errs.push(e.message));w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {k:w.__kz,errs};}
 function fresh(html,kick){const z=boot(html),D=z.k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,start:'2026-09-01',kickDays:kick||[],fav:[],never:[],loc:'g'});
   Object.keys(D.home).forEach(q=>D.home[q]=true);z.k.today(TD);return z;}

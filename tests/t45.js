@@ -6,10 +6,11 @@
 // fixed items with real load count by their pattern, Field kit / Never groups follow the pattern; old logs are read by
 // the new mapping (vm 2; vm 3 since A-035 with b2_tr push) without being changed.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const html=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
 const TBL=require('./fixtures/pattern-table.js');
 const P=[];const issue=m=>P.push(m);
-function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};const errs=[];
+function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
   w.addEventListener('error',e=>errs.push(e.message));w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,errs};}
 const TD='2026-11-16';
 const {k,errs}=boot();const D=k.D();k.today(TD);Object.assign(D,{onb:true,start:'2026-10-01',fav:[],never:[]});Object.keys(D.home).forEach(q=>D.home[q]=true);

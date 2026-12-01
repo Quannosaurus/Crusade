@@ -12,10 +12,11 @@
 // A-057 c: the band is measured per accent block over 48 weeks (≤ upper limit; ≥ lower limit, or ⅔ of it for a pattern
 // outside emphasis and goal in the strength and skill blocks, A-056 c / N-6) instead of the 12-week average.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const html=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
 const {sim,addD}=require('./fixtures/sim.js');const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};const errs=[];
+function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
   w.addEventListener('error',e=>errs.push(e.message));w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,errs};}
 const TD='2026-11-16',START='2026-09-21';
 const prof=n=>PROF.find(p=>p.n===n);

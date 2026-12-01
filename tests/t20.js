@@ -1,6 +1,7 @@
 // @name love-crypto
 // A-006/A-008 love-crypto: encrypted daily love notes (file v2: random salt + verifier). Python tool encrypts, app logic decrypts; wrong code or broken
 // verifier -> no text; min. code length in tool and app; daily pick stable, no repeats per cycle.
+const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path'),cp=require('child_process');
 const R=path.resolve(__dirname,'..');const iss=[];const errs=[];
 const CODE='my love code 4711',BAD='my love code 4712',MSGS=['ZQX test note one, love','ZQX test note two ♥','ZQX test note three','ZQX test note four','ZQX test note five'];
@@ -18,7 +19,7 @@ for(const f of ['app.js','index.html','.build/index.html'])if(fs.readFileSync(R+
 if(cp.execSync('git ls-files',{cwd:R}).toString().split('\n').some(x=>/love\.txt$/.test(x)))iss.push('love.txt tracked');
 const html=built.replace(/var LOVEENC=(null|\{[^;]*\});/,'var LOVEENC='+enc+';');fs.writeFileSync(R+'/.build/t20.html',html);
 const url='file://'+R+'/.build/t20.html';
-(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});p.on('pageerror',e=>errs.push(e.message));
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});await clock.page(p,CLK);p.on('pageerror',e=>errs.push(e.message));
 await require('./netguard')(p,errs);await p.goto(url);
 const base={onb:true,seenFocus:true,seenFav:true,loc:"g",profile:{pull:5,dips:8,push:15,expl:2,negmu:3,mu:0,hang:30,tuck:15,lsit:0,hollow:45,hsw:20,hsf:0,pike:6,flSt:0,plSt:0},logs:[{d:"2026-11-10",id:"KA",rpe:7}]};
 const set=async st=>{await p.evaluate(x=>{localStorage.clear();localStorage.setItem('kz_app_v3',x);},JSON.stringify(st));await p.reload();};

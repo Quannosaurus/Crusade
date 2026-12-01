@@ -5,10 +5,11 @@
 // Then Playwright (390×844): strip with 7 days, tap shows the detail, kz_app_v3 identical before/after, render time,
 // EMOM/AMRAP explanations, favourites unchanged, screenshots.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const R=path.resolve(__dirname,'..');
 const html=fs.readFileSync(R+'/.build/index.html','utf8').replace(/<link[^>]*>/g,'');
 const P=[];const issue=m=>P.push(m);
-function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};const errs=[];
+function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
   w.addEventListener('error',e=>errs.push(e.message));if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));
   w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,errs};}
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
@@ -77,7 +78,7 @@ console.log('forecast for tomorrow came true: '+hits+'/'+tot);
 // Playwright: real phone viewport
 (async()=>{let chromium;try{({chromium}=require('playwright'));}catch(e){issue('playwright missing');return done();}
   const guard=require('./netguard');const b=await chromium.launch();const errs=[];
-  const p=await b.newPage({viewport:{width:390,height:844}});p.on('pageerror',e=>errs.push(e.message));await guard(p,errs);
+  const p=await b.newPage({viewport:{width:390,height:844}});await clock.page(p,CLK);p.on('pageerror',e=>errs.push(e.message));await guard(p,errs);
   await p.goto('file://'+R+'/.build/index.html');
   await p.evaluate(({prof})=>{const k=window.__kz,D=k.D(),T=k.today(),a=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
     Object.assign(D.profile,prof);D.onb=true;D.seenFocus=true;D.seenFav=true;D.skills={hs:true,mu:true,ls:false,fl:false,pl:false};D.kickDays=[2,5];D.loc='g';D.tab='start';

@@ -7,10 +7,11 @@
 // Glute anchor "45° back extension, glute-biased" has a weight field. cleanImport keeps lad 1–5 only; old data loads.
 // 26-week long runs (t49 model, progress): rungs are taken, no bodyweight exercise > 12 weeks at the top without an offer.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const html=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
 const {longSim}=require('./fixtures/longsim.js');const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,d:w.document};}
+function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,d:w.document};}
 const T0='2026-11-16';
 function setup(k){const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:'bal',emph:'',kickDays:[],logs:[],start:'2026-09-01',short:false});k.today(T0);return D;}
 function items(k){const out=[];['KA','KB','KC','CH'].forEach(id=>{const S=k.S(id,k.ctx(k.today()));S.blocks.forEach((b,bi0)=>{const bi=b.bi!=null?b.bi:bi0;b.items.forEach((it,ii)=>{const v=k.curVar(it,'g');if(v<0||it.f||it.iso||it.test||!it.k||it.gone)return;out.push({id,it,v,key:id+'-'+bi+'-'+ii});});});});return out;}

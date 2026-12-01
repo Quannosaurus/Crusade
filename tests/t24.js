@@ -2,6 +2,7 @@
 // A-011: the app uses its own names. No terms from foreign programmes, brands or authors in sources or build;
 // internal IDs stay, old backups load, honours and stats keep counting.
 const {JSDOM}=require('./domguard');const fs=require('fs');const path=require('path');
+const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const R=p=>path.resolve(__dirname,'..',p);
 const P=[];const issue=m=>P.push(m);
 // Forbidden display terms (case-insensitive). Extend this list when the Captain bans another name.
@@ -44,7 +45,7 @@ OLDN.forEach(n=>{if(BAN.indexOf(n)<0)issue('A-065: old name missing in BAN: '+n)
 const cm=fs.readFileSync(R('CLAUDE.md'),'utf8');if(!/## Naming/.test(cm))issue('CLAUDE.md: Naming glossary missing');
 // Old backup: abs sessions, CH sessions, templar theme. Must load unchanged and keep counting.
 const html=fs.readFileSync(R('.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
-function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};const errs=[];
+function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
   w.addEventListener('error',e=>errs.push(e.message));if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));
   w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,d:w.document,errs};}
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};

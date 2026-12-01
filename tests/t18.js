@@ -1,5 +1,6 @@
 // @name emphasis-matrix
-const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});await clock.page(p,CLK);const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await require('./netguard')(p,errs);
 await p.goto('file://'+require('path').resolve(__dirname,'../.build/index.html'));const iss=[];
 const base={profile:{pull:5,dips:8,push:15,expl:2,negmu:3,mu:0,hang:30,tuck:15,lsit:0,hollow:45,hsw:20,hsf:0,pike:6,flSt:0,plSt:0}};

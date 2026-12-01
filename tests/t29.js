@@ -2,6 +2,7 @@
 // A-020: after a finished workout the unlocked love theme shows exactly one short sentence from the encrypted notes,
 // different from today's daily note and fixed per day; locked or other theme: nothing new. No plaintext in sources,
 // build or storage. Text contrast in the love theme (WCAG AA), old backup loads. Playwright 390×844 with screenshots.
+const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path'),cp=require('child_process');
 const R=path.resolve(__dirname,'..');const iss=[];const errs=[];
 const CODE='finish line code 2026',MSGS=['QXZ finish note one','QXZ finish note two ♥','QXZ finish note three','QXZ finish note four','QXZ finish note five','QXZ finish note six'];
@@ -15,14 +16,14 @@ const built=fs.readFileSync(R+'/.build/index.html','utf8');
 fs.writeFileSync(R+'/.build/t29.html',built.replace(/var LOVEENC=(null|\{[^;]*\});/,'var LOVEENC='+enc+';'));
 const url='file://'+R+'/.build/t29.html';
 function lum(c){const m=c.match(/[\d.]+/g).map(Number);const f=x=>{x/=255;return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4);};return 0.2126*f(m[0])+0.7152*f(m[1])+0.0722*f(m[2]);}
-(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});p.on('pageerror',e=>errs.push(e.message));
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});await clock.page(p,CLK);p.on('pageerror',e=>errs.push(e.message));
 await require('./netguard')(p,errs);await p.goto(url);
 // pick logic: always different from the daily note, stable per day
 const pk=await p.evaluate(()=>{const k=window.__kz,o={diff:true,stable:true,range:true,one:true};
   for(const n of [2,3,5,6,30,31])for(let d=20000;d<20400;d++){const f=k.loveFinIdx(n,d);if(f===k.love.pick(n,d))o.diff=false;if(f!==k.loveFinIdx(n,d))o.stable=false;if(f<0||f>=n)o.range=false;}
   if(k.loveFinIdx(1,20000)!==-1)o.one=false;return o;});
 Object.keys(pk).forEach(x=>{if(!pk[x])iss.push('finish pick: '+x);});
-const base={v:3,onb:true,seenFocus:true,seenFav:true,loc:"g",bkTs:Date.now(),bkAt:1,profile:{pull:8,dips:10,push:20,expl:2,negmu:3,mu:0,hang:30,tuck:15,lsit:0,hollow:45,hsw:20,hsf:0,pike:6,flSt:0,plSt:0},logs:[{d:"2026-11-02",id:"KA",t:"Strength A",rpe:6}],days:{}};
+const base={v:3,onb:true,seenFocus:true,seenFav:true,loc:"g",bkTs:clock.now(CLK),bkAt:1,profile:{pull:8,dips:10,push:20,expl:2,negmu:3,mu:0,hang:30,tuck:15,lsit:0,hollow:45,hsw:20,hsf:0,pike:6,flSt:0,plSt:0},logs:[{d:"2026-11-02",id:"KA",t:"Strength A",rpe:6}],days:{}};
 const set=async(st,key)=>{await p.evaluate(([x,k])=>{localStorage.clear();localStorage.setItem('kz_app_v3',x);if(k)localStorage.setItem('kz_love_k',k);},[JSON.stringify(st),key||null]);await p.reload();await p.waitForTimeout(120);};
 // unlock once to obtain the stored key for this fixture
 await set(Object.assign({},base,{theme:"love"}));

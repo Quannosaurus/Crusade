@@ -12,6 +12,7 @@
 // Mutations: an old name back in NAMES → (a) red; the migration switched off → (b) red; an exercise dropped from the grouping
 // or a rest group appended → (c) red.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const clock=require('./clock'),CLK='2026-11-18';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const HTML=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
 const P=[];const issue=m=>P.push(m);
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
@@ -19,7 +20,7 @@ const OLD=/Strength [ABC](?![a-z])|Home strength [AB](?![a-z])|From your plan/;
 const THEMES=['templar','sanguine','sisters','slaanesh','nurgle','plain','love'];
 const TABS=['start','train','run','stand','verlauf','mehr','favs','morgen','kick','other'];
 const TD='2026-11-18';
-function boot(html,pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};const errs=[];
+function boot(html,pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
   w.addEventListener('error',e=>errs.push(e.message));if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));
   w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,d:w.document,errs};}
 const txt=d=>{const r=d.body.cloneNode(true);r.querySelectorAll('script,style').forEach(e=>e.remove());return r.textContent;};

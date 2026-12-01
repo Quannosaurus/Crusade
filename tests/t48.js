@@ -4,9 +4,10 @@
 // runtime errors from click handlers are collected (0 expected).
 var RKL=[];/* A-057 f: rank line report */
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');const R=path.resolve(__dirname,'..');
+const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const html=fs.readFileSync(R+'/.build/index.html','utf8').replace(/<link[^>]*>/g,'');
 const P=[];const issue=m=>P.push(m);
-function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};const errs=[];
+function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
   w.addEventListener('error',e=>errs.push(e.message));if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));
   w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);if(!(pre&&pre.theme))w.__kz.D().theme='templar';/* A-074: new installs start in Plain; this test checks templar words */const $=s=>w.document.querySelector(s);
   return {w,k:w.__kz,errs,$,$$:s=>[...w.document.querySelectorAll(s)],click:s=>{const e=typeof s==='string'?$(s):s;if(!e){issue('missing '+s);return;}e.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));},
@@ -164,7 +165,7 @@ for(const [th,word] of [['plain','Log'],['templar','Chronicle'],['sanguine','Ann
 let chromium;try{({chromium}=require('playwright'));}catch(e){issue('playwright missing');return done();}
 const guard=require('./netguard');const b=await chromium.launch();const errs=[];
 for(const th of ['templar','plain']){
- const p=await b.newPage({viewport:{width:390,height:844}});p.on('pageerror',e=>errs.push(th+': '+e.message));await guard(p,errs);
+ const p=await b.newPage({viewport:{width:390,height:844}});await clock.page(p,CLK);p.on('pageerror',e=>errs.push(th+': '+e.message));await guard(p,errs);
  await p.goto('file://'+R+'/.build/index.html');
  await p.evaluate(th=>{const k=window.__kz,D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,tab:'mehr',theme:th,bkTs:Date.now(),loc:'g'});
    D.logs=[{d:k.today(),id:'MO',t:'Morning routine',m:['hips']}];localStorage.setItem('kz_app_v3',JSON.stringify(D));},th);
@@ -191,7 +192,7 @@ for(const th of ['templar','plain']){
  await p.evaluate(()=>{const k=window.__kz,D=k.D();D.onb=false;D.obStep=1;k.render();});await p.waitForTimeout(80);await p.screenshot({path:R+'/.build/t48-'+th+'-onboarding2.png'});
  await p.close();}
 // A-057 f: the rank line in the extreme case (rank far beyond the top, 400-day streak) stays inside 390 px in every theme
-{const p=await b.newPage({viewport:{width:390,height:844}});p.on('pageerror',e=>errs.push('rank line: '+e.message));await guard(p,errs);
+{const p=await b.newPage({viewport:{width:390,height:844}});await clock.page(p,CLK);p.on('pageerror',e=>errs.push('rank line: '+e.message));await guard(p,errs);
  await p.goto('file://'+R+'/.build/index.html');
  const ths=await p.evaluate(()=>Object.keys(window.__kz.THEMES));let shot=0;
  for(const th of ths){

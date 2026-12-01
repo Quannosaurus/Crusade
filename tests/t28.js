@@ -5,10 +5,11 @@
 // (records per variant, no false records), next day off, week preview unaffected, Limited time combined, backups.
 // Playwright 390×844: screenshots of the quick question and a Strength A session with "Nothing".
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const R=path.resolve(__dirname,'..');
 const html=fs.readFileSync(R+'/.build/index.html','utf8').replace(/<link[^>]*>/g,'');
 const P=[];const issue=m=>P.push(m);let checked=0;
-function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};const errs=[];
+function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
   w.addEventListener('error',e=>errs.push(e.message));if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));
   w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,errs};}
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
@@ -126,7 +127,7 @@ PROF.forEach(p=>{const {k,errs}=boot();setup(k,p);const D=k.D(),T=k.today();
 
 (async()=>{let chromium;try{({chromium}=require('playwright'));}catch(e){issue('playwright missing');return done();}
   const guard=require('./netguard');const b=await chromium.launch();const errs=[];
-  const p=await b.newPage({viewport:{width:390,height:844}});p.on('pageerror',e=>errs.push(e.message));await guard(p,errs);
+  const p=await b.newPage({viewport:{width:390,height:844}});await clock.page(p,CLK);p.on('pageerror',e=>errs.push(e.message));await guard(p,errs);
   await p.goto('file://'+R+'/.build/index.html');
   await p.evaluate(({prof})=>{const k=window.__kz,D=k.D(),T=k.today();Object.assign(D.profile,prof);D.onb=true;D.seenFocus=true;D.seenFav=true;D.skills={hs:true,mu:true,ls:false,fl:false,pl:false};D.loc='g';D.tab='train';
     D.logs=[];D.kit=[];D.bkTs=Date.now();k.day().pick='KA';localStorage.setItem('kz_app_v3',JSON.stringify(D));},{prof:PROF[0].prof});

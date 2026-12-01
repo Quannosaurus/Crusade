@@ -6,10 +6,11 @@
 // sets in training raise the profile but never lower it, level-up toast; old CH logs stay valid; doctrine text 14 days;
 // Playwright 390×844 screenshots of the Skill Trial.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');const R=path.resolve(__dirname,'..');
+const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const html=fs.readFileSync(R+'/.build/index.html','utf8').replace(/<link[^>]*>/g,'');
 const {sim,addD,doTrain}=require('./fixtures/sim.js');const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};const errs=[];
+function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
   w.addEventListener('error',e=>errs.push(e.message));if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);
   return {w,k:w.__kz,errs,$:s=>w.document.querySelector(s)};}
 const START='2026-09-21';const prof=n=>PROF.find(p=>p.n===n);
@@ -60,7 +61,7 @@ const names=(k,s,b)=>b.items.map(it=>it.opts[Math.max(0,k.curVar(it,k.LOC()))].n
 {const z=boot(),k=z.k,D=setup(k,prof('Captain'));D.tab='mehr';k.render();const t=z.w.document.body.textContent;if(/more than 10 days off/.test(t)||!/14 days off/.test(t))issue('doctrine text not aligned to 14 days');}
 // 5 Playwright 390×844
 (async()=>{let chromium;try{({chromium}=require('playwright'));}catch(e){issue('playwright missing');return done();}
- const guard=require('./netguard');const b=await chromium.launch();const errs=[];const p=await b.newPage({viewport:{width:390,height:844}});p.on('pageerror',e=>errs.push(e.message));await guard(p,errs);
+ const guard=require('./netguard');const b=await chromium.launch();const errs=[];const p=await b.newPage({viewport:{width:390,height:844}});await clock.page(p,CLK);p.on('pageerror',e=>errs.push(e.message));await guard(p,errs);
  for(const [pn,f] of [['Partner lower','lower'],['Captain','captain']]){await p.goto('file://'+R+'/.build/index.html');
    await p.evaluate(([pr,pn])=>{const k=window.__kz,D=k.D();const x=pr;Object.assign(D.profile,x.prof);D.focus=x.focus;D.emph=x.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},x.skills);
      Object.assign(D,{onb:true,seenFocus:true,seenFav:true,loc:'g',start:'2026-10-05',kickDays:[],tab:'train',bkTs:Date.now()});D.ex['g_ht#0']={r:10,w:40,d:k.today(),n:'Barbell hip thrust'};

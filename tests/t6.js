@@ -1,8 +1,9 @@
 // @name focus-sims
 const {JSDOM}=require('./domguard');const fs=require('fs');
+const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const html=fs.readFileSync(require('path').resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
 const P=[];const issue=m=>P.push(m);
-function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return w.__kz;}
+function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return w.__kz;}
 const ds=d=>d.toISOString().slice(0,10);
 const HARDRUN=new Set(['RH','RI']),STR=new Set(['KA','KB','KC','CH','DL','TE','HO']),RUN=new Set(['RE','RH','RI']);
 function sim(name,{focus,skills,kick=[2,5],weeks=12,doDay=()=>true}){

@@ -8,10 +8,11 @@
 // forward, cycle, tests, Skill Trial and week preview follow, one-tap undo until the week begins). Backup round trip with
 // the new fields, junk refused, old backup. Playwright 390×844 screenshots.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');const R=path.resolve(__dirname,'..');
+const clock=require('./clock'),CLK='2026-11-10';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const html=fs.readFileSync(R+'/.build/index.html','utf8').replace(/<link[^>]*>/g,'');
 const {sim,addD}=require('./fixtures/sim.js');const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};const errs=[];
+function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
   w.addEventListener('error',e=>errs.push(e.message));if(pre)w.localStorage.setItem('kz_app_v3',typeof pre==='string'?pre:JSON.stringify(pre));
   w.URL.createObjectURL=()=>'blob:x';w.URL.revokeObjectURL=()=>{};w.HTMLAnchorElement.prototype.click=function(){};
   w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);const $=s=>w.document.querySelector(s);
@@ -20,7 +21,7 @@ function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'http
   return {w,k:w.__kz,errs,$,click,set,txt:()=>w.document.body.textContent};}
 const START='2026-09-21',TD='2026-11-16';const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,start,td){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:start||START,short:false,fav:(p.fav||[]).slice(),bkTs:Date.now(),tab:'start'});k.today(td||start||START);return D;}
+  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:start||START,short:false,fav:(p.fav||[]).slice(),bkTs:clock.now(CLK),tab:'start'});k.today(td||start||START);return D;}
 // 1 minutes on logs: kickboxing default 90 and changeable, strength from s.min, old logs estimated
 {const z=boot(),k=z.k,D=setup(k,prof('Captain'),'2026-10-05',TD);D.tab='kick';k.render();
  const dur=z.$('#f_dur');if(!dur||dur.value!=='90')issue('kickboxing duration field missing or not 90: '+(dur&&dur.value));
@@ -123,7 +124,7 @@ function setup(k,p,start,td){const D=k.D();Object.assign(D.profile,p.prof);D.foc
  const y4=boot(old);y4.k.today(TD);y4.k.render();if(y4.errs.length)issue('old state JS errors '+y4.errs.join('; '));if(!y4.k.D().opt)issue('old state not migrated (opt)');}
 // 8 Playwright 390×844
 (async()=>{let chromium;try{({chromium}=require('playwright'));}catch(e){issue('playwright missing');return done();}
- const guard=require('./netguard');const b=await chromium.launch();const errs=[];const p=await b.newPage({viewport:{width:390,height:844}});p.on('pageerror',e=>errs.push(e.message));await guard(p,errs);
+ const guard=require('./netguard');const b=await chromium.launch();const errs=[];const p=await b.newPage({viewport:{width:390,height:844}});await clock.page(p,CLK);p.on('pageerror',e=>errs.push(e.message));await guard(p,errs);
  await p.goto('file://'+R+'/.build/index.html');
  await p.evaluate(()=>{const k=window.__kz,D=k.D(),t=k.today();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,loc:'g',start:'2026-08-03',kickDays:[2,5],tab:'mehr',bkTs:Date.now()});
    const add=(n,o)=>{const d=new Date(t+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-n);D.logs.push(Object.assign({d:d.toISOString().slice(0,10)},o));};

@@ -7,10 +7,11 @@
 // hit (two deload weeks, two phase changes, rotation): no pause-rule step back, no falling weight between two sessions of
 // a variant and no weight under its start, except a planned lighter weight for a new block range (volume block) or a stall reset.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const html=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
 const {addD}=require('./fixtures/longsim.js');const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz};}
+function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz};}
 const S0='2026-06-01',J=JSON.stringify;
 const back=g=>/(one step|two steps) back/.test(g.note||'');
 /* logs: [date, {key#v:[reps,kg]}, id] → D.logs, D.ex from the newest entry per key */

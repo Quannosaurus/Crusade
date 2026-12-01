@@ -7,9 +7,10 @@
 // d) the guide uses no theme wording (Plain rule).
 // One mutation per point must turn it red.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const HTML0=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(html,store){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
+function boot(html,store){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
   if(store)w.localStorage.setItem('kz_app_v3',store);w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,d:w.document};}
 const SECS=['What it does','Your data','Settings','Extras','During training','Logging','Progress'];
 const WH=/crusade|emperor|heretic|xenos|battle-brother|brother|chapter|oath|vow|templar|holy|zealot/i;

@@ -6,9 +6,10 @@
 // the confirm tap; the old kickDay field migrates like load(); distance/minutes have limits (also saveRun); dates are real
 // calendar dates; the run file import has a size limit; the love key stays outside backups; old backups still load.
 const {JSDOM}=require('./domguard');require('./domguard').expectRescue();/* A-054: this test draws the rescue page on purpose */const fs=require('fs');
+const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const html=fs.readFileSync(require('path').resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
 const P=[];const issue=m=>P.push(m);
-function boot(pre,url,extra){const dom=new JSDOM(html,{runScripts:'outside-only',url:url||'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};const errs=[];
+function boot(pre,url,extra){const dom=new JSDOM(html,{runScripts:'outside-only',url:url||'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
   w.addEventListener('error',e=>errs.push(e.message));if(pre)w.localStorage.setItem('kz_app_v3',typeof pre==='string'?pre:JSON.stringify(pre));if(extra)extra(w);
   w.URL.createObjectURL=()=>'blob:x';w.URL.revokeObjectURL=()=>{};w.HTMLAnchorElement.prototype.click=function(){};
   try{w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);}catch(e){errs.push('boot: '+e.message);}

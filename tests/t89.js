@@ -11,11 +11,12 @@
 //    drops only the watch fields
 // At least 4 mutations must turn it red.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');const G=require('./fixtures/fitgen.js');
+const clock=require('./clock'),CLK='2026-11-23';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const HTML0=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
 const P=[];const issue=m=>P.push(m);const rep=[];const TD='2026-11-23';
 const ST=G.fitTime(2026,11,20,19,0);
 const BOX={st:ST,min:71.6,sport:47,sub:0,hr:148,hm:182,kc:690},MMA={st:ST+7200,min:55.2,sport:80,sub:0,hr:139,hm:175,kc:520};
-function boot(html){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
+function boot(html){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
   w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);const k=w.__kz,D=k.D();
   Object.assign(D,{onb:true,seenFocus:true,seenFav:true,loc:'g',logs:[],start:'2026-09-21',kickDays:[2,5],theme:'plain'});k.today(TD);return {w,k,d:w.document,D};}
 const KI1={d:'2026-11-20',id:'KI',t:'Kickboxing',rpe:7,min:90,note:'pads and sparring'},KI2={d:'2026-11-20',id:'KI',t:'Kickboxing',rpe:5,min:60,note:'technique'};
