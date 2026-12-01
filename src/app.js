@@ -103,6 +103,9 @@ function cleanImport(n){var b=fresh(),DS=DSOK,str=function(v,m){return typeof v=
   if(n.kitD&&typeof n.kitD==="object")Object.keys(n.kitD).slice(0,500).forEach(function(k){if(/^[a-z0-9_]{1,40}$/.test(k)&&okKey(k)&&typeof n.kitD[k]==="string"&&DS.test(n.kitD[k]))(b.kitD=b.kitD||{})[k]=n.kitD[k];});
   if(n.bar&&typeof n.bar==="object"){b.bar={};Object.keys(n.bar).slice(0,200).forEach(function(k){var x=n.bar[k];if(okKey(k)&&k.length<90&&typeof x==="number"&&isFinite(x)&&x>=0&&x<=60)b.bar[k]=Math.round(x*2)/2;});}
   if(Array.isArray(n.kit))b.kit=n.kit.filter(function(x){return typeof x==="string"&&"kbdsr".indexOf(x)>=0&&x.length===1;}).filter(function(x,i,a){return a.indexOf(x)===i;});
+  /*A-086>*/if(Array.isArray(n.gyms)){var gl=[];n.gyms.forEach(function(g){if(gl.length>=GYMMAX||!g||typeof g!=="object"||Array.isArray(g)||!own(g,"n")||typeof g.n!=="string")return;var nm=g.n.replace(/\s+/g," ").trim().slice(0,GYMNM);if(!nm||gl.some(function(x){return x.n===nm;}))return;
+    var m=own(g,"m")&&Array.isArray(g.m)?g.m.filter(function(x,i,a){return typeof x==="string"&&okKey(x)&&own(GYMQ,x)&&a.indexOf(x)===i;}):[];var gi=function(x){var r=-1;GYMEQ.forEach(function(e,i){if(e[0]===x)r=i;});return r;};gl.push({n:nm,m:m.sort(function(x,y){return gi(x)-gi(y);})});});
+    if(gl.length){b.gyms=gl;var gs=n.gymSel;if(typeof gs==="number"&&gs%1===0&&gs>=0&&gs<gl.length)b.gymSel=gs;}}/*<A-086*/
   if(Array.isArray(n.owT))b.owT=n.owT.filter(function(t){return t&&typeof t==="object"&&typeof t.nm==="string"&&t.nm.trim()&&Array.isArray(t.ex);}).slice(-OWTMAX).map(function(t){
     return {nm:t.nm.trim().slice(0,40),ex:t.ex.filter(function(x,i,arr){return typeof x==="string"&&x.length>0&&x.length<90&&okKey(x)&&arr.indexOf(x)===i;}).slice(0,OWMAX)};}).filter(function(t){return t.ex.length;});
   ["never","favAsk","favQ"].forEach(function(k){if(Array.isArray(n[k])){var a=n[k].filter(function(x,i,arr){return typeof x==="string"&&x.length>0&&x.length<90&&okKey(x)&&arr.indexOf(x)===i;}).slice(-200);if(k==="never")a=a.slice(-100);if(k==="favQ")a=a.slice(-20);b[k]=a;}});
@@ -199,6 +202,63 @@ function kitReq(o){var n=o.n.toLowerCase(),r=o.req.replace(/w/g,"");
 function kitCan(o){var r=kitReq(o),k=D.kit||[];for(var i=0;i<r.length;i++){var ch=r[i];
     if(ch==="g")return false;if(ch==="p"){if(k.indexOf("s")<0)return false;continue;}if(ch==="x"){if(k.indexOf("k")<0&&k.indexOf("r")<0)return false;continue;}
     if(k.indexOf(ch)<0)return false;}return true;}
+/* ===== A-086 Gym profiles (doctrine of the Captain, 01.12.2026): per studio the missing equipment is switched off.
+   GYMEQ = the studio equipment in display order. gymReq(o) derives what a form needs from its name, its weight type and its
+   home flags (like kitReq): a list of clauses, each "a/b+c" = at least one alternative whose ids are all there. Bodyweight and
+   band forms need no studio equipment. D.gyms = [{n (≤ 30 chars), m: [missing ids]}] (≤ GYMMAX), D.gymSel = index of the active
+   profile. Without a profile everything is there and the plan is byte-identical. Field kit has precedence (LOC() "m").
+   The filter lives in can(o,"g"), so avail(), Swap, "I can do this already", every replacement step and Express only see what
+   the studio has; gymApply() replaces what has no form left (same group, "Instead of …"). */
+var GYMEQ=[["pu","Pull-up bar"],["dip","Dip bars"],["ring","Rings"],["cab","Cable station"],["smi","Smith machine"],["lp","Leg press"],["mac","Machines"],["bb","Barbell & rack"],["ben","Bench"],["db","Dumbbells"],["kb","Kettlebells"],["lm","Landmine"],["tb","Trap bar"],["bex","Back extension"],["box","Plyo box"]];
+var GYMQ={};GYMEQ.forEach(function(x){GYMQ[x[0]]=x[1];});var GYMMAX=6,GYMNM=30,GRC={};
+function gymReq(o){if(typeof o==="string")o=O(o);var ck=o.n+"|"+o.req+"|"+(o.w?1:0),c=GRC[ck];if(c)return c;
+  var n=o.n.toLowerCase(),q=o.req||"",r=[],has=function(id){return r.some(function(x){return x.split("/").some(function(a){return a.split("+").indexOf(id)>=0;});});},add=function(x){if(r.indexOf(x)<0)r.push(x);};
+  var band=/\bband/.test(n);
+  if(/smith/.test(n))add("smi");
+  if(/leg press/.test(n))add("lp");
+  if(/landmine/.test(n))add("lm");
+  if(/t-bar/.test(n))add("lm/mac");
+  if(/trap bar/.test(n))add("tb");
+  if(/kettlebell/.test(n))add("kb");
+  if(/dumbbell/.test(n))add("db");
+  if(/goblet|suitcase|farmer|weighted russian/.test(n)&&!has("db")&&!has("kb"))add("db/kb");
+  if(!band&&/cable|pulldown|pull-down|pushdown/.test(n)&&!/on the floor/.test(n))add("cab");
+  if(/rowing machine|assisted pull-up machine|hack squat|leg extension|leg curl|abductor|adductor machine|reverse fly machine|chest press machine|chest fly|shoulder press machine|lateral raises|seated machine row|hip thrust machine|kickback machine|hip extension/.test(n)&&/machine|hack squat|leg extension|leg curl|abductor/.test(n)&&!has("smi")&&!has("lp"))add("mac");
+  if(/seated calf raises|standing calf raises/.test(n))add("mac/db");
+  if(/chest-supported row/.test(n))add("mac/ben+db");
+  if(/barbell|\bsz\b|ez-bar|back squat|front squat|bench press|seal row|good mornings/.test(n)&&!/hands behind head|sumo good|dumbbell/.test(n)&&!has("smi")&&!has("db"))add("bb");
+  if(/^romanian deadlift|^seated good mornings/.test(n))add("bb");
+  if(/hip thrust/.test(n)&&!/dumbbell|machine|smith|single-leg|barbell/.test(n))add("bb");
+  if(/back extension|hyperextension bench|45°/.test(n))add("bex");
+  else if(/reverse hyperextension/.test(n))add("bex/ben");
+  if(/box jumps?/.test(n))add("box");
+  else if(/box squat|step-ups?|on a step|feet on a chair|on a chair|incline push-ups on a chair|feet elevated|feet-elevated|bulgarian/.test(n)&&!/shoulders on a chair|row on a chair|hip thrust on a chair|lateral raises/.test(n))add("box/ben");
+  if(/bench|chairs?\b|sofa|\bbed\b|decline sit-ups|preacher|incline dumbbell|seal row|hip thrust|copenhagen|adductor plank|dragon flag|nordic|pullover|seated dumbbell/.test(n)&&r.indexOf("box/ben")<0&&!/or door|back extension|hyperextension|b-stance hip hinge|hip thrust machine|bench press machine/.test(n)&&!/on a chair\b.*squat/.test(n))add("ben");
+  if(/preacher/.test(n))add("bb/db");
+  if(/\bring/.test(n)&&!/bar\/rings/.test(n))add("ring");
+  else if(/bar\/rings|bodyweight rows|explosive rows|l-rows|table rows|under a table|bodyweight bar curls/.test(n))add("smi/ring/pu");
+  else if(/pull-ups?\b|chin-ups?\b|muscle-ups?\b|hanging|\bhang\b|false grip|front lever|back lever|frenchie|high bar|slow pull-up/.test(n)&&!/machine|smith/.test(n))add("pu");
+  if(/straight bar dips/.test(n)&&!has("smi"))add("smi");
+  else if(/parallel bars?|dip-station|\bdips?\b/.test(n)&&!/chairs?\b|\bring|smith|straight bar|side plank|bench dips|parallettes/.test(n))add("dip");
+  if(/weighted (dips|pull-ups|chin-ups)|weighted tibialis/.test(n)&&!has("db"))add("db");
+  /* home flags: bar, rings, chairs, weights */
+  if(q.indexOf("k")>=0&&!has("pu")&&!has("ring"))add("pu");
+  if(q.indexOf("r")>=0&&!has("ring"))add("ring");
+  if(q.indexOf("s")>=0&&!has("ben")&&!has("box"))add("box/ben");
+  if(/^shrugs$/.test(n))add("db/bb");
+  else if((o.w||q.indexOf("d")>=0)&&!r.length&&!/machine|medicine ball/.test(n))add("db/kb");
+  GRC[ck]=r;return r;}
+function gymSet(){return Array.isArray(D.gyms)?D.gyms:[];}
+function gymAct(){var g=gymSet();if(!g.length)return null;if(g.length===1)return g[0];var i=D.gymSel;return g[typeof i==="number"&&i>=0&&i<g.length?i:0];}
+var GYMO=null;/* frozen missing list while rebuilding a started session (gymFz) */
+function gymMiss(){if(GYMO)return GYMO;var a=gymAct();return a&&Array.isArray(a.m)?a.m:[];}
+function gymOn(){return gymMiss().length>0;}
+function gymKey(){var a=gymAct();return a?a.n+":"+gymMiss().join(","):"";}
+function gymOK(o){var m=gymMiss();if(!m.length)return true;return gymReq(o).every(function(cl){return cl.split("/").some(function(alt){return alt.split("+").every(function(id){return m.indexOf(id)<0;});});});}
+/* the gear one form misses here (clauses with no alternative left), in GYMEQ names */
+function gymLack(o){var m=gymMiss();return gymReq(o).filter(function(cl){return !cl.split("/").some(function(alt){return alt.split("+").every(function(id){return m.indexOf(id)<0;});});});}
+function gymClName(cl){return cl.split("/").map(function(alt){return alt.split("+").map(function(id){return GYMQ[id];}).join(" + ");}).join(" or ");}
+function gymName(){var a=gymAct();return a?a.n:"";}
 /* A-064: adductor forms are their own group "hipad" (by the variant shown, or the catalogue variant v); everything else as before. */
 var ADDRX=/adduct|copenhagen/i;
 function kitGroup(it,v){var q=v!=null?v:(it.opts?curVar(it,D.loc==="h"?"h":"g"):-1);if(q>=0&&it.opts[q]&&ADDRX.test(it.opts[q].n))return "hipad";
@@ -312,8 +372,8 @@ function lvTxt(){return "Upper: "+LVN[lvUp()]+" · Lower: "+LVN[lvLo()];}
 function lvNext(ax){var s=ax==="lo"?lvLo():lvUp();if(s>=3)return "";var q=LVQ[s];
   if(ax==="up"&&s===0)return "Upper: next stage at 5 pull-ups and 8 dips";
   var pc=Math.round((q[0]-1)*100);return (ax==="lo"?"Lower: next stage at +"+pc+" % on your hip thrust or squat":"Upper: next stage at +"+pc+" % pull-ups")+" over your start and "+q[1]+" weeks of training";}
-function can(o,loc){if(loc==="g")return true;if(loc==="m")return kitCan(o);for(var i=0;i<o.req.length;i++){var ch=o.req[i];if(ch==="g"||!D.home[ch])return false;}return true;}
-function avail(it,loc){var a=[];it.opts.forEach(function(o,i){if(can(o,loc))a.push(i);});
+function can(o,loc){if(loc==="g")return gymOK(o);if(loc==="m")return kitCan(o);for(var i=0;i<o.req.length;i++){var ch=o.req[i];if(ch==="g"||!D.home[ch])return false;}return true;}
+function avail(it,loc){var a=[];it.opts.forEach(function(o,i){if((it.gyf&&loc==="g")||can(o,loc))a.push(i);});
   if(it.gone)return [];if(it.fx!=null)return a.indexOf(it.fx)>=0?[it.fx]:[];
   if(!it.add&&nev().length){var b=a.filter(function(i){return !isNever(it.opts[i].n);});if(b.length)a=b;}
   if(painAny()){var pf=a.filter(function(i){return !painHit(it.opts[i].n);});if(pf.length)a=pf;}
@@ -714,7 +774,7 @@ function S(id,c){
   rotApply(s,id,c);
   s.blocks.forEach(function(b){b.tgb=tgBT(b);});/* A-063: the block template as built, before filters, accent and design */
   if(legDay(id)) s.blocks.forEach(function(b){if(b.warm){b.items=b.items.concat(LEGWARM());b.min=11;b.info="approx. 11 min · hips, knees and ankles too";}});
-  if(kitOn()) kitApply(s);
+  if(kitOn()) kitApply(s); else gymApply(s);
   neverApply(s);
   painApply(s);
   if(D.short) shortLegs(s,c);
@@ -727,6 +787,7 @@ function S(id,c){
   if(!WK.sim&&swapOpts(s))s.min=estMin(s,c,id);
   var adb=ADDIDS[id]&&ADDB();
   if(adb){var ci=-1;s.blocks.forEach(function(b,i){if(b.cool&&ci<0)ci=i;});if(ci<0)s.blocks.push(adb);else s.blocks.splice(ci,0,adb);s.min=estMin(s,c,id);s.addMin=1;}
+  gymThaw(s,id);
   return s;
 }
 /* ===== A-081 Express · 30 min (doctrine D-02 of the Captain, 30.11.2026): the one exception to the 45-min floor.
@@ -763,7 +824,7 @@ function exS(c){var dy=day(),a=own(EXA,dy.ex)?dy.ex:"u",loc0=D.loc==="h"?"h":"g"
   var blocks=[];pairs.forEach(function(p,i){var items=[];p.forEach(function(sl){var it=exPick(K[sl],pool,loc0,used);if(it){it.exs=sl;items.push(it);}});
     if(items.length)blocks.push({name:"Superset "+(i+1)+" · "+p.map(function(x){return EXPN[x];}).join(" + "),info:"A and B back to back, then 2 min rest · 2–3 rounds · stop 1–2 reps before failure",p:1,rest:120,rounds:[3,3],tr:3,sup:1,exb:1,items:items});});
   var s={goal:"30 minutes: "+EXA[a].toLowerCase()+" in supersets of compound lifts. Warm-up first, cool-down last.",blocks:blocks,ex:a};
-  if(kitOn())kitApply(s);neverApply(s);painApply(s);planDedup(s);
+  if(kitOn())kitApply(s);else gymApply(s);neverApply(s);painApply(s);planDedup(s);
   s.blocks=s.blocks.filter(function(b){return b.items.some(function(it){return !it.gone&&curVar(it,LOC())>=0;});});
   /* after the filters the block says what it holds: a pair is a superset, a lone lift goes set by set (same rest) */
   s.blocks.forEach(function(b,i){var vis=b.items.filter(function(it){return !it.gone&&curVar(it,LOC())>=0;});if(vis.length<2){b.sup=0;b.name=(i?"Second":"First")+" lift · "+(EXPN[vis[0].exs]||"strength");b.info="2–3 sets · 2 min rest after each set · stop 1–2 reps before failure";}});
@@ -777,6 +838,7 @@ function exS(c){var dy=day(),a=own(EXA,dy.ex)?dy.ex:"u",loc0=D.loc==="h"?"h":"g"
   s.blocks.forEach(function(b){b.items.forEach(function(it){if(dl&&it.k)it.exdl=1;});});
   s.min=estMin(s,c,"EX");s.ab=null;
   if(!WK.sim&&swapOpts(s))s.min=estMin(s,c,"EX");
+  gymThaw(s,"EX");
   return s;}
 /* 27–33 min: rounds 3 → 2 when over, extras of the area (core/calves first) when under; never more than 3 rounds */
 function exFit(s,c,a,pool,used,loc0){var est=function(){return estMin(s,c,"EX");},sup=s.blocks.filter(function(b){return b.exb;});
@@ -919,7 +981,7 @@ function tgS(id,c,tg){var R=tgReg(),loc=LOC(),s={id:id,goal:"The same exercises 
   painApply(s);if(BANDIDS[id])accApply(s,id,c);holdSk(s);planDedup(s);var bn=0;s.blocks.forEach(function(b){if(/^Together · block /.test(b.name))b.name="Together · block "+(++bn);});
   s.ab=tg.ab?absFor(id):null;
   if(BANDIDS[id]&&(rdDay()===3||holdOn("str"))){RD2=true;try{s.blocks.forEach(function(b){if(b.rounds&&b.tr==null&&!b.warm&&!b.cool)b.tr=rounds(b,c,id);});}finally{RD2=false;}tiredCut(s,c,id,function(){return estMin(s,c,id);});}
-  s.min=estMin(s,c,id);if(swapOpts(s))s.min=estMin(s,c,id);return s;}
+  s.min=estMin(s,c,id);if(swapOpts(s))s.min=estMin(s,c,id);gymThaw(s,id);return s;}
 function tgDose(it,b,c,id,loc){var v=curVar(it,loc);if(v<0)return "";if(it.f)return it.f;
   if(it.iso){var q=isoQ(it.iso,D.profile[it.iso]);return q.n+" × "+q.h+" s";}if(it.test)return "max";
   var g=target(it,v),n=setsOf(it,b,c,id),u=it.unit==="s"?" s":"";return n+" × "+g.r+u+(g.w?" × "+fmtKg(g.w)+" kg":"");}
@@ -982,6 +1044,62 @@ function neverApply(s){if(!nev().length)return;var loc=LOC(),used={},cat=null;
     if(pick){Object.keys(pick.it).forEach(function(k){n[k]=pick.it[k];});n.fx=pick.v;}
     else{Object.keys(it).forEach(function(k){n[k]=it[k];});n.opts=KPOOL[g].map(O);if(n.k)n.k="mx_"+String(n.k).replace(/^(mx_)+/,"");var a=avail(n,loc).filter(function(i){return !used[n.opts[i].n]&&!isNever(n.opts[i].n)&&!painHit(n.opts[i].n);});if(!a.length)return it;a.sort(function(x,y){return (poolPat(g,n.opts[x].n)===GRPP[g]?0:1)-(poolPat(g,n.opts[y].n)===GRPP[g]?0:1);});n.fx=a[0];n.kx=g;}
     delete n.def;delete n.lv;n.nx=it.opts[v].n;if(it.anc)n.anc=it.anc;used[n.opts[n.fx].n]=1;return n;});});}
+/* A-086: what has no form in this studio any more (avail()/can() already hide the missing forms while the item keeps another
+   one): the nearest equivalent of the same group (kitGroup) – a catalogue exercise without missing gear, else the Field kit
+   pool –, never one already in the session; hint "Instead of …" (it.gyx), it.gyk = the original key (pause rule like a Field
+   kit day: no step back, no stall, shared values never lowered). Skill items (skill/muscle-up/trial blocks, holds, drills) take
+   the floor and band work of the pool first and count for no skill progress (it.gsk). A test without its gear goes (it.gyt):
+   no replacement test, the test day waits (gymTest). Warm-up/cool-down: an equivalent (WALT) or hidden, the warm-up stays first. */
+/* the movement of a name, so a replacement keeps the movement before the muscle group (dips stay dips, vertical pulls vertical) */
+var GTOK=[["mu",/muscle-ups?|transition/],["vpull",/pull-ups?|chin-ups?|pulldown|pull-down|front lever|back lever/],["hpull",/\brows?\b|\bhang\b/],["dip",/\bdips?\b/],["vpush",/overhead|shoulder press|pike|handstand|hspu|landmine press/],["hpush",/push-ups?|bench press|chest press|incline.*press|\bfly\b|planche/],["squat",/squat|leg press|hack/],["lunge",/lunge|step-ups?/],["hinge",/deadlift|good mornings?|hip hinge|swing|pull-through/],["hipx",/thrust|bridge|kickback|hip extension|back extension|hyperext/],["knee",/leg curl|nordic|leg extension/],["curl",/curl/],["tri",/triceps|pushdown|french/],["raise",/raises?\b/],["core",/plank|crunch|sit-up|rollout|walkout|dead bug|hollow|l-sit|leg lower|chop|woodchop|pallof/]];
+function gymTok(n){n=String(n||"").toLowerCase();for(var i=0;i<GTOK.length;i++)if(GTOK[i][1].test(n))return GTOK[i][0];return "";}
+function gymCp(it){var n={};Object.keys(it).forEach(function(k){n[k]=it[k];});return n;}
+function gymRep(it,b,used,cat){var loc="g",v0=it.fx!=null&&it.opts[it.fx]?it.fx:0,old=it.opts[v0].n,g=kitGroup(it,v0),sk=!!(b&&(b.skill||b.mu||b.trial))||!!it.iso,n=null;
+  var pool=function(){var m=gymCp(it);m.opts=(KPOOL[g]||KPOOL.core).map(O);m.k="mx_"+String(it.k||it.iso||("g_"+g)).replace(/^(mx_)+/,"");
+    var a=avail(m,loc).filter(function(i){return !used[m.opts[i].n]&&!isNever(m.opts[i].n)&&!painHit(m.opts[i].n);});if(!a.length)return null;
+    var pr=function(i){return (tk&&gymTok(m.opts[i].n)===tk?0:2)+(poolPat(g,m.opts[i].n)===GRPP[g]?0:1);};a.sort(function(x,y){return pr(x)-pr(y);});m.fx=a[0];m.kx=g;return m;};
+  var tk=gymTok(old),pt=it.k?itPat(it,v0):"",rk=function(nm,x){return tk&&gymTok(nm)===tk?0:(pt&&x&&itPat(x.it,x.v)===pt?1:2);};
+  var catp=function(){var pick=null,best=9;Object.keys(cat).forEach(function(nm){var x=cat[nm];if(best===0||isNever(nm)||painHit(nm)||used[nm]||x.it.f||x.it.iso||x.it.test||!can(x.it.opts[x.v],loc)||kitGroup(x.it,x.v)!==g)return;var r=rk(nm,x);if(r<best){best=r;pick=x;}});
+    if(!pick)return null;var m=gymCp(pick.it);m.fx=pick.v;if(it.sets&&!m.sets)m.sets=it.sets;return m;};
+  n=sk?(pool()||catp()):(catp()||pool());if(!n)return null;
+  if(it.iso||it.f||!n.lo){delete n.iso;delete n.f;delete n.test;delete n.tg;n.lo=n.lo||8;n.hi=n.hi||12;n.unit=n.unit&&n.unit!=="s"?n.unit:"reps";n.c="";n.up="";n.sets=n.sets||it.sets||"3";}
+  delete n.def;delete n.lv;delete n.nx;delete n.px;delete n.tsv;n.gyx=old;n.gyk=it.k||it.iso||"";if(sk)n.gsk=1;if(it.anc)n.anc=it.anc;if(it.gx)n.gx=it.gx;used[n.opts[n.fx].n]=1;return n;}
+function gymApply(s){if(LOC()!=="g"||!gymOn())return;var loc="g",used={},cat=null;
+  s.blocks.forEach(function(b){b.items.forEach(function(it){var v=curVar(it,loc);if(v>=0)used[it.opts[v].n]=1;});});
+  s.blocks.forEach(function(b){if(b.rehab)return;if(b.more)b.more=b.more.filter(function(m){return curVar(m,loc)>=0;});
+    b.items=b.items.map(function(it){if(it.gone||it.gyf||curVar(it,loc)>=0)return it;var v0=it.fx!=null&&it.opts[it.fx]?it.fx:0;
+      if(b.warm||b.cool){var r=warmRep(it,loc,used);if(!r)return it;var w=gymCp(it);w.opts=[O(r)];w.fx=0;delete w.def;w.gyx=it.opts[v0].n;used[w.opts[0].n]=1;return w;}
+      if(it.test){var t=gymCp(it);t.gone=1;t.gyt=1;return t;}
+      cat=cat||favCatalog();var n=gymRep(it,b,used,cat);if(n)return n;var x=gymCp(it);x.gone=1;x.gyg=it.opts[v0].n;return x;});});}
+/* additions (today only) keep their place: another form with the gear here, else the same replacement, else gone for today */
+function addGym(it,cat){if(LOC()!=="g"||!gymOn()||it.gone)return it;var v=it.fx;if(v==null||!it.opts[v]||can(it.opts[v],"g"))return it;var old=it.opts[v].n,a=[];
+  it.opts.forEach(function(o,i){if(can(o,"g")&&!painHit(o.n))a.push(i);});if(a.length){it.fx=a[0];it.gyx=old;return it;}
+  var used={};(D.days[TODAY].add||[]).forEach(function(n){used[n]=1;});var n=gymRep(it,null,used,cat);if(n){n.add=1;n.sets=n.sets||"3";delete n.anc;return n;}
+  it.gone=1;it.gyg=old;return it;}
+/* A test day waits while the active studio lacks the gear of one of its tests (Skill Trial, Test session): no replacement test,
+   no new series. Returns the reason for Today, else "". */
+var GTC={k:"",v:{}};
+function gymTest(id){if(D.loc!=="g"||kitOn()||!gymOn())return "";var k=gymKey()+"|"+JSON.stringify(D.skills)+"|"+(D.goal?D.goal.k:"")+"|"+lvl()+"|"+emph();if(GTC.k!==k)GTC={k:k,v:{}};
+  if(own(GTC.v,id))return GTC.v[id];var miss=[],seen={};
+  try{var s0=S0(id,{phase:1,week:2,cyc:2,lowFreq:false,blk:1,acc:"base"});s0.blocks.forEach(function(b){b.items.forEach(function(it){if(!it.test)return;
+    if(it.opts.some(function(o){return can(o,"g");}))return;gymLack(it.opts[0]).forEach(function(cl){var nm=gymClName(cl);if(!seen[nm]){seen[nm]=1;miss.push(nm);}});});});}catch(e){}
+  var r=miss.length?(id==="TE"?"Test session":NAMES.CH||"Skill Trial")+" waits: "+gymName()+" has no "+miss.join(", ").toLowerCase()+".":"";GTC.v[id]=r;return r;}
+/* All skills need gear the studio lacks (every skill block of the skill session would be replaced): skill training waits like a
+   test, so the weekly skill target does not fill the week with stand-in sessions. */
+var GSC={k:"",v:false};
+function gymSkOff(){if(D.loc!=="g"||kitOn()||!gymOn()||!selSk().length)return false;var k=gymKey()+"|"+JSON.stringify(D.skills)+"|"+lvl()+"|"+TODAY;if(GSC.k===k)return GSC.v;var v=false;
+  try{var sb=postBlocks("SK",S0("SK",ctx(TODAY)).blocks).filter(function(b){return b.skill||b.mu;});
+    v=sb.length>0&&sb.every(function(b){return b.items.some(function(it){return !it.opts.some(function(o){return can(o,"g");});});});}catch(e){}
+  GSC={k:k,v:v};return v;}
+/* A running session (A-086, "dynamic"): before the studio or its gear changes, every exercise already started today is frozen
+   as it stands (day().gfz[iid]); S() puts the frozen ones back in their place, so logged sets and exercises never change and
+   only the ones not begun are replaced. */
+function gymFz(){var dy=D.days[TODAY];if(!dy||WK.sim)return;var st=function(iid){return !!dy.done[iid]||((dy.inp[iid]||{}).s||[]).some(function(x){return num(x)!==null;});};
+  var any=Object.keys(dy.inp||{}).some(st)||Object.keys(dy.done||{}).some(function(k){return dy.done[k];});if(!any)return;
+  var id=trainId(dy).id;if(!STR[id]&&id!=="SK"&&id!=="HK")return;var s=S(id,ctx(TODAY)),loc=LOC();dy.gfz=dy.gfz||{};
+  s.blocks.forEach(function(b,bi0){var bi=b.bi!=null?b.bi:bi0;b.items.forEach(function(it,ii){var iid=id+"-"+bi+"-"+ii;if(dy.gfz[iid]||!st(iid))return;var v=curVar(it,loc);if(v<0)return;
+    var j=JSON.parse(JSON.stringify(it));j.fx=v;j.gyf=1;delete j.def;dy.gfz[iid]=j;});});}
+function gymThaw(s,id){var dy=D.days[TODAY];if(WK.sim||!dy||!dy.gfz)return;s.blocks.forEach(function(b,bi0){var bi=b.bi!=null?b.bi:bi0;b.items.forEach(function(it,ii){var j=dy.gfz[id+"-"+bi+"-"+ii];if(j&&j.opts)b.items[ii]=JSON.parse(JSON.stringify(j));});});}
 /* A-027 (M-1): the pain filter acts before design(), so duration, the 60 min floor and the variants are right. An item
    with a pain-free variant already gets it (avail); one without gets an exercise of the same muscle group (pattern from
    PATK, else kitGroup) from the catalogue, else the Field kit pool; with nothing pain-free it goes. Warm-up, cool-down,
@@ -1007,7 +1125,7 @@ function painApply(s){if(!painAny())return;var loc=LOC(),used={},cat=null;
 var ADDIDS={KA:1,KB:1,KC:1,CH:1,SK:1,DL:1,HO:1,HK:1},ADDBI=80;
 function ADDB(){var dy=D.days[TODAY];if(WK.sim||!dy||!dy.add||!dy.add.length)return null;var cat=favCatalog(),items=[];
   dy.add.forEach(function(n){var c=cat[n],it={};if(!c){items.push({k:"add_x",lo:8,hi:12,unit:"reps",c:"",opts:[{n:n,req:"g",w:false}],fx:0,add:1,gone:1});return;}
-    Object.keys(c.it).forEach(function(k){it[k]=c.it[k];});delete it.def;delete it.lv;delete it.anc;it.fx=c.v;it.add=1;it.sets=it.sets||"3";items.push(addPain(it,cat));});
+    Object.keys(c.it).forEach(function(k){it[k]=c.it[k];});delete it.def;delete it.lv;delete it.anc;it.fx=c.v;it.add=1;it.sets=it.sets||"3";items.push(addGym(addPain(it,cat),cat));});
   return {name:W("adds"),info:"Today only · 60–90 s rest",p:1,rest:75,add:1,bi:ADDBI,items:items};}
 /* A-035 (A-027 rest): an addition on the pain list is handled like painApply: first a pain-free variant of the same
    exercise, else a catalogue exercise of the same muscle group (hint "pain-free choice"), else it is removed for today with
@@ -2056,7 +2174,7 @@ function easyPick(h,why){
   if(gRun()&&F==="str"&&h.runs7<2&&h.run>=1&&!h.rhY&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:why+" Today an easy run for your goal."};
   if(F==="run"&&h.runs7<5&&h.run>=1&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:why+" Today just an easy run, very relaxed."};
   if(F==="bal"&&h.runs7<2&&h.run>=1&&!h.rhY&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:why+" Today just an easy run."};
-  if(h.skN<h.skT) return skPick(h,why);
+  if(h.skN<h.skT&&!gymSkOff()) return skPick(h,why);
   if(F!=="str"&&h.runs7<3&&h.run>=2&&!h.rhY&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:why+" Today just an easy run."};
   return {btn:"train",id:"RS",why:why+" Today recovery and mobility."};
 }
@@ -2099,9 +2217,10 @@ function recAll0(s,noKick,noPause){
   /* P-7: a comeback week stands in for a deload week (it is light already and has no tests). */
   if(c.cyc===6&&!gNear(s)&&!cb.on){
     if(strOK&&h.DL>=6&&h.TE>=6) return {btn:"train",id:"DL",why:"Week "+c.week+" is a deload week."};
-    if(strOK&&h.TE>=6&&h.DL>=2&&!cb.noTest&&!painU("test")) return {btn:"train",id:"TE",why:"Deload done, now test your bests."};
-    if((F!=="str"||gRun())&&h.RE>=2&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:"Deload week: easy running only."};
-    return easyPick(h,"Deload week.");
+    var gte=strOK&&h.TE>=6&&h.DL>=2&&!cb.noTest&&!painU("test")?gymTest("TE"):"";
+    if(strOK&&h.TE>=6&&h.DL>=2&&!cb.noTest&&!painU("test")&&!gte) return {btn:"train",id:"TE",why:"Deload done, now test your bests."};
+    if((F!=="str"||gRun())&&h.RE>=2&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:(gte?gte+" ":"")+"Deload week: easy running only."};
+    return easyPick(h,(gte?gte+" ":"")+"Deload week.");
   }
   var C=[],W={bal:{KA:10,KB:9,C:8,RH:7,RE:6,RI:0},str:{KA:10,KB:9,C:9,RH:0,RE:0,RI:0},run:{KA:7,KB:6,C:7,RH:8,RE:9,RI:8}}[F]||{},mS=F==="str"?4:6;
   var em0=emph();
@@ -2115,12 +2234,12 @@ function recAll0(s,noKick,noPause){
      Legs & full body (KC); the leg block of KA/KB comes along via ctx().legB;, not the day before kickboxing (unless it is 16 days old, so
      plans with kickboxing on alternate days still get it); it needs 2 weeks of strength
      history first. Deload weeks keep their own plan (returned above). */
-  var lowE=em0==="lower"||em0==="glutes",chAB=chDue(s,h)&&!cb.noTest&&!painU("test")&&!h.oaY&&(!kickT||chGap(s,h)>=16)?(cap(h.KA)>=cap(h.KB)?"KA":"KB"):"",chW="The skill trial has been due for 2 weeks.";
+  var lowE=em0==="lower"||em0==="glutes",chG=chDue(s,h)&&!cb.noTest&&!painU("test")&&!h.oaY&&(!kickT||chGap(s,h)>=16)?gymTest("CH"):"",chAB=chDue(s,h)&&!cb.noTest&&!painU("test")&&!h.oaY&&(!kickT||chGap(s,h)>=16)&&!chG?(cap(h.KA)>=cap(h.KB)?"KA":"KB"):"",chW="The skill trial has been due for 2 weeks.";
   /* A due trial counts as a week-old session from its due day on and grows more urgent each day (A-024), so a recent
      Pull & push / Volume day (KA/KB) does not hold it back past 14 ± 2 days. */
   var chS=chAB?7+chGap(s,h)-13:0;
-  add(chAB==="KA"?"CH":"KA","train",W.KA,chAB==="KA"?Math.max(h.KA,chS):h.KA,strOK&&!h.ranToday,chAB==="KA"?chW:NAMES.KA+" "+ago(h.KA)+".",mS);
-  add(chAB==="KB"?"CH":"KB","train",W.KB,chAB==="KB"?Math.max(h.KB,chS):h.KB,strOK,chAB==="KB"?chW:NAMES.KB+" "+ago(h.KB)+".",mS);
+  add(chAB==="KA"?"CH":"KA","train",W.KA,chAB==="KA"?Math.max(h.KA,chS):h.KA,strOK&&!h.ranToday,chAB==="KA"?chW:(chG?chG+" ":"")+NAMES.KA+" "+ago(h.KA)+".",mS);
+  add(chAB==="KB"?"CH":"KB","train",W.KB,chAB==="KB"?Math.max(h.KB,chS):h.KB,strOK,chAB==="KB"?chW:(chG?chG+" ":"")+NAMES.KB+" "+ago(h.KB)+".",mS);
   add("KC","train",W.C,h.KC,strOK&&!kickT&&!h.oaY&&!painU("kc")&&!(F==="run"&&h.hardR<=1),"Legs and full body "+ago(h.KC)+".",mS);
   var h3=hard3OK(s),lm=longMode(),kmOK=h.kmOK;if(!kmOK)hardOK=false;
   add("RH","run",W.RH,h.RH,hardOK&&(lm||h3),(lm?"Long run ":"Hard run ")+ago(h.RH)+".");
@@ -2148,7 +2267,7 @@ function recAll0(s,noKick,noPause){
   if(chAB&&(chGap(s,h)>=14||F==="run")){var rmx=0;C.forEach(function(x){if(x.btn==="run"?chGap(s,h)>=14:(F==="run"&&x.id!=="CH"))rmx=Math.max(rmx,x.sc);});C.forEach(function(x){if(x.id==="CH"&&x.sc<=rmx)x.sc=rmx+0.01;});}
   C.sort(function(a,b){return b.sc-a.sc;});
   if(C.length){var w=C[0];return {btn:w.btn,id:w.id,why:w.why};}
-  if(h.skN<h.skT) return skPick(h,"Weekly goals are met. Skill training only "+h.skN+"× in 7 days, the goal is "+h.skT+".");
+  if(h.skN<h.skT&&!gymSkOff()) return skPick(h,"Weekly goals are met. Skill training only "+h.skN+"× in 7 days, the goal is "+h.skT+".");
   if(F!=="str"&&h.runs7<3&&h.run>=2&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:"Third run of the week, easy."};
   return {btn:"train",id:"RS",why:"All weekly goals are met. Today mobility."};
 }
@@ -2162,7 +2281,7 @@ function recTrain(s,loc,noKick){
   }
   if(loc==="h") return strOK&&Math.min(h.KA,h.KB,h.HO)>=3&&c.cyc!==6?{id:"HO",why:"Strength "+ago(Math.min(h.KA,h.KB,h.HO))+"."}:{id:"HK",why:"Today only technique at home."};
   if(r.id==="RS") return r;
-  if(!strOK||c.cyc===6) return {id:h.skN<h.skT?"SK":"RS",why:"No heavy strength training today."};
+  if(!strOK||c.cyc===6) return {id:h.skN<h.skT&&!gymSkOff()?"SK":"RS",why:"No heavy strength training today."};
   var best=[["KA",h.KA],["KB",h.KB],["KC",h.C]].filter(function(x){return !(x[0]==="KA"&&h.ranToday)&&!(x[0]==="KC"&&(h.oaY||painU("kc")));}).sort(function(a,b){return cap(b[1])-cap(a[1]);})[0];
   if(best&&best[1]>=3) return {id:best[0],why:(h.ranToday&&best[0]!=="KA"?"Already ran today, so no "+NAMES.KA+" today. ":"")+NAMES[best[0]]+" "+ago(best[1])+"."};
   return {id:selSk().length?"SK":"RS",why:"Strength sessions were done recently. Today "+(selSk().length?"technique.":"mobility.")};
@@ -2383,6 +2502,7 @@ function itemHTML(it,id,dy,loc,b,c,sid,last){
   if(it.bx) h+='<div class="c muted nxn">Instead of '+esc(it.bx)+' · enough of these sets this week</div>';
   if(it.px) h+='<div class="c muted nxn">Instead of '+esc(it.px)+' · pain-free choice</div>';
   if(it.tgx) h+='<div class="c muted nxn ddn">Instead of '+esc(it.tgx)+' (partner\'s plan)</div>';
+  if(it.gyx) h+='<div class="c muted nxn gyn">Instead of '+esc(it.gyx)+' · not in '+esc(gymName()||"this gym")+'</div>';
   if(it.ddv||it.ddx) h+='<div class="c muted nxn ddn">Instead of '+esc(it.ddv||it.ddx)+' · already in this session</div>';
   if(it.sx&&!it.bx) h+='<div class="c muted nxn ddn">Instead of '+esc(it.sx)+' · '+(it.sxr==="v"?"your vow takes these sets":"enough of these sets this week")+'</div>';
   if(sk) return h+'<div class="c">'+(pain?(it.add?"Hidden today: your pain filter is on.":"Skipped because of pain."):"Skipped today.")+(pain?'':' <button type="button" class="lnk" data-a="skip" data-id="'+id+'">Undo</button>')+'</div></div></div>';
@@ -2407,7 +2527,7 @@ function itemHTML(it,id,dy,loc,b,c,sid,last){
   var hv=b&&(b.warm||b.cool||b.rehab)?-1:harderVar(it,v,loc),hvq=D._hvc===id+"|"+hv,
     hvb=hv>=0&&!(g&&g.top&&!wOn(it,v)&&nextVar(it,v,loc)===hv)?'<button type="button" class="lnk hv'+(hvq?" on":"")+'" data-a="harder" data-id="'+id+'" data-v="'+hv+'">'+(hvq?"Sure? Tap again: ":"↑ I can do this already · ")+esc(it.opts[hv].n)+'</button>':'';
   var mn=hvb+(pl&&!it.kx?'<button type="button" class="lnk fv'+(isFav?" on":"")+'" data-a="fav" data-n="'+esc(o.n)+'" aria-pressed="'+isFav+'">'+(isFav?"★ Favourite":"☆ Favourite")+'</button>':'')+
-    (it.add?'<button type="button" class="lnk" data-a="addrm" data-id="'+id+'">✕ Remove</button>':'<button type="button" class="lnk" data-a="skip" data-id="'+id+'">Skip</button>'+((pl&&!(b&&(b.rehab||b.warm||b.cool)))||(b&&b.warm&&warmNv(it,v,loc))?'<button type="button" class="lnk nv" data-a="never" data-n="'+esc(o.n)+'">⊘ Never suggest</button>':''));
+    (it.add?'<button type="button" class="lnk" data-a="addrm" data-id="'+id+'">✕ Remove</button>':'<button type="button" class="lnk" data-a="skip" data-id="'+id+'">Skip</button>'+((pl&&!(b&&(b.rehab||b.warm||b.cool)))||(b&&b.warm&&warmNv(it,v,loc))?'<button type="button" class="lnk nv" data-a="never" data-n="'+esc(o.n)+'">⊘ Never suggest</button>':''))+gymNH(it,o,id,loc);
   h+='<div class="acts">'+(it.f?holdBtn(tg):'')+((it.swa||a).length>1?'<button type="button" class="lnk" data-a="chg" data-id="'+id+'">⇄ Swap</button>':'')+'<details class="mnu"><summary aria-label="More actions for '+esc(o.n)+'">⋯</summary><div class="mnub">'+mn+'</div></details></div>';
   return h+'</div></div>';
 }
@@ -2726,7 +2846,7 @@ function goalBlock(id,out){var k=gStr();if(!k)return;var up=GUP[k],ok=up?({KA:1,
   var at=out.length&&out[0].warm?1:0;out.splice(at,0,{name:W("goal")+": "+GOALS[k].n,info:"Fresh and early in the session · 2–3 min rest",p:1,rest:150,gx:1,items:[it]});}
 /* On the goal date: the test. Runs: the run itself; skills and strength: the Skill Trial (home: home strength). */
 /* A-027: a goal test the pain table or a comeback week blocks is postponed (goalTick moves the date to tomorrow). */
-function goalBlocked(s){if(cbInfo(s).noTest)return true;return gRun()?(painU("rgoal")||painRun()):painU("test");}
+function goalBlocked(s){if(cbInfo(s).noTest)return true;return gRun()?(painU("rgoal")||painRun()):(painU("test")||!!gymTest("CH"));}
 function goalDay(s,td){var g=D.goal;if(!g||g.d!==s||!GOALS[g.k]||goalBlocked(s))return null;
   if(gRun()){if(td.some(isRun))return null;return {btn:"run",id:"RH",why:"Goal day: "+goalName(g)+". Today is the test."};}
   if(td.some(function(l){return STR[l.id];}))return null;return {btn:"train",id:"CH",why:"Goal day: "+goalName(g)+". Today is the test."};}
@@ -2801,7 +2921,7 @@ function vStart(){
   h+='<h2 class="q">'+W("orders")+'</h2>';
   h+=big("morgen","Morning routine","Home, on the mat · 7 or 15 min");
   h+=big("train","Training","Gym or home");
-  h+=exBtn(dy);
+  h+=exBtn(dy);var gyc=gymChip();if(gyc)h+='<div class="chips gyrow">'+gyc+'</div>'+gymPick();
   h+=tgHTML(dy);
   var rro=!dn.run&&r.btn!=="run"&&runRec().opt;
   if(rro) h+='<button type="button" class="big also" data-a="xrun"><span class="bt"><b>Running</b><i class="tag dim">Also possible</i></span><span>Easy run, optional · '+(dn.train?'after your training':'strength day')+'</span></button>';
@@ -2832,7 +2952,7 @@ var WK={sel:-1,key:"",plan:null,sim:false};
 var WKSYM={KA:"⚔",KB:"⚔",KC:"⚔",CH:"⚔",HO:"⚔",SK:"✦",HK:"✦",RS:"☾",DL:"▽",TE:"◎",RE:"➶",RH:"➶",RI:"➶",KI:"✊",OW:"⚔",EX:"⚔"};
 var WKS={KA:"Pull & push",KB:"Volume",KC:"Legs",CH:"Trial",HO:"Home",SK:"Skill",HK:"Skill",RS:"Rest",DL:"Deload",TE:"Test",RE:"Easy run",RH:"Hard run",RI:"Intervals",KI:"Kick",OW:"Own",EX:"Express"};
 var WDN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-function wkKey(){var l=D.logs[D.logs.length-1],dy=D.days[TODAY]||{};return [TODAY,D.logs.length,l?l.d+l.id+(l.rpe||0):"",D.focus,D.emph,D.loc,D.short,D.start,D.kickDays.join(),JSON.stringify(D.skills),(D.fav||[]).join(),nev().join(),JSON.stringify(D.home),!!dy.noKick,lvl(),JSON.stringify(D.pause),JSON.stringify(D.pain),JSON.stringify(D.opt),dy.ready||0,dy.ex||""].join("|");}
+function wkKey(){var l=D.logs[D.logs.length-1],dy=D.days[TODAY]||{};return [TODAY,D.logs.length,l?l.d+l.id+(l.rpe||0):"",D.focus,D.emph,D.loc,D.short,D.start,D.kickDays.join(),JSON.stringify(D.skills),(D.fav||[]).join(),nev().join(),JSON.stringify(D.home),gymKey(),!!dy.noKick,lvl(),JSON.stringify(D.pause),JSON.stringify(D.pain),JSON.stringify(D.opt),dy.ready||0,dy.ex||""].join("|");}
 function wkLog(id,s,c){var o={d:TODAY,id:id,t:NAMES[id],rpe:id==="RS"?4:6,sim:1};
   if(c&&!isRun(o)&&id!=="KI"){var ss=S(id,c),sk=[];ss.blocks.forEach(function(b){if(D.short&&b.p>1)return;if(b.skill&&sk.indexOf(b.skill)<0)sk.push(b.skill);if(b.mu&&sk.indexOf("mu")<0)sk.push("mu");});o.lg=legSets(ss,c,id)>=6?1:0;o.vs=volSets(ss,c,id);o.sk=sk;o._min=ss.min;o._goal=ss.goal;}
   if(isRun(o)){o.km=runPlan(id).km;o.min=Math.round(o.km*6.5);}
@@ -2903,10 +3023,11 @@ function addHTML(s,loc){
 function vTrain(){
   var dy=day(),loc=LOC(),c=ctx(TODAY),Tt=trainId(dy),id=Tt.id,s=S(id,c),ab=s.ab,f=dy.fin,list=D.loc==="g"?GYM:HOME,pn=D.pain||{},kon=kitOn();
   var ch=function(a,v,on,t){return '<button type="button" class="chip'+(on?" on":"")+'" data-a="'+a+'"'+(v?' data-v="'+v+'"':'')+' aria-pressed="'+on+'">'+t+'</button>';};
-  var h=back()+'<div class="chips trow" role="group" aria-label="Today\'s setup">'+ch("loc","g",D.loc==="g","Gym")+ch("loc","h",D.loc==="h","Home")+ch("short","",!!D.short,"Limited time")+ch("kit","",kon,esc(W("kit"))+(kon?" · "+esc(kitLabel()):""))+'<button type="button" class="chip'+(id==="EX"?" on":"")+'" data-a="exopen" aria-expanded="'+!!D._exAsk+'">'+esc(NAMES.EX)+'</button></div>'+kitHTML(kon)+exHTML(dy);
+  var h=back()+'<div class="chips trow" role="group" aria-label="Today\'s setup">'+ch("loc","g",D.loc==="g","Gym")+ch("loc","h",D.loc==="h","Home")+ch("short","",!!D.short,"Limited time")+ch("kit","",kon,esc(W("kit"))+(kon?" · "+esc(kitLabel()):""))+'<button type="button" class="chip'+(id==="EX"?" on":"")+'" data-a="exopen" aria-expanded="'+!!D._exAsk+'">'+esc(NAMES.EX)+'</button>'+gymChip()+'</div>'+kitHTML(kon)+gymPick()+exHTML(dy);
   var pnK=Object.keys(PAINN).filter(function(k){return pn[k];}),pnL=pnK.map(function(k){return PAINN[k];}),cbk=cbInfo(TODAY);
   h+='<div class="hero"><span class="eyebrow">Week '+c.week+(dlWk(TODAY,c)?' · Deload':' · Block '+c.blk+' · '+accWord(accNow()))+(D.short?' · shortened':'')+(kon?' · '+esc(W("kit")):'')+(s.tg?' · Together':'')+'</span><h2>'+esc(NAMES[id])+'</h2>'+(id==="EX"?'<p class="exa"><b>'+esc(EXA[dy.ex])+'</b> · supersets of compound lifts, warm-up first, 5 min cool-down. <button type="button" class="lnk" data-a="exend">Back to plan</button></p>':'')+'<p class="dur">⏱ ≈ '+s.min+' min'+(s.addMin?' <span class="muted">· with your additions</span>':'')+'</p>'+(s.min<DURMIN&&STR[id]&&id!=="EX"?'<p class="muted">A short one today. Nothing gets padded: shorter is fine.</p>':'')+(s.tg?'<p class="muted tgnote">Training your partner\'s session. <button type="button" class="lnk" data-a="tgend">Back to my plan</button></p>':'')+'<p>'+esc(s.goal)+'</p>'+(Tt.rec&&whyX(Tt.rec.why[0])?'<p class="muted">'+esc(whyX(Tt.rec.why[0]))+'</p>':'')+(STR[id]&&cbk.low?'<p class="c gold">'+esc(W("comeback"))+': fewer rounds, targets hold for now · session '+((cbk.n||0)+1)+' of 2</p>':'')+(pnL.length?'<p class="c gold">Rehab active: '+pnL.join(", ")+'</p><div class="chips">'+pnK.map(function(k){return '<button type="button" class="chip" data-a="healed" data-k="'+k+'">'+esc(W("healed"))+': '+PAINN[k]+'</button>';}).join("")+'</div>'+(painRun()?'<p class="muted">No runs are planned while the knee or ankle is on the list.</p>':''):'')+'</div>';
   h+=readyHTML(id);
+  if(D._nhMsg){h+='<p class="note" role="status">'+esc(D._nhMsg+" An equivalent for the same muscles takes its place; what you logged stays. Undo under More → My gyms.")+'</p>';D._nhMsg="";}
   if(D._nvMsg){h+='<p class="note" role="status">'+esc("“"+D._nvMsg+"” will not be suggested again. An equivalent for the same muscles takes its place. Bring it back under More.")+'</p>';D._nvMsg="";}
   if(FAVIDS[id]&&!D.favP){D.favP=true;save();var nf=(D.fav||[]).length,emn=EMPH.filter(function(x){return x[0]===emph();})[0][1];h+='<button type="button" class="favcard" data-tab="favs" data-from="train"><span class="fvi" aria-hidden="true">★</span><span><b>'+(nf?nf+' favourite'+(nf>1?"s":"")+' in your plan':'Add your favourite exercises')+'</b><span class="muted">Emphasis: '+emn+(nf?'':' · starred exercises join every strength session')+'</span></span><span class="go">Edit →</span></button>';}
   h+='<div class="optrow"><details class="opt"><summary>Other session'+(D.loc==="h"?' · equipment':'')+'</summary><label class="lab" for="pick">Session</label><select id="pick" data-a="pick">'+list.map(function(k){return '<option value="'+k+'"'+(k===id?" selected":"")+'>'+NAMES[k]+'</option>';}).join("")+'</select>'+
@@ -3125,12 +3246,12 @@ function owAct(a,t){
   var r=o.at>=0?document.getElementById("owr-"+o.at):(a==="owpick"?document.getElementById("addp"):(a==="owsave"?document.getElementById("owerr"):null));if(r&&r.scrollIntoView)r.scrollIntoView({block:"center"});
   if(a==="owpick"){var qe=document.getElementById("addq");if(qe)qe.focus({preventScroll:true});}}
 /* the picker: groups, search and favourites, every catalogue exercise (whatever was done, at the gym or at home) */
-function owPick(o){var q=(D._addq||"").toLowerCase(),inW={},cat=favCatalog(),G=favGroups(),fv=(D.fav||[]).filter(function(n){return own(cat,n);}).sort();
+function owPick(o){var gmh=D.loc==="g"&&!kitOn()&&gymOn(),q=(D._addq||"").toLowerCase(),inW={},cat=favCatalog(),G=favGroups(),fv=(D.fav||[]).filter(function(n){return own(cat,n);}).sort();
   o.ex.forEach(function(x){inW[x.n]=1;});if(fv.length)G=[["★ Favourites",fv.map(function(n){return cat[n].it.opts[cat[n].v];})]].concat(G);
   var h='<div class="card addp" id="addp"><div class="sec"><h3>Add exercise</h3><p class="muted">From the catalogue. Each exercise once: picking it again jumps to its row.</p><label class="lab" for="addq">Search</label><input type="search" id="addq" placeholder="e.g. squat, row, plank" value="'+esc(D._addq||"")+'" autocomplete="off">';
   G.forEach(function(g,gi){var vis=g[1].filter(function(x){return !q||x.n.toLowerCase().indexOf(q)>=0;}).length;
-    h+='<details class="fvg adg'+(vis?'':' hid')+'"'+(gi<1||q?" open":"")+'><summary>'+esc(g[0])+' <span class="muted fvc">'+vis+'</span></summary><div class="fvlist">'+g[1].map(function(x){var hid=q&&x.n.toLowerCase().indexOf(q)<0;
-      return '<button type="button" class="fvrow adr'+(hid?" hid":"")+(inW[x.n]?" on":"")+'" data-a="owx" data-n="'+esc(x.n)+'"><span class="st" aria-hidden="true">'+(inW[x.n]?"✓":"+")+'</span><span class="fn">'+esc(x.n)+'</span>'+(inW[x.n]?'<span class="gt">In workout</span>':'')+'</button>';}).join("")+'</div></details>';});
+    h+='<details class="fvg adg'+(vis?'':' hid')+'"'+(gi<1||q?" open":"")+'><summary>'+esc(g[0])+' <span class="muted fvc">'+vis+'</span></summary><div class="fvlist">'+g[1].map(function(x){var hid=q&&x.n.toLowerCase().indexOf(q)<0,gm=gmh&&!gymOK(x);/* A-086: missing here = grey, still selectable (logged from another gym) */
+      return '<button type="button" class="fvrow adr'+(hid?" hid":"")+(inW[x.n]?" on":"")+(gm?" gymiss":"")+'" data-a="owx" data-n="'+esc(x.n)+'"><span class="st" aria-hidden="true">'+(inW[x.n]?"✓":"+")+'</span><span class="fn">'+esc(x.n)+'</span>'+(inW[x.n]?'<span class="gt">In workout</span>':'')+(gm?'<span class="gt">missing here</span>':'')+'</button>';}).join("")+'</div></details>';});
   return h+'<button type="button" class="lnk ctr" data-a="owshut">Close</button></div></div>';}
 /* A-074: "Getting started" – one page with everything a new user needs: what the app does, where the data lives, the
    settings, the Extras, what to tap during training, logging and how progress works. Opens once right after the first
@@ -3139,7 +3260,7 @@ function vGuide(){var sec=function(t,b){return '<div class="sec"><h3>'+t+'</h3>'
   var h='<button type="button" class="lnk bk" data-tab="start">← Today</button><div class="hero"><span class="eyebrow">Getting started</span><h2>How this app works</h2><p>Read it once, change anything later under More. You can open this page again from there.</p></div><div class="card guide">';
   h+=sec("1 · What it does",ul(["Every day it suggests one session of about 60–90 min: warm-up first, 5 min of cool-down at the end.","It plans from what you logged: your values, your week, your goal. Log your sets and it adapts.","Today shows the suggestion and your week; tap a day in the week strip to see what is planned."]));
   h+=sec("2 · Your data",ul(["Everything stays on this phone, in this browser. Nothing is sent anywhere.","So make a backup now and then (More → Data). Installed from the home screen? Use only that icon, the browser tab keeps its own data."])+'<button type="button" class="b" data-a="bkfile">Make a backup now</button>');
-  h+=sec("3 · Settings",ul(["Focus, emphasis, skills and an optional goal decide what your sessions hold.","Gym or home, your equipment and fixed class days (e.g. kickboxing) shape the plan.","The theme only changes looks and words."])+themeHTML("g")+'<button type="button" class="b" data-tab="mehr">Open all settings</button>');
+  h+=sec("3 · Settings",ul(["Focus, emphasis, skills and an optional goal decide what your sessions hold.","Gym or home, your equipment and fixed class days (e.g. kickboxing) shape the plan.","My gyms (More → Training): mark what a studio does not have, and every session uses only what is there.","The theme only changes looks and words."])+themeHTML("g")+'<button type="button" class="b" data-tab="mehr">Open all settings</button>');
   h+=sec("4 · Extras (off unless you switch them on)",ul(["Daily readiness check: tell the app you are tired and the session gets about a third fewer sets.","Weekly rest day, Other activity (classes, hikes), Easy week now.","Train together: share today's session as a text code; your partner gets the same exercises at their own level.","Hold: keep your level with less volume during busy weeks."]));
   h+=sec("5 · During training",ul(["Swap: another form of the same exercise. ⋯ menu: favourite, skip, never suggest, and “I can do this already” for a harder form.","Something hurts? Pick the area and the plan leaves those exercises out.","Limited time keeps the essentials; Field kit plans with what you have with you.","Short on time? “"+esc(NAMES.EX)+"” under Training on Today builds a 30-minute session for upper body, lower body or full body, for today only; “Back to plan” undoes it.","Numbers: “3 × 8–12” = 3 sets of 8 to 12 reps; a tempo like 4-0-2-2 is spelled out; “How?” explains every exercise.","Bar exercises take the bar and the added weight in two fields."]));
   h+=sec("6 · Logging",ul(["Log your sets as you go; the last values are filled in.","+ Log own workout (Chronicle): your own session from the catalogue, today or a past day. Save it as a template to repeat it with one tap.","Other activity: sport without single exercises.","From your watch: in the watch app open the activity, export the original file (.fit, or the .zip it comes in) and open it under More → Watch import or on the run screen. You confirm each entry first; nothing leaves this phone."]));
@@ -3631,14 +3752,40 @@ function rescue(err){try{app.setAttribute("data-rescue","1");window.dispatchEven
   var h='<div class="card"><div class="sec"><h2>Saved data needs attention</h2><p class="muted">Part of the saved data could not be shown. Save a backup first, then restore a backup or delete all data.</p></div>';
   try{h+=rsHTML()+bkHTML();}catch(x){h+='<div class="sec"><h3>Backup</h3><button type="button" class="b red" data-a="bkfile">Save backup file</button><label class="b filebtn2" for="bkin">Restore from file</label><input type="file" id="bkin" class="vh" accept=".json,application/json" data-a="bkin"></div>';}
   app.innerHTML=h+resetHTML()+'</div>';}
+/* ===== A-086 Gym profiles – UI: More → Training → "My gyms" (create, rename, delete; equipment as chips, a tap marks it
+   missing), the chip "Gym: <name>" in the chip rows from two profiles on (the choice is kept), "Not here" in the ⋯ menu. */
+function gymMore(){var G=gymSet(),act=gymAct();var h='<div class="sec gyms"><h3>My gyms</h3><p class="muted">Tap what a studio does not have. The plan, a running session, Express and the exercise lists then use only what is there; logged sets and your progress stay.</p>';
+  G.forEach(function(g,i){var on=G.length>1&&g===act,dq=D._gydq===i;
+    h+='<div class="gyp'+(on?" on":"")+'"><div class="gyh"><input type="text" id="gyn'+i+'" maxlength="'+GYMNM+'" value="'+esc(g.n)+'" aria-label="Name of gym '+(i+1)+'"><button type="button" class="lnk" data-a="gyren" data-i="'+i+'">Rename</button><button type="button" class="lnk'+(dq?" on":"")+'" data-a="gydel" data-i="'+i+'">'+(dq?"Sure? Tap again to delete":"Delete")+'</button></div>'+(on?'<p class="muted gyact">Active today</p>':'')+
+      '<div class="chips gyeq" role="group" aria-label="Equipment in '+esc(g.n)+'">'+GYMEQ.map(function(e){var ms=g.m.indexOf(e[0])>=0;return '<button type="button" class="chip'+(ms?" miss":" on")+'" data-a="gyeq" data-i="'+i+'" data-e="'+e[0]+'" aria-pressed="'+!ms+'">'+esc(e[1])+(ms?' · missing':'')+'</button>';}).join("")+'</div></div>';});
+  if(G.length<GYMMAX)h+='<button type="button" class="b" data-a="gyadd">+ Add a gym</button>';
+  return h+'</div>';}
+function gymChip(){var G=gymSet();if(G.length<2||D.loc!=="g")return "";return '<button type="button" class="chip gyc'+(D._gyAsk?" on":"")+'" data-a="gyopen" aria-expanded="'+!!D._gyAsk+'">Gym: '+esc(gymName())+'</button>';}
+function gymPick(){var G=gymSet();if(!D._gyAsk||G.length<2||D.loc!=="g")return "";var act=gymAct();
+  return '<div class="kitq gyq" role="group" aria-labelledby="gyqh"><p class="q" id="gyqh">Which gym today?</p><div class="chips">'+G.map(function(g,i){var on=g===act;return '<button type="button" class="chip'+(on?" on":"")+'" data-a="gysel" data-i="'+i+'" aria-pressed="'+on+'">'+esc(g.n)+'</button>';}).join("")+'</div>'+(kitOn()?'<p class="muted">'+esc(W("kit"))+' is on today: its equipment counts, not the gym.</p>':'')+'</div>';}
+/* the ⋯ menu: one "Not here" per piece of equipment of the form shown (a clause with alternatives marks them all) */
+function gymNH(it,o,id,loc){if(loc!=="g"||it.gyf)return "";return gymReq(o).map(function(cl){var ids=[];cl.split("/").forEach(function(a){a.split("+").forEach(function(x){if(ids.indexOf(x)<0)ids.push(x);});});var q=id+"|"+ids.join(","),on=D._nhq===q;
+  return '<button type="button" class="lnk nh'+(on?" on":"")+'" data-a="nothere" data-id="'+id+'" data-e="'+ids.join(",")+'">'+(on?"Sure? Mark "+esc(gymClName(cl))+" as missing in "+esc(gymName()||"My gym")+" · tap again":"✕ Not here · "+esc(gymClName(cl)))+'</button>';}).join("");}
+function gymAct2(a,t){var G=gymSet().map(function(g){return {n:g.n,m:g.m.slice()};}),i=+t.dataset.i,ord=function(m){return GYMEQ.map(function(e){return e[0];}).filter(function(x){return m.indexOf(x)>=0;});};
+  if(a==="gyopen"){D._gyAsk=!D._gyAsk;keepRender();return;}
+  if(a==="gysel"){if(G[i]){gymFz();D.gymSel=i;}D._gyAsk=false;save();keepRender();return;}
+  if(a==="gyadd"){if(G.length<GYMMAX){gymFz();var k=G.length+1,nm=G.length?"Gym "+k:"My gym";while(G.some(function(g){return g.n===nm;}))nm="Gym "+(++k);G.push({n:nm,m:[]});D.gyms=G;if(G.length===2&&typeof D.gymSel!=="number")D.gymSel=0;}D._gydq=-1;save();keepRender();return;}
+  if(a==="gyren"){var el=document.getElementById("gyn"+i),nn=el?String(el.value||"").replace(/\s+/g," ").trim().slice(0,GYMNM):"";if(G[i]&&nn&&!G.some(function(g,j){return j!==i&&g.n===nn;})){G[i].n=nn;D.gyms=G;D._msg="Saved: "+nn+".";}save();keepRender();return;}
+  if(a==="gydel"){if(!G[i])return;if(D._gydq!==i){D._gydq=i;keepRender();return;}gymFz();D._gydq=-1;G.splice(i,1);var sl=typeof D.gymSel==="number"?D.gymSel:0;if(sl===i)sl=0;else if(sl>i)sl--;
+    if(G.length){D.gyms=G;D.gymSel=Math.min(sl,G.length-1);}else{delete D.gyms;delete D.gymSel;}save();keepRender();return;}
+  if(a==="gyeq"){var e=t.dataset.e;if(G[i]&&own(GYMQ,e)){gymFz();var m=G[i].m,j=m.indexOf(e);if(j>=0)m.splice(j,1);else m.push(e);G[i].m=ord(m);D.gyms=G;}save();keepRender();return;}
+  if(a==="nothere"){var ids=String(t.dataset.e||"").split(",").filter(function(x){return own(GYMQ,x);}),q=t.dataset.id+"|"+ids.join(",");if(!ids.length)return;
+    if(D._nhq!==q){D._nhq=q;keepRender();return;}delete D._nhq;gymFz();if(!G.length){G=[{n:"My gym",m:[]}];D.gymSel=0;}var g=G.length===1?G[0]:G[typeof D.gymSel==="number"&&D.gymSel<G.length?D.gymSel:0];
+    g.m=ord(g.m.concat(ids));D.gyms=G;D._nhMsg=ids.map(function(x){return GYMQ[x];}).join(", ")+" marked as missing in "+g.n+".";save();keepRender();return;}}
 function vMehr(){
-  var R=["“"+NAMES.EX+"” is the one short format: warm-up for the first lift, two supersets of compound lifts with 2–3 sets each, 5 min cool-down, about 30 minutes. It counts as a strength session; nothing is made up on other days.","Strength and running on the same day: strength first, then run, or at least 3 hours apart. No running before "+NAMES.KA+".","Strength sets end 1–2 reps before failure. Explosive sets end as soon as the movement slows down.","Rest: 2–3 min for muscle-ups and explosive work, 1–2 min in circuits. The timer starts after every logged set.","Targets build on your weakest set. Top of the range reached: more weight or a harder variation. Below it: easier.","Targets step back only after a real break of the movement: while other exercises keep training the same muscles (pull-ups go on while the lat pulldown rests), nothing steps back. After a real break the usual rhythm decides: one step after 14 days off or more and 1.5 × its usual gap, two steps after more than 4 weeks and twice its usual gap. Never twice in a row without reaching the target in between, never below the range. Paused days and the easy week do not count. An exercise that comes back after a rest starts with one rep less at the same weight.","Blocks: every 6 training weeks the accent changes – base, strength (heavier, fewer reps, longer rests), volume (more reps, shorter rests), skill and tempo. Some secondary exercises rotate with the block and come back two blocks later.","Running follows seasons with the blocks: base (more easy distance), build (the long run grows), tempo (the interval form changes), hold (about 20 % less). The week after hold runs at about 90 %. The long run stays at up to 30 % of your weekly distance; at most one in three runs is hard.","Hold (under Extras): keeps strength, running or skills with about a third less work, same effort. Level: upper and lower body each rise by your own progress over training weeks, measured from your best value of the first 4 weeks.","Skills often and short rather than rarely and long. Several skills take turns, whatever rested longest comes first. The free handstand has no last stage: past 3 × 20 s the hold target keeps growing with your best time.","Running: mostly easy, only one or two hard runs per week. Never hard runs on two days in a row.","Three times without progress on an exercise: 10 % lighter or 2 reps fewer (never below the range), then build back up. A goal that stands still for 3 checks over 3 weeks gets one measure: an easy week or 2 more sets for 3 weeks; after 6 checks and 6 weeks, swap the variation. A run goal counts only runs that measure it (the long run, or a run as long as the goal distance): its measure is longer easy runs for 3 weeks, later another interval form. Three times at the limit in a week: a recovery day.","No exercise, movement or form twice in one session. Where one gives way you see “Instead of …”, and Swap offers only forms the session does not have yet.","Stay with a variation for 3–4 weeks. Each variation has its own history.","No strength training after a hard run. After three hard days comes recovery.","Pain: tick it in the session. Affected exercises drop out and a rehab block is added. If it persists, see a doctor."];R.push("Train together (Extras, off by default): share today's strength session as a short text code. Your partner pastes it and trains the same exercises in the same order, with their own weights, reps, filters and log. What their phone cannot do (pain, a skill not switched on, missing gear) becomes a form of the same group, never a doubling. No network: the code travels by copy and paste.","Log own workout (Chronicle, always there): put a session together yourself from the catalogue exercises and log its sets, for today or a past day. It counts like a planned session: targets rise by the same rules (clean sets raise, a weaker day never lowers), records, level, goals and the plan ahead (sets per movement, leg days, rest gaps) take it in. An older entry never overwrites newer values. Other activity stays for sport without exercises: hiking, a class, a match.");
+  var R=["My gyms: what a studio does not have is left out at once – in the plan, a running session (logged sets stay), Express and the lists. Another form of the same exercise comes first, else an exercise for the same muscles; your values stay with each form and wait for the equipment to return. A test that needs missing equipment waits.","“"+NAMES.EX+"” is the one short format: warm-up for the first lift, two supersets of compound lifts with 2–3 sets each, 5 min cool-down, about 30 minutes. It counts as a strength session; nothing is made up on other days.","Strength and running on the same day: strength first, then run, or at least 3 hours apart. No running before "+NAMES.KA+".","Strength sets end 1–2 reps before failure. Explosive sets end as soon as the movement slows down.","Rest: 2–3 min for muscle-ups and explosive work, 1–2 min in circuits. The timer starts after every logged set.","Targets build on your weakest set. Top of the range reached: more weight or a harder variation. Below it: easier.","Targets step back only after a real break of the movement: while other exercises keep training the same muscles (pull-ups go on while the lat pulldown rests), nothing steps back. After a real break the usual rhythm decides: one step after 14 days off or more and 1.5 × its usual gap, two steps after more than 4 weeks and twice its usual gap. Never twice in a row without reaching the target in between, never below the range. Paused days and the easy week do not count. An exercise that comes back after a rest starts with one rep less at the same weight.","Blocks: every 6 training weeks the accent changes – base, strength (heavier, fewer reps, longer rests), volume (more reps, shorter rests), skill and tempo. Some secondary exercises rotate with the block and come back two blocks later.","Running follows seasons with the blocks: base (more easy distance), build (the long run grows), tempo (the interval form changes), hold (about 20 % less). The week after hold runs at about 90 %. The long run stays at up to 30 % of your weekly distance; at most one in three runs is hard.","Hold (under Extras): keeps strength, running or skills with about a third less work, same effort. Level: upper and lower body each rise by your own progress over training weeks, measured from your best value of the first 4 weeks.","Skills often and short rather than rarely and long. Several skills take turns, whatever rested longest comes first. The free handstand has no last stage: past 3 × 20 s the hold target keeps growing with your best time.","Running: mostly easy, only one or two hard runs per week. Never hard runs on two days in a row.","Three times without progress on an exercise: 10 % lighter or 2 reps fewer (never below the range), then build back up. A goal that stands still for 3 checks over 3 weeks gets one measure: an easy week or 2 more sets for 3 weeks; after 6 checks and 6 weeks, swap the variation. A run goal counts only runs that measure it (the long run, or a run as long as the goal distance): its measure is longer easy runs for 3 weeks, later another interval form. Three times at the limit in a week: a recovery day.","No exercise, movement or form twice in one session. Where one gives way you see “Instead of …”, and Swap offers only forms the session does not have yet.","Stay with a variation for 3–4 weeks. Each variation has its own history.","No strength training after a hard run. After three hard days comes recovery.","Pain: tick it in the session. Affected exercises drop out and a rehab block is added. If it persists, see a doctor."];R.push("Train together (Extras, off by default): share today's strength session as a short text code. Your partner pastes it and trains the same exercises in the same order, with their own weights, reps, filters and log. What their phone cannot do (pain, a skill not switched on, missing gear) becomes a form of the same group, never a doubling. No network: the code travels by copy and paste.","Log own workout (Chronicle, always there): put a session together yourself from the catalogue exercises and log its sets, for today or a past day. It counts like a planned session: targets rise by the same rules (clean sets raise, a weaker day never lowers), records, level, goals and the plan ahead (sets per movement, leg days, rest gaps) take it in. An older entry never overwrites newer values. Other activity stays for sport without exercises: hiking, a class, a match.");
   if(!D.seenFocus){D.seenFocus=true;save();}
   var grp=function(t){return '<h2 class="grp">'+t+'</h2>';};
   return '<div class="card mgrp">'+grp("Training")+goalMore()+
     '<div class="sec"><h3>Focus & skills</h3>'+focusHTML("m")+'</div>'+
     '<div class="sec"><h3>Emphasis & favourites</h3><p class="muted">Emphasis: <b>'+EMPH.filter(function(x){return x[0]===emph();})[0][1]+'</b> · '+(D.fav||[]).length+' favourite exercises ★</p><button type="button" class="b red" data-tab="favs" data-from="mehr">Choose emphasis & favourites</button></div>'+
     (nev().length?'<div class="sec"><h3>'+esc(W("never"))+'</h3><p class="muted">The plan uses an equivalent for the same muscles instead. Tap to bring one back.</p><div class="fvlist">'+nev().map(function(n){return '<button type="button" class="fvrow" data-a="unnever" data-n="'+esc(n)+'"><span class="st" aria-hidden="true">⊘</span><span class="fn">'+esc(n)+'</span><span class="gt">Bring back</span></button>';}).join("")+'</div></div>':'')+
+    gymMore()+
     '<div class="sec"><h3>Kickboxing days</h3>'+kickSel("m_kick")+'</div>'+
     pauseHTML()+extrasHTML()+
     '<div class="sec"><h3>Basics</h3><p class="muted">Re-enter values, focus and equipment in three steps.</p><button type="button" class="b" data-a="reonb">Re-enter basics</button></div>'+
@@ -3723,10 +3870,11 @@ function saveTrain(){
     /* The top of a bodyweight range is no stall: the next step is a harder variation, not a smaller target. */
     if(r>=it.hi&&!(wOn(it,v)&&w))stall=0;
     var ptn=itPat(it,v);if(ptn)vsA[ptn]=Math.min(60,vsA[ptn]+(all.length||setsOf(it,b,c,id)));if(ptn==="legs"||ptn==="hinge")lgN+=all.length||setsOf(it,b,c,id);
-    if(kit){D.kitD=D.kitD||{};D.kitD[patKey(it.k)]=TODAY;}
+    /* A-086: a studio replacement (it.gyx) counts like a Field kit day for the pattern of the replaced exercise too */
+    var kx=kit||!!it.gyx;if(kx){D.kitD=D.kitD||{};D.kitD[patKey(it.k)]=TODAY;if(it.gyk&&/^[a-z0-9_]{1,40}$/.test(patKey(it.gyk)))D.kitD[patKey(it.gyk)]=TODAY;}
     /* Field kit days never downgrade a shared variant and never count towards a stall (A-019 addendum). */
-    if(kit&&pv&&((w||0)<(pv.w||0)||((w||0)===(pv.w||0)&&r<=pv.r))) {D.ex[it.k+"#"+v]={r:pv.r,w:pv.w,d:TODAY,hold:false,n:it.opts[v].n,stall:pv.stall||0};if(pv.s)D.ex[it.k+"#"+v].s=pv.s;if(pv.lad)D.ex[it.k+"#"+v].lad=pv.lad;}
-    else {D.ex[it.k+"#"+v]={r:r,w:w,d:TODAY,hold:hold,n:it.opts[v].n,stall:kit||cbk?(pv&&pv.stall||0):stall};if(sets.length)D.ex[it.k+"#"+v].s=setsArr(sets);if(pv&&pv.lad)D.ex[it.k+"#"+v].lad=pv.lad;}
+    if(kx&&pv&&((w||0)<(pv.w||0)||((w||0)===(pv.w||0)&&r<=pv.r))) {D.ex[it.k+"#"+v]={r:pv.r,w:pv.w,d:TODAY,hold:false,n:it.opts[v].n,stall:pv.stall||0};if(pv.s)D.ex[it.k+"#"+v].s=pv.s;if(pv.lad)D.ex[it.k+"#"+v].lad=pv.lad;}
+    else {D.ex[it.k+"#"+v]={r:r,w:w,d:TODAY,hold:hold,n:it.opts[v].n,stall:kx||cbk?(pv&&pv.stall||0):stall};if(sets.length)D.ex[it.k+"#"+v].s=setsArr(sets);if(pv&&pv.lad)D.ex[it.k+"#"+v].lad=pv.lad;}
     /* I-43: every set's reps/seconds go into the log additively (l.exs[key]); progression and stall still use the weakest set. */
     if(all.length)exs[it.k+"#"+v]=setsArr(all);
     if((it.k==="fl_h"||it.k==="pl_h")&&v<=4&&r>=it.lo){var pk=it.k==="fl_h"?"flSt":"plSt";if(v>D.profile[pk])D.profile[pk]=v;}
@@ -3738,7 +3886,7 @@ function saveTrain(){
     if(it.tsv&&all.length){var t1=it.tsv.t;if(!it.tsv.tvo)D.profile[t1]=all[0];tv[t1]=all[0];rec("test:"+t1,all[0],((isLb(t1)||t1==="lbx")&&w)||0,it.tsv.n+(t1==="lbx"?" (trial set)":""));}
   });});
   var absDone=!!dy.done["abs-T"],abf=absFor(id); if(absDone&&abf) D.abs=(abf.i+1)%ABS.length; if(absDone&&s.ab) vsA.core=Math.min(60,vsA.core+blitzSets(s.ab));
-  var skl=[];s.blocks.forEach(function(b){if(D.short&&b.p>1)return;if(b.skill&&skl.indexOf(b.skill)<0)skl.push(b.skill);if(b.mu&&skl.indexOf("mu")<0)skl.push("mu");});
+  var skl=[];s.blocks.forEach(function(b){if(D.short&&b.p>1)return;if(b.items.some(function(it){return it.gsk||it.gyt;}))return;/* A-086: a skill block replaced for the studio is no skill progress */if(b.skill&&skl.indexOf(b.skill)<0)skl.push(b.skill);if(b.mu&&skl.indexOf("mu")<0)skl.push("mu");});
   var rk0=rankOf(xpTotal());
   var lgo={d:TODAY,id:id,t:NAMES[id],min:s.min||0,vs:vsA,vm:VMAP,lg:(s.tg?lgN:legSets(s,c,id))>=6?1:0,rpe:f.rpe,note:(f.note||"").slice(0,300),abs:absDone?1:0,sum:wts.slice(0,4).join(", "),sk:skl,ex:exl,tv:tv,pr:prs.length};if(Object.keys(exs).length)lgo.exs=exs;if(cbk)lgo.cb=1;if(tgL)lgo.tg=1;if(id==="EX"&&own(EXA,dy.ex)){lgo.xa=dy.ex;lgo.lg=dy.ex!=="u"?1:0;}/* A-081: lower and full count as a leg session, upper not */var rd0=rdDay();if(rd0&&id!=="EX")lgo.rd=rd0;addLog(lgo);if(id==="EX")delete dy.ex;
   /* Keep as favourite? Asked once per added exercise, on the Today page after logging. */
@@ -3971,6 +4119,7 @@ document.addEventListener("click",function(e){
   if(t.dataset.tab){TB=null;if(t.dataset.tab==="favs")D._favFrom=t.dataset.from||D.tab;D.tab=t.dataset.tab;D._del=null;D._kitAsk=false;D._gmsg="";D._rs=false;D._msg="";dy.fin={};save();render();window.scrollTo(0,0);var h2=app.querySelector("h2");if(h2&&t.closest(".nav,.bk,.big")){h2.tabIndex=-1;h2.focus({preventScroll:true});}return;}
   if(a==="impok"||a==="impx"||a==="impdone"){impAct(a,t);return;}
   if(a==="owopen"||a==="owpick"||a==="owshut"||a==="owx"||a==="owset"||a==="owsetrm"||a==="owrm"||a==="owrpe"||a==="owsave"||a==="owcancel"||a==="owtpl"||a==="owtdel"){owAct(a,t);return;}
+  if(a==="gyopen"||a==="gysel"||a==="gyadd"||a==="gyren"||a==="gydel"||a==="gyeq"||a==="nothere"){gymAct2(a,t);return;}
   if(a==="rpe"){dy.fin.rpe=+t.dataset.v;}
   else if(a==="onb"){askPersist();D.onb=true;D.tab=D.logs.length?"start":"guide";D.obStep=0;D.seenFocus=true;D.seenFav=true;if(!D.logs.length)D.start=TODAY;D._toast=W("ready");}
   else if(a==="reonb"){D.onb=false;D.obStep=0;}
@@ -4164,5 +4313,5 @@ document.getElementById("tstop").addEventListener("click",function(){stop();cloc
 render();
 /* A-054 (N-12): the test hook only outside the live site (file:, localhost, *.test) */
 var TESTENV=(function(){try{var h=location.hostname||"";return location.protocol==="file:"||h==="localhost"||h==="127.0.0.1"||/\.test$/.test(h);}catch(e){return false;}})();
-if(TESTENV)window.__kz={S0:S0,migNames:migNames,migName:migName,HOW84:HOW84,howto:howto,GYMX2:GYMX2,CATPLAN:CATPLAN,fitParse:fitParse,fitCrc:fitCrc,zipFit:zipFit,impUI:function(v){if(v!==undefined)IMP=v;return IMP;},impKind:impKind,impName:impName,effPace:effPace,easyPace:easyPace,tempoTxt:tempoTxt,barEx:barEx,barW:barW,harderVar:harderVar,owSave:owSave,owNew:owNew,owRow:owRow,owParse:owParse,tgReg:tgReg,tgUI:function(v){if(v!==undefined)TGU=v;return TGU;},tgMake:tgMake,tgParse:tgParse,tgS:tgS,tgShow:tgShow,tgHTML:tgHTML,tgAct:tgAct,tgKey:tgKey,tgDay:tgDay,tgClean:tgClean,tgLock:tgLock,TGIDL:TGIDL,favGroups:favGroups,favGrp:favGrp,FAVG:FAVG,migTitles:migTitles,updNames:updNames,WKS:WKS,parseBk:parseBk,lbKey:lbKey,planDedup:planDedup,dupWhy:dupWhy,sesHas:sesHas,pkLim:pkLim,funOf:funOf,bandLo:bandLo,runPm:runPm,runCheck:runCheck,riForm0:riForm0,hsStage:hsStage,isoQ:isoQ,HSB:HSB,hardTile:hardTile,warmNv:warmNv,warmRep:warmRep,WALT:WALT,KITS:KITS,perNow:perNow,transWk:transWk,patGrp:patGrp,dlDay:dlDay,TH:TH,THEMES:THEMES,honTiers:honTiers,rankLabel:rankLabel,rankExt:rankExt,RKSTEP:RKSTEP,yearRev:yearRev,perMonths:perMonths,pickNR:pickNR,TXX:TXX,hold:holdOn,holdHTML:holdHTML,runPh:runPh,riForm:riForm,easyKm:easyKm,longCap:longCap,paceHint:paceHint,runBase:runBase,ROT:ROT,ROTK:ROTK,rotApply:rotApply,PATK:PATK,P:P,blkNo:blkNo,accOf:accOf,accNow:accNow,accWord:accWord,accApply:accApply,ACCK:ACCK,ACCW:ACCW,lvUp:lvUp,lvLo:lvLo,lvTxt:lvTxt,lvNext:lvNext,bStand:bStand,pStand:pStand,LVQ:LVQ,LVN:LVN,lvScan:lvScan,goalNextOf:goalNextOf,plNoGoal:plNoGoal,gUp:gUp,GCHAIN:GCHAIN,goalNextHTML:goalNextHTML,ladTake:ladTake,ladNext:ladNext,topTwice:topTwice,wOn:wOn,ORD:ORD,LADN:LADN,restoreText:restoreText,rsp:function(){return RSP;},cycWk:cycWk,dLabY:dLabY,LOGMAX:LOGMAX,rhythm:rhythm,backSteps:backSteps,patDates:patDates,gapDays:gapDays,patKey:patKey,shortN:shortN,FOREARM:FOREARM,trainId:trainId,tiredSets:tiredSets,tired3:tired3,applyState:applyState,plAge:plAge,dlWk:dlWk,begRun:begRun,chGap:chGap,goalIsCheck:goalIsCheck,KMPOST:KMPOST,ADDB:ADDB,logVs:logVs,FOC:FOC,vUnits:vUnits,avail:avail,LEGK:LEGK,PATN:PATN,painApply:painApply,painOK:painOK,painU:painU,goalBlocked:goalBlocked,goalDay:goalDay,absFor:absFor,mSections:mSections,coolItems:coolItems,PAINRX:PAINRX,ABS:ABS,prevSt:prevSt,PREVK:PREVK,own:own,dOK:dOK,lim:lim,pauseOn:pauseOn,pausedDay:pausedDay,pauseEnd:pauseEnd,pauseTick:pauseTick,cbInfo:cbInfo,painRun:painRun,painHit:painHit,PAINN:PAINN,REHAB:REHAB,streaks:streaks,bandCaps:bandCaps,bandFit:bandFit,itPat:itPat,volSets:volSets,vs7:vs7,vBand:vBand,volBias:volBias,plBoost:plBoost,goalPat:goalPat,platHTML:platHTML,kgStep:kgStep,nextVar:nextVar,patLast:patLast,runPlan:runPlan,hard3OK:hard3OK,longMode:longMode,kmStat:kmStat,weekKm:weekKm,hardRunL:hardRunL,runInfo:runInfo,logMin:logMin,logLoad:logLoad,weekLoad:weekLoad,loadStat:loadStat,restDue:restDue,easyNext:easyNext,easyOpen:easyOpen,trialItems:trialItems,lastTv:lastTv,gTaper:gTaper,gTrend:gTrend,goalTick:goalTick,setsOf:setsOf,design:design,GOALS:GOALS,goalCur:goalCur,goalDef:goalDef,goalPos:goalPos,goalLine:goalLine,goalCheck:goalCheck,setGoal:setGoal,saveRun:saveRun,xpTotal:xpTotal,favCatalog:favCatalog,blDays:blDays,ADDBI:ADDBI,loveFinIdx:loveFinIdx,patLast:patLast,kitOn:kitOn,kitGroup:kitGroup,kitReq:kitReq,kitCan:kitCan,KPOOL:KPOOL,LOC:LOC,cleanImport:cleanImport,weekPlan:weekPlan,WK:WK,termNote:termNote,weekHTML:weekHTML,blockSec:blockSec,bkJSON:bkJSON,bkDue:bkDue,MAXBK:MAXBK,tb:function(){return TB;},honours:function(){return honours();},estMin:estMin,wuSets:wuSets,legDay:legDay,DURMAX:DURMAX,legSets:legSets,legLog:legLog,hist:hist,today:function(s){if(s)TODAY=s;return TODAY;},day:day,saveTrain:saveTrain,recAll:recAll,recTrain:recTrain,S:S,NAMES:NAMES,D:function(){return D;},setD:function(x){D=x;},parseTrack:parseTrack,target:target,GYM:GYM,HOME:HOME,lvl:lvl,ctx:ctx,isoP:isoP,render:render,startRest:startRest,isKick:isKick,skillPlan:skillPlan,runRec:runRec,rounds:rounds,curVar:curVar,morning:morning,mSections:mSections,COOLS:COOLS,MMOD:MMOD,restore:function(t,w){var r=restoreText(t,w);if(r&&RSP)applyState(RSP.b,RSP.where,rsToast(RSP.b),true);return r;},love:{derive:loveDerive,open:loveOpen,pick:lovePick,unlock:loveUnlock,day:loveDay,on:loveOn,LV:LV,KK:LOVEKK,MIN:LOVEMIN}};
+if(TESTENV)window.__kz={gymReq:gymReq,gymOK:gymOK,gymLack:gymLack,gymAct:gymAct,gymMiss:gymMiss,gymKey:gymKey,gymApply:gymApply,gymTest:gymTest,gymFz:gymFz,gymTok:gymTok,GYMEQ:GYMEQ,GYMQ:GYMQ,gymMore:gymMore,gymChip:gymChip,gymNH:gymNH,S0:S0,migNames:migNames,migName:migName,HOW84:HOW84,howto:howto,GYMX2:GYMX2,CATPLAN:CATPLAN,fitParse:fitParse,fitCrc:fitCrc,zipFit:zipFit,impUI:function(v){if(v!==undefined)IMP=v;return IMP;},impKind:impKind,impName:impName,effPace:effPace,easyPace:easyPace,tempoTxt:tempoTxt,barEx:barEx,barW:barW,harderVar:harderVar,owSave:owSave,owNew:owNew,owRow:owRow,owParse:owParse,tgReg:tgReg,tgUI:function(v){if(v!==undefined)TGU=v;return TGU;},tgMake:tgMake,tgParse:tgParse,tgS:tgS,tgShow:tgShow,tgHTML:tgHTML,tgAct:tgAct,tgKey:tgKey,tgDay:tgDay,tgClean:tgClean,tgLock:tgLock,TGIDL:TGIDL,favGroups:favGroups,favGrp:favGrp,FAVG:FAVG,migTitles:migTitles,updNames:updNames,WKS:WKS,parseBk:parseBk,lbKey:lbKey,planDedup:planDedup,dupWhy:dupWhy,sesHas:sesHas,pkLim:pkLim,funOf:funOf,bandLo:bandLo,runPm:runPm,runCheck:runCheck,riForm0:riForm0,hsStage:hsStage,isoQ:isoQ,HSB:HSB,hardTile:hardTile,warmNv:warmNv,warmRep:warmRep,WALT:WALT,KITS:KITS,perNow:perNow,transWk:transWk,patGrp:patGrp,dlDay:dlDay,TH:TH,THEMES:THEMES,honTiers:honTiers,rankLabel:rankLabel,rankExt:rankExt,RKSTEP:RKSTEP,yearRev:yearRev,perMonths:perMonths,pickNR:pickNR,TXX:TXX,hold:holdOn,holdHTML:holdHTML,runPh:runPh,riForm:riForm,easyKm:easyKm,longCap:longCap,paceHint:paceHint,runBase:runBase,ROT:ROT,ROTK:ROTK,rotApply:rotApply,PATK:PATK,P:P,blkNo:blkNo,accOf:accOf,accNow:accNow,accWord:accWord,accApply:accApply,ACCK:ACCK,ACCW:ACCW,lvUp:lvUp,lvLo:lvLo,lvTxt:lvTxt,lvNext:lvNext,bStand:bStand,pStand:pStand,LVQ:LVQ,LVN:LVN,lvScan:lvScan,goalNextOf:goalNextOf,plNoGoal:plNoGoal,gUp:gUp,GCHAIN:GCHAIN,goalNextHTML:goalNextHTML,ladTake:ladTake,ladNext:ladNext,topTwice:topTwice,wOn:wOn,ORD:ORD,LADN:LADN,restoreText:restoreText,rsp:function(){return RSP;},cycWk:cycWk,dLabY:dLabY,LOGMAX:LOGMAX,rhythm:rhythm,backSteps:backSteps,patDates:patDates,gapDays:gapDays,patKey:patKey,shortN:shortN,FOREARM:FOREARM,trainId:trainId,tiredSets:tiredSets,tired3:tired3,applyState:applyState,plAge:plAge,dlWk:dlWk,begRun:begRun,chGap:chGap,goalIsCheck:goalIsCheck,KMPOST:KMPOST,ADDB:ADDB,logVs:logVs,FOC:FOC,vUnits:vUnits,avail:avail,LEGK:LEGK,PATN:PATN,painApply:painApply,painOK:painOK,painU:painU,goalBlocked:goalBlocked,goalDay:goalDay,absFor:absFor,mSections:mSections,coolItems:coolItems,PAINRX:PAINRX,ABS:ABS,prevSt:prevSt,PREVK:PREVK,own:own,dOK:dOK,lim:lim,pauseOn:pauseOn,pausedDay:pausedDay,pauseEnd:pauseEnd,pauseTick:pauseTick,cbInfo:cbInfo,painRun:painRun,painHit:painHit,PAINN:PAINN,REHAB:REHAB,streaks:streaks,bandCaps:bandCaps,bandFit:bandFit,itPat:itPat,volSets:volSets,vs7:vs7,vBand:vBand,volBias:volBias,plBoost:plBoost,goalPat:goalPat,platHTML:platHTML,kgStep:kgStep,nextVar:nextVar,patLast:patLast,runPlan:runPlan,hard3OK:hard3OK,longMode:longMode,kmStat:kmStat,weekKm:weekKm,hardRunL:hardRunL,runInfo:runInfo,logMin:logMin,logLoad:logLoad,weekLoad:weekLoad,loadStat:loadStat,restDue:restDue,easyNext:easyNext,easyOpen:easyOpen,trialItems:trialItems,lastTv:lastTv,gTaper:gTaper,gTrend:gTrend,goalTick:goalTick,setsOf:setsOf,design:design,GOALS:GOALS,goalCur:goalCur,goalDef:goalDef,goalPos:goalPos,goalLine:goalLine,goalCheck:goalCheck,setGoal:setGoal,saveRun:saveRun,xpTotal:xpTotal,favCatalog:favCatalog,blDays:blDays,ADDBI:ADDBI,loveFinIdx:loveFinIdx,patLast:patLast,kitOn:kitOn,kitGroup:kitGroup,kitReq:kitReq,kitCan:kitCan,KPOOL:KPOOL,LOC:LOC,cleanImport:cleanImport,weekPlan:weekPlan,WK:WK,termNote:termNote,weekHTML:weekHTML,blockSec:blockSec,bkJSON:bkJSON,bkDue:bkDue,MAXBK:MAXBK,tb:function(){return TB;},honours:function(){return honours();},estMin:estMin,wuSets:wuSets,legDay:legDay,DURMAX:DURMAX,legSets:legSets,legLog:legLog,hist:hist,today:function(s){if(s)TODAY=s;return TODAY;},day:day,saveTrain:saveTrain,recAll:recAll,recTrain:recTrain,S:S,NAMES:NAMES,D:function(){return D;},setD:function(x){D=x;},parseTrack:parseTrack,target:target,GYM:GYM,HOME:HOME,lvl:lvl,ctx:ctx,isoP:isoP,render:render,startRest:startRest,isKick:isKick,skillPlan:skillPlan,runRec:runRec,rounds:rounds,curVar:curVar,morning:morning,mSections:mSections,COOLS:COOLS,MMOD:MMOD,restore:function(t,w){var r=restoreText(t,w);if(r&&RSP)applyState(RSP.b,RSP.where,rsToast(RSP.b),true);return r;},love:{derive:loveDerive,open:loveOpen,pick:lovePick,unlock:loveUnlock,day:loveDay,on:loveOn,LV:LV,KK:LOVEKK,MIN:LOVEMIN}};
 })();
