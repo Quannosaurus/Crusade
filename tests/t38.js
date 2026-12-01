@@ -10,11 +10,11 @@
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
 const R=path.resolve(__dirname,'..');
 const html=fs.readFileSync(R+'/.build/index.html','utf8').replace(/<link[^>]*>/g,'');
-const P=[];const issue=m=>P.push(m);
-// A-084: the reload boots with the clock on the test day (clk): load() drops day progress older than 14 days by the real clock,
-// so a fixed test day 15+ days in the past lost its additions on reload (failed from 01.12.2026 on, date-dependent).
+const P=[];const issue=m=>P.push(m);const clock=require('./clock');
+// A-084/A-085: every boot (also the reload) runs on the test day through tests/clock.js (k.today and Date): load() drops day
+// progress older than 14 days, so with the real clock a fixed test day 15+ days back lost its additions on reload.
 function boot(pre,clk){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};const errs=[];
-  if(clk){const RD=w.Date,T=new RD(clk+'T12:00:00').getTime();class FD extends RD{constructor(...a){if(a.length)super(...a);else super(T);}static now(){return T;}}w.Date=FD;}
+  clock.jsdom(w,clk||TD);
   w.addEventListener('error',e=>errs.push(e.message));if(pre)w.localStorage.setItem('kz_app_v3',typeof pre==='string'?pre:JSON.stringify(pre));
   w.URL.createObjectURL=()=>'blob:x';w.URL.revokeObjectURL=()=>{};w.HTMLAnchorElement.prototype.click=function(){};
   w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,errs,$:s=>w.document.querySelector(s),$$:s=>[...w.document.querySelectorAll(s)]};}
@@ -120,7 +120,7 @@ let taps=0;const tap=(x,sel)=>{const e=x.$(sel);if(!e)throw new Error('missing '
 // 4 Playwright 390×844: add search, session with additions, Today with "+ Easy run"
 let chromium;try{({chromium}=require('playwright'));}catch(e){issue('playwright missing');return done();}
 const guard=require('./netguard');const b=await chromium.launch();const errs=[];
-const p=await b.newPage({viewport:{width:390,height:844}});p.on('pageerror',e=>errs.push(e.message));await guard(p,errs);
+const p=await b.newPage({viewport:{width:390,height:844}});p.on('pageerror',e=>errs.push(e.message));await guard(p,errs);await clock.page(p,TD);
 await p.goto('file://'+R+'/.build/index.html');
 await p.evaluate(()=>{const k=window.__kz,D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,emph:'bal',loc:'g',tab:'start',bkTs:Date.now()});D.logs=[{d:k.today(),id:'MO',t:'Morning routine',m:['hips']}];localStorage.setItem('kz_app_v3',JSON.stringify(D));});
 await p.reload();await p.waitForTimeout(150);

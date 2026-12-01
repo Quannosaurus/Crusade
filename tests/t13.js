@@ -7,12 +7,12 @@
 // Status, "at the limit" for the overachiever, a rehab block with pain; no runtime errors.
 const {JSDOM}=require('./domguard');const fs=require('fs');
 const html=fs.readFileSync(require('path').resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
-const F=[];
-function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};const errs=[];w.addEventListener('error',e=>errs.push(e.message));w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,d:w.document,errs};}
+const F=[];const clock=require('./clock');const TD='2026-11-20';/* A-085: the 8 simulated weeks end on 2026-11-15 */
+function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,TD);w.scrollTo=()=>{};const errs=[];w.addEventListener('error',e=>errs.push(e.message));w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,d:w.document,errs};}
 function fdur(f){f=String(f);let side=/each side|per leg|each way|each direction/.test(f)?2:1,m;
  if(m=f.match(/(\d+)\s*×\s*(\d+)\s*s/))return +m[1]*(+m[2])*side+(+m[1])*10;if(m=f.match(/(\d+)\s*×\s*(\d+)/))return +m[1]*(+m[2])*3*side+(+m[1])*20;
  if(m=f.match(/(\d+)\s*min/))return +m[1]*60;if(m=f.match(/(\d+)\s*s/))return +m[1]*side+10;if(m=f.match(/(\d+)/))return +m[1]*3*side+10;return 45;}
-function est(k,D,s,loc){let tot=0;s.blocks.forEach(b=>{if(D.short&&b.p>1)return;let t=0;const c=k.ctx('2026-11-20'),R=b.rounds?k.rounds(b,c,s.id):0;const its=b.items.filter(it=>k.curVar(it,loc)>=0);
+function est(k,D,s,loc){let tot=0;s.blocks.forEach(b=>{if(D.short&&b.p>1)return;let t=0;const c=k.ctx(TD),R=b.rounds?k.rounds(b,c,s.id):0;const its=b.items.filter(it=>k.curVar(it,loc)>=0);
  its.forEach(it=>{if(it.f){t+=fdur(it.f)*(R||1);return;}if(it.iso){const q=k.isoP(D.profile[it.iso]);t+=q.n*(q.h+(b.rounds?0:(b.rest||60)));return;}if(it.test){t+=180;return;}
   const n=R||parseInt(it.sets||1)||1,g=k.target(it,k.curVar(it,loc)),reps=parseInt(g.r)||it.lo;t+=n*(/^s/.test(it.unit)?reps:reps*3)+(b.rounds?0:(n-1)*(b.rest||60))+20;});
  if(R)t+=R*(b.rest||90);tot+=t;});return Math.round(tot/60)+4;}
@@ -29,7 +29,7 @@ const P=[
  {n:'10 Kickboxer 3x/week (Mo/We/Fr)',prof:{pull:7,dips:12,push:30,hang:40,tuck:20,hsw:25},focus:'bal',skills:{hs:1},kick:[1,3,5],loc:'g',freq:0.75},
 ];
 const out=[];
-P.forEach(p=>{const {w,k,d,errs}=boot();const D=k.D();const flags=[];k.today('2026-11-20');/* fixed day: the 8 simulated weeks end on 2026-11-15; with the real date the 14-day windows ran empty from 2026-11-29 on */
+P.forEach(p=>{const {w,k,d,errs}=boot();const D=k.D();const flags=[];/* fixed day via tests/clock.js (TD): with the real date the 14-day windows ran empty from 2026-11-29 on */
  Object.assign(D.profile,p.prof);D.focus=p.focus;D.skills={hs:!!p.skills.hs,mu:!!p.skills.mu,ls:!!p.skills.ls,fl:!!p.skills.fl,pl:!!p.skills.pl};D.kickDays=p.kick;D.loc=p.loc;if(p.home)D.home=Object.assign({},p.home);D.pain=p.pain||{};D.short=!!p.short;D.onb=true;D.logs=[];D.start='2026-09-21';
  let dt=new Date('2026-09-21T12:00Z'),seq=[],durs=[],same=0,last='',hardStreak=0,maxHard=0;const rnd=(()=>{let x=7+p.n.length;return()=>{x=(x*9301+49297)%233280;return x/233280;};})();
  for(let i=0;i<56;i++){const s=dt.toISOString().slice(0,10);const rec=k.recAll(s,false);let id=rec.id;if(!rec||(!id&&rec.btn!=='pause'))flags.push('No recommendation on '+s);
@@ -44,7 +44,7 @@ P.forEach(p=>{const {w,k,d,errs}=boot();const D=k.D();const flags=[];k.today('20
   dt.setUTCDate(dt.getUTCDate()+1);}
  // session quality
  const ids=p.loc==='h'?['HO','HK']:['KA','KB','KC','SK','CH','TE','DL','RS'];
- ids.forEach(id=>{if(p.focus==='str'&&false)return;const s=k.S(id,k.ctx('2026-11-20'));
+ ids.forEach(id=>{if(p.focus==='str'&&false)return;const s=k.S(id,k.ctx(TD));
   const avail=s.blocks.map(b=>b.items.filter(it=>k.curVar(it,p.loc)>=0).length),tot=avail.reduce((a,b)=>a+b,0);
   if(tot<5)flags.push(id+': only '+tot+' doable exercises');
   s.blocks.forEach((b,i)=>{if(b.items.length&&avail[i]===0&&b.name!=='Cool-down')flags.push(id+': block "'+b.name+'" empty with this equipment');});

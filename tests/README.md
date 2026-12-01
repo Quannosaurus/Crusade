@@ -19,6 +19,7 @@ Tests marked as **report** pass if they run without crashing; read their output 
 
 - Every JSDOM test loads jsdom through `tests/domguard.js` (`const {JSDOM}=require('./domguard')`, A-034): runtime errors from click handlers, timers and other listeners are collected per window, and the test prints `=== AUFFÄLLIGKEITEN Laufzeitfehler (n) ===` and fails with at least 1 error (t19 enforces it). A step that provokes an error on purpose goes through `allow(fn)` or `expect(re)`.
 - Every Playwright test calls `tests/netguard.js`: any request that leaves the machine is blocked and fails the test.
+- A test with a fixed test day runs on `tests/clock.js` (A-085): `clock.jsdom(w,TD)` in every JSDOM boot before the app script (reloads included), `await clock.page(page,TD)` before `goto` in Playwright, `clock.now(TD)` for stamps made in Node. It sets `k.today(TD)` and `Date`/`Date.now` of the window together, so the test never ages with the calendar.
 
 - Line 1 of every test file declares its name: `// @name <kebab-case-name>` (English, short, unique).
 - `// @report` in line 2 marks a manual report.
