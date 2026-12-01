@@ -94,6 +94,7 @@ function cleanImport(n){var b=fresh(),DS=DSOK,str=function(v,m){return typeof v=
     if(l.pr!=null)o.pr=Math.max(0,Math.min(20,Math.floor(numv(l.pr))));
     if(l.ex&&typeof l.ex==="object"){o.ex={};Object.keys(l.ex).slice(0,60).forEach(function(k){var v=l.ex[k];if(/^[a-z0-9_:#]+$/.test(k)&&okKey(k)&&Array.isArray(v))o.ex[k]=[numv(v[0]),numv(v[1])];});}
     if(l.exs&&typeof l.exs==="object"&&!Array.isArray(l.exs)){var xs={};Object.keys(l.exs).slice(0,60).forEach(function(k){var v=l.exs[k];if(/^[a-z0-9_:#]+$/.test(k)&&okKey(k)&&Array.isArray(v)){var a=setsArr(v);if(a.length)xs[k]=a;}});if(Object.keys(xs).length)o.exs=xs;}
+    /*A-090>*/if(o.exs&&l.ws&&typeof l.ws==="object"&&!Array.isArray(l.ws)){var wq={};Object.keys(l.ws).slice(0,60).forEach(function(k){var a=l.ws[k];if(!own(o.exs,k)||!Array.isArray(a)||a.length!==o.exs[k].length)return;if(a.every(function(x){return typeof x==="number"&&isFinite(x)&&x>=0&&x<=999;}))wq[k]=a.map(function(x){return Math.round(x*10)/10;});});if(Object.keys(wq).length)o.ws=wq;}/*<A-090*/
     if(l.tv&&typeof l.tv==="object"){o.tv={};Object.keys(l.tv).forEach(function(k){if(/^[a-z]+$/.test(k)&&okKey(k))o.tv[k]=numv(l.tv[k]);});}
     return o;});
   migTitles(b.logs);
@@ -138,7 +139,7 @@ function cleanDays(n){var out={},DS=DSOK,K=/^[A-Za-z0-9_:#-]{1,40}$/,cut=addD(TO
     if(Array.isArray(d.add)){var ad=d.add.filter(function(x,i,arr){return typeof x==="string"&&x.length>0&&x.length<90&&okKey(x)&&arr.indexOf(x)===i;}).slice(0,12);if(ad.length)o.add=ad;}
     if(d.open&&typeof d.open==="object")o.open=flags(d.open);
     if(d.inp&&typeof d.inp==="object")Object.keys(d.inp).slice(0,400).forEach(function(q){var e=d.inp[q];if(!K.test(q)||!okKey(q)||!e||typeof e!=="object")return;var r={};
-      if(Array.isArray(e.s))r.s=e.s.slice(0,20).map(function(x){return x==null?null:String(sv(x,12));});if(e.w!=null)r.w=String(sv(e.w,12));if(e.bar!=null)r.bar=String(sv(e.bar,12));if(e.add!=null)r.add=String(sv(e.add,12));o.inp[q]=r;});
+      if(Array.isArray(e.s))r.s=e.s.slice(0,20).map(function(x){return x==null?null:String(sv(x,12));});if(e.w!=null)r.w=String(sv(e.w,12));if(e.bar!=null)r.bar=String(sv(e.bar,12));if(e.add!=null)r.add=String(sv(e.add,12));if(e.pw===1||e.pw===true)r.pw=1;["ws","wa"].forEach(function(z){if(Array.isArray(e[z]))r[z]=e[z].slice(0,20).map(function(x){return x==null?"":String(sv(x,12));});});o.inp[q]=r;});
     var f=d.fin;if(f&&typeof f==="object"){if(f.rpe!=null&&isFinite(+f.rpe))o.fin.rpe=Math.max(0,Math.min(10,+f.rpe));if(typeof f.note==="string")o.fin.note=f.note.slice(0,300);
       ["km","min","dur"].forEach(function(x){if(f[x]!=null)o.fin[x]=sv(f[x],12);});if(typeof f.oan==="string")o.fin.oan=f.oan.slice(0,40);if(typeof f.gmsg==="string")o.fin.gmsg=f.gmsg.slice(0,200);}
     out[k]=o;});
@@ -2475,9 +2476,10 @@ function rpeHTML(f){return '<p class="q" id="rpeq">'+W("battle")+'</p><div class
 /* P-7: a knee or ankle on the pain list: no run is suggested (every run path reads hist().kmOK). */
 function painRun(){var p=D.pain||{};return !!(p.k||p.a);}
 function painHit(name){var p=D.pain||{};return Object.keys(PAINRX).some(function(k){return p[k]&&painRx(k,name);});}
-function setBoxes(id,n,inp,ph,isS,rest,last){
+function setBoxes(id,n,inp,ph,isS,rest,last,pw){
   var s=inp.s||[],h='';
-  for(var i=0;i<n;i++) h+='<label>'+(n>1?(i+1)+'.':(isS?"Sec.":"reps"))+'<input type="number" inputmode="numeric" data-set="'+i+'" data-id="'+id+'" data-rest="'+rest+'" data-last="'+(last?1:0)+'" data-n="'+n+'" value="'+esc(s[i])+'" placeholder="'+ph+'" aria-label="Set '+(i+1)+(isS?" seconds":" reps")+'"></label>';
+  for(var i=0;i<n;i++) h+='<label>'+(n>1?(i+1)+'.':(isS?"Sec.":"reps"))+'<input type="number" inputmode="numeric" data-set="'+i+'" data-id="'+id+'" data-rest="'+rest+'" data-last="'+(last?1:0)+'" data-n="'+n+'" value="'+esc(s[i])+'" placeholder="'+ph+'" aria-label="Set '+(i+1)+(isS?" seconds":" reps")+'">'+
+    (pw?'<input type="number" step="0.5" min="0" inputmode="decimal" class="psw" data-psw="'+i+'" data-pk="'+pw.k+'" data-id="'+id+'" data-pv="'+esc(pw.m)+'" value="'+esc(pw.v[i])+'" aria-label="Set '+(i+1)+(pw.k==="wa"?" added kg":" kg")+'">':'')+'</label>';
   return h;
 }
 function holdBtn(dose){var m=String(dose).match(/^(\d+)\s*s( each side| each)?$/);if(!m)return "";var sec=+m[1],sides=m[2]?2:1;
@@ -2522,7 +2524,12 @@ function itemHTML(it,id,dy,loc,b,c,sid,last){
   if(!it.f){ h+='<div class="inp">';
     if(barEx(it,v)){var bw=barW(o.n),bi=num(inp.bar);if(bi!==null&&bi>=0)bw=bi;h+='<div class="barp"><label>Bar kg<input type="number" step="0.5" min="0" inputmode="decimal" data-inp="bar" data-id="'+id+'" value="'+esc(inp.bar!=null?inp.bar:bw)+'"></label><label>Added kg<input type="number" step="0.5" min="0" inputmode="decimal" data-inp="add" data-id="'+id+'" data-tw="'+(g.w||"")+'" data-bd="'+barW(o.n)+'" value="'+esc(inp.add!=null?inp.add:"")+'" placeholder="'+addPh(g.w,bw)+'"></label></div>';}
     else if(wOn(it,v)&&!it.iso&&!it.test) h+='<label>kg<input type="number" step="0.5" inputmode="decimal" data-inp="w" data-id="'+id+'" value="'+esc(inp.w)+'" placeholder="'+(g.w||"")+'"></label>';
-    h+=setBoxes(id,n,inp,g.r,isS,rest,last)+'</div>'; }
+    /* A-090: optional weight per set */
+    var psk=!it.iso&&!it.test&&wOn(it,v),pson=psk&&!!inp.pw,isB=psk&&barEx(it,v),pwv=null;
+    if(pson){var mv=isB?(inp.add!=null&&inp.add!==""?inp.add:addPh(g.w,(function(){var q=num(inp.bar);return q!==null&&q>=0?q:barW(o.n);})())):(inp.w!=null&&inp.w!==""?inp.w:(g.w||"")),pk2=isB?"wa":"ws",E=inp[pk2]||[];
+      pwv={k:pk2,m:String(mv),v:[]};for(var pi=0;pi<n;pi++)pwv.v.push(E[pi]!=null&&E[pi]!==""?String(E[pi]):String(mv));}
+    h+=setBoxes(id,n,inp,g.r,isS,rest,last,pwv)+'</div>';
+    if(psk) h+='<div class="psl">'+(pson?'<span class="muted">Each set: reps, then '+(isB?'added kg':'kg')+' · </span><button type="button" class="lnk psk on" data-a="psw" data-id="'+id+'">Same kg for all</button>':'<button type="button" class="lnk psk" data-a="psw" data-id="'+id+'">kg per set</button>')+'</div>'; }
   var isFav=(D.fav||[]).indexOf(o.n)>=0,pl=!it.f&&!it.test&&!it.iso;
   var hv=b&&(b.warm||b.cool||b.rehab)?-1:harderVar(it,v,loc),hvq=D._hvc===id+"|"+hv,
     hvb=hv>=0&&!(g&&g.top&&!wOn(it,v)&&nextVar(it,v,loc)===hv)?'<button type="button" class="lnk hv'+(hvq?" on":"")+'" data-a="harder" data-id="'+id+'" data-v="'+hv+'">'+(hvq?"Sure? Tap again: ":"↑ I can do this already · ")+esc(it.opts[hv].n)+'</button>':'';
@@ -3183,6 +3190,26 @@ function barW(n){var b=D.bar&&own(D.bar,n)?D.bar[n]:null;return typeof b==="numb
    no input at all keeps the target total. The Added placeholder shows target − bar, never below 0. */
 function addPh(tw,bw){return tw>0?Math.max(0,tw-(bw||0)):"";}
 function barTot(inp,n){var b=num(inp.bar),a=num(inp.add);if(b===null&&a===null)return null;return Math.max(0,(b===null?barW(n):b)+(a===null?0:a));}
+/* A-090: weight per set (optional, doctrine proposal of the Captain's wish 01.12.2026). A small link "kg per set" next to
+   the kg field gives each set its own kg field, prefilled with the main weight; a set left at (or set back to) the main
+   weight follows it, "Same kg for all" switches back. Bar lifts keep one shared bar, each set varies "Added". Saved as
+   l.ws[key] (parallel to l.exs[key]) only when the weights differ. w = working weight = the heaviest weight of a set
+   actually done (reps > 0); progression (target, stall, records, goal check) reads only the sets at that weight, the
+   lighter sets count for the set band. Warm-up sets stay display only. */
+var PSMAX=999;
+function psNum(x){var v=num(x);return v!==null&&v>=0&&v<=PSMAX?Math.round(v*10)/10:null;}
+function psSame(a){return a.every(function(x){return x===a[0];});}
+function psWork(reps,ws){var hi=-1,ix=[];reps.forEach(function(r,i){if(r>0&&ws[i]>hi)hi=ws[i];});if(hi<0)hi=Math.max.apply(null,ws);ws.forEach(function(w,i){if(w===hi)ix.push(i);});return {w:hi,ix:ix};}
+function psTxt(ws){return ws.map(fmtKg).join("/")+" kg";}
+function psMainT(it,v,inp,g){var m;if(barEx(it,v)){m=barTot(inp,it.opts[v].n);if(m===null)m=g.w||0;}else{m=num(inp.w);if(m===null)m=g.w||0;}return Math.round(Math.max(0,Math.min(PSMAX,m))*10)/10;}
+function psSetW(it,v,inp,g,i){var m=psMainT(it,v,inp,g);if(barEx(it,v)){var a=psNum((inp.wa||[])[i]);if(a===null)return m;var b=num(inp.bar);return Math.round(Math.min(PSMAX,(b!==null&&b>=0?b:barW(it.opts[v].n))+a)*10)/10;}var e=psNum((inp.ws||[])[i]);return e===null?m:e;}
+/* the main weight just changed: every set field not changed on its own follows it */
+function psSync(id){var e=(day().inp||{})[id]||{};if(!e.pw)return;var wi=document.querySelector('[data-inp="w"][data-id="'+id+'"]')||document.querySelector('[data-inp="add"][data-id="'+id+'"]');if(!wi)return;var m=wi.value!==""?wi.value:wi.placeholder;
+  document.querySelectorAll('[data-psw][data-id="'+id+'"]').forEach(function(x){var A=e[x.dataset.pk]||[],sv=A[+x.dataset.psw];if(sv==null||sv==="")x.value=m;x.dataset.pv=m;});}
+function owPsSync(){var o=D._ow;if(!o||!Array.isArray(o.ex))return;document.querySelectorAll("#owf [data-owpw]").forEach(function(e){var i=+e.dataset.owi,x=o.ex[i];if(!x||!x.pw)return;var ad=document.querySelector('#owf [data-owadd][data-owi="'+i+'"]'),m=ad?ad.value:String(x.w||""),A=x[e.dataset.pk]||[],sv=A[+e.dataset.owpw];if(sv==null||sv==="")e.value=m;e.dataset.pv=m;});}
+function psEdit(l){if(!l.ws||typeof l.ws!=="object"||!l.exs)return "";var h="";Object.keys(l.ws).forEach(function(k){var w=l.ws[k],s=own(l.exs,k)?l.exs[k]:null;if(!Array.isArray(w)||!Array.isArray(s)||w.length!==s.length)return;
+  var n=(own(D.ex,k)&&D.ex[k].n)||(own(D.pr,k)&&D.pr[k].n)||k;h+='<li>'+esc(n)+': '+esc(s.map(function(r,i){return r+" × "+fmtKg(w[i])+" kg";}).join(" · "))+'</li>';});
+  return h?'<div class="psed"><p class="lab">Weight per set</p><ul class="gd">'+h+'</ul></div>':'';}
 /* A-070: saved Own workout templates (D.owT, ≤ OWTMAX: {nm, ex:[catalogue names]}); a chip opens the form with those
    exercises, each row prefilled from its newest stored value. */
 var OWTMAX=12;function owTpls(){return Array.isArray(D.owT)?D.owT:[];}
@@ -3196,30 +3223,37 @@ function owRow(n,cat){var c=cat[n],it=c.it,v=c.v,pv=own(D.ex,it.k+"#"+v)?D.ex[it
   return {n:n,s:s,w:pv&&pv.w&&wOn(it,v)?String(pv.w):""};}
 function owRead(){var o=D._ow;if(!o||!Array.isArray(o.ex)||!document.getElementById("owf"))return;var g=function(id){var e=document.getElementById(id);return e?e.value:null;},v;
   v=g("ow_d");if(v!=null)o.d=v;v=g("ow_nm");if(v!=null)o.nm=v.slice(0,40);v=g("ow_min");if(v!=null)o.min=v;v=g("ow_note");if(v!=null)o.note=v.slice(0,300);var tc=document.getElementById("ow_tpl");if(tc)o.tpl=!!tc.checked;
+  document.querySelectorAll("#owf [data-owpw]").forEach(function(e){var x=o.ex[+e.dataset.owi],k=e.dataset.pk;if(!x||(k!=="ws"&&k!=="wa"))return;var A=x[k]||(x[k]=[]),j=+e.dataset.owpw;if(j>=0&&j<20)A[j]=e.value===e.dataset.pv?"":e.value;});
   document.querySelectorAll("#owf [data-ows]").forEach(function(e){var x=o.ex[+e.dataset.owi];if(x&&+e.dataset.ows<x.s.length)x.s[+e.dataset.ows]=e.value;});
   document.querySelectorAll("#owf [data-oww]").forEach(function(e){var x=o.ex[+e.dataset.owi];if(x)x.w=e.value;});
   document.querySelectorAll("#owf [data-owbar]").forEach(function(e){var i=+e.dataset.owi,x=o.ex[i],ad=document.querySelector('#owf [data-owadd][data-owi="'+i+'"]');if(!x)return;
     x.bar=e.value;var t=barTot({bar:e.value,add:ad?ad.value:""},x.n);x.w=t===null?"":String(t);});}
 /* the rows that carry at least one set, each with its catalogue item */
-function owParse(o,cat){var out=[];(o.ex||[]).forEach(function(x){if(!x||typeof x.n!=="string"||!own(cat,x.n))return;var c=cat[x.n],s=setsArr(x.s||[]);if(!s.length)return;
-  var w=wOn(c.it,c.v)?num(x.w):null;out.push({c:c,n:x.n,s:s,w:w!==null&&w>0&&w<=999?Math.round(w*10)/10:0,bar:x.bar});});return out;}
+function owParse(o,cat){var out=[];(o.ex||[]).forEach(function(x){if(!x||typeof x.n!=="string"||!own(cat,x.n))return;var c=cat[x.n],wo=wOn(c.it,c.v),w=wo?num(x.w):null;w=w!==null&&w>0&&w<=999?Math.round(w*10)/10:0;
+  /* A-090: one weight per kept set; a set field left empty (or at the main weight) follows the main weight */
+  var s=[],ws=[],isB=barEx(c.it,c.v),bq=num(x.bar),bw=bq!==null&&bq>=0?bq:barW(x.n);(Array.isArray(x.s)?x.s:[]).slice(0,12).forEach(function(sv,j){var a=setsArr([sv]);if(!a.length)return;s.push(a[0]);
+    var e=x.pw&&wo?psNum((x[isB?"wa":"ws"]||[])[j]):null;ws.push(e===null?w:Math.round(Math.min(PSMAX,isB?bw+e:e)*10)/10);});if(!s.length)return;
+  out.push({c:c,n:x.n,s:s,w:w,bar:x.bar,ws:x.pw&&wo?ws:null});});return out;}
 function owSave(){var o=owSt(),cat=favCatalog(),d=String(o.d||"");
   if(!dOK(d)){o.err="Please pick a day.";return false;}
   if(d>TODAY){o.err="That day lies in the future. Pick today or a past day.";return false;}
   var X=owParse(o,cat);if(!X.length){o.err="Log at least one set first.";return false;}
   if([4,6,8,10].indexOf(o.rpe)<0){o.err="Please choose how hard it was.";return false;}
-  var rk0=rankOf(xpTotal()),L0=[lvUp(),lvLo()],exl={},exs={},vsA=vsZero(),lgN=0,prs=[],wts=[],hold=o.rpe>=10;
-  X.forEach(function(x){var it=x.c.it,v=x.c.v,K=it.k+"#"+v,s=x.s,w=x.w,r=Math.min.apply(null,s),mx=Math.max.apply(null,s),pv=own(D.ex,K)?D.ex[K]:null;
+  var rk0=rankOf(xpTotal()),L0=[lvUp(),lvLo()],exl={},exs={},wsO={},vsA=vsZero(),lgN=0,prs=[],wts=[],hold=o.rpe>=10;
+  X.forEach(function(x){var it=x.c.it,v=x.c.v,K=it.k+"#"+v,s=x.s,w=x.w,sw=s,mix=!!(x.ws&&!psSame(x.ws));
+    /* A-090: mixed weights → working weight = heaviest done; only its sets drive progression and the record */
+    if(x.ws&&x.ws.length===s.length){if(mix){var pwk=psWork(s,x.ws);w=pwk.w;sw=pwk.ix.map(function(i){return s[i];});}else w=x.ws[0];}
+    var r=Math.min.apply(null,sw),mx=Math.max.apply(null,sw),pv=own(D.ex,K)?D.ex[K]:null;
     /* newest by date wins; clean sets raise (more weight, or more reps at the same weight), never lower */
-    if(!(pv&&pv.d&&pv.d>d)&&(!pv||w>(pv.w||0)||(w===(pv.w||0)&&r>(pv.r||0)))){var e={r:r,w:w,d:d,hold:hold,n:x.n,stall:0,s:s.slice()};if(pv&&pv.lad)e.lad=pv.lad;D.ex[K]=e;}
-    exs[K]=s.slice();exl[K]=[mx,w];if(barEx(it,v)){var xb=num(x.bar);if(xb!==null&&xb>=0&&xb<=60){D.bar=D.bar||{};D.bar[x.n]=xb;}}
+    if(!(pv&&pv.d&&pv.d>d)&&(!pv||w>(pv.w||0)||(w===(pv.w||0)&&r>(pv.r||0)))){var e={r:r,w:w,d:d,hold:hold,n:x.n,stall:0,s:sw.slice()};if(pv&&pv.lad)e.lad=pv.lad;D.ex[K]=e;}
+    exs[K]=s.slice();if(mix)wsO[K]=x.ws.slice();exl[K]=[mx,w];if(barEx(it,v)){var xb=num(x.bar);if(xb!==null&&xb>=0&&xb<=60){D.bar=D.bar||{};D.bar[x.n]=xb;}}
     var sc=w*1000+mx,b=D.pr[K];if(b&&sc>b.sc)prs.push(x.n+": "+mx+(w?" × "+fmtKg(w)+" kg":""));if(!b||sc>b.sc)D.pr[K]={sc:sc,r:mx,w:w,d:d,n:x.n};
     var ptn=itPat(it,v);if(ptn)vsA[ptn]=Math.min(60,vsA[ptn]+s.length);if(ptn==="legs"||ptn==="hinge")lgN+=s.length;
     if((it.k==="fl_h"||it.k==="pl_h")&&v<=4&&r>=it.lo){var sk=it.k==="fl_h"?"flSt":"plSt";if(v>D.profile[sk])D.profile[sk]=v;}
     var pk=PATP[x.n];if(pk&&!(w>0)&&mx>(D.profile[pk]||0))D.profile[pk]=mx;
-    if(wOn(it,v)&&w)wts.push(x.n+" "+fmtKg(w)+" kg × "+r);});
+    if(wOn(it,v)&&w)wts.push(x.n+" "+(mix?psTxt(x.ws):fmtKg(w)+" kg")+" × "+r);});
   var nm=String(o.nm||"").trim().slice(0,40)||NAMES.OW,z=D.logs.length?D.logs[D.logs.length-1].d:"";
-  var lg={d:d,id:"OW",t:nm,min:durOf(o.min,MINEST.OW),vs:vsA,vm:VMAP,lg:lgN>=6?1:0,rpe:o.rpe,note:String(o.note||"").slice(0,300),sum:wts.slice(0,4).join(", "),sk:[],ex:exl,exs:exs,pr:prs.length};
+  var lg={d:d,id:"OW",t:nm,min:durOf(o.min,MINEST.OW),vs:vsA,vm:VMAP,lg:lgN>=6?1:0,rpe:o.rpe,note:String(o.note||"").slice(0,300),sum:wts.slice(0,4).join(", "),sk:[],ex:exl,exs:exs,pr:prs.length};if(Object.keys(wsO).length)lg.ws=wsO;
   if(o.tpl){var T=owTpls().slice(),tn={nm:nm,ex:X.map(function(x){return x.n;}).slice(0,OWMAX)},ti=-1;T.forEach(function(t,q){if(t.nm===nm)ti=q;});
     if(ti>=0)T[ti]=tn;else T.push(tn);D.owT=T.slice(-OWTMAX);}
   addLog(lg);if(d<z){CWC.k=RHC.k=HSC.k=ODC.k=IDI.k=TDI.k="";lvClr();}WK.key="";
@@ -3238,6 +3272,7 @@ function owAct(a,t){
     if(j<0&&own(cat,n)&&o.ex.length<OWMAX){o.ex.push(owRow(n,cat));j=o.ex.length-1;}o.pick=false;D._addq="";o.at=j;}
   else if(a==="owset"){if(x&&x.s.length<OWSMAX)x.s.push(x.s.length?x.s[x.s.length-1]:"");o.at=i;}
   else if(a==="owsetrm"){if(x&&x.s.length>1)x.s.pop();o.at=i;}
+  else if(a==="owpw"){if(x){if(x.pw){delete x.pw;delete x.ws;delete x.wa;}else x.pw=1;}o.at=i;}
   else if(a==="owrm"){if(x)o.ex.splice(i,1);}
   else if(a==="owrpe"){o.rpe=+t.dataset.v;}
   else if(a==="owcancel"){D._ow=null;D._addq="";D.tab="verlauf";save();render();window.scrollTo(0,0);return;}
@@ -3277,8 +3312,10 @@ function vOwn(){var o=owSt(),cat=favCatalog(),h='<button type="button" class="ln
     if(barEx(it,v)){var ob=x.bar!=null&&x.bar!==""?x.bar:barW(x.n),ow=num(x.w),oa=ow===null?"":Math.max(0,ow-(num(ob)||0));
       h+='<div class="barp"><label>Bar kg<input type="number" step="0.5" min="0" inputmode="decimal" data-ow="bar" data-owi="'+i+'" data-owbar="1" value="'+esc(ob)+'"></label><label>Added kg<input type="number" step="0.5" min="0" inputmode="decimal" data-ow="add" data-owi="'+i+'" data-owadd="1" value="'+esc(oa)+'"></label></div>';}
     else if(wOn(it,v))h+='<label>kg<input type="number" step="0.5" inputmode="decimal" data-ow="w" data-owi="'+i+'" data-oww="1" value="'+esc(x.w)+'"></label>';
-    x.s.forEach(function(sv,j){h+='<label>'+(j+1)+'.<input type="number" inputmode="numeric" data-ow="s" data-owi="'+i+'" data-ows="'+j+'" value="'+esc(sv)+'" placeholder="'+esc(String(it.lo))+'" aria-label="'+esc(x.n)+' set '+(j+1)+(isS?" seconds":" "+it.unit)+'"></label>';});
-    h+='</div><div class="row owr"><button type="button" class="lnk" data-a="owset" data-i="'+i+'">+ Set</button>'+(x.s.length>1?'<button type="button" class="lnk" data-a="owsetrm" data-i="'+i+'">− Set</button>':'')+'<button type="button" class="lnk" data-a="owrm" data-i="'+i+'">✕ Remove</button></div></div>';});
+    var opk=wOn(it,v),opw=opk&&!!x.pw,obk=barEx(it,v)?"wa":"ws",om=opw?String(obk==="wa"?oa:(x.w||"")):"";
+    x.s.forEach(function(sv,j){var pe=opw?(x[obk]||[])[j]:null;h+='<label>'+(j+1)+'.<input type="number" inputmode="numeric" data-ow="s" data-owi="'+i+'" data-ows="'+j+'" value="'+esc(sv)+'" placeholder="'+esc(String(it.lo))+'" aria-label="'+esc(x.n)+' set '+(j+1)+(isS?" seconds":" "+it.unit)+'">'+
+      (opw?'<input type="number" step="0.5" min="0" inputmode="decimal" class="psw" data-ow="pw" data-owi="'+i+'" data-owpw="'+j+'" data-pk="'+obk+'" data-pv="'+esc(om)+'" value="'+esc(pe!=null&&pe!==""?pe:om)+'" aria-label="'+esc(x.n)+' set '+(j+1)+(obk==="wa"?" added kg":" kg")+'">':'')+'</label>';});
+    h+='</div>'+(opw?'<p class="muted psl">Each set: reps, then '+(obk==="wa"?'added kg':'kg')+'</p>':'')+'<div class="row owr"><button type="button" class="lnk" data-a="owset" data-i="'+i+'">+ Set</button>'+(opk?'<button type="button" class="lnk psk'+(opw?' on':'')+'" data-a="owpw" data-i="'+i+'">'+(opw?'Same kg for all':'kg per set')+'</button>':'')+(x.s.length>1?'<button type="button" class="lnk" data-a="owsetrm" data-i="'+i+'">− Set</button>':'')+'<button type="button" class="lnk" data-a="owrm" data-i="'+i+'">✕ Remove</button></div></div>';});
   h+=(o.pick?'':(o.ex.length<OWMAX?'<button type="button" class="b wide addb" data-a="owpick">+ Add exercise</button>':'<p class="muted">At most '+OWMAX+' exercises.</p>'))+'</div></div>'+(o.pick?owPick(o):'');
   h+='<div class="card"><div class="sec"><label class="lab" for="ow_min">Duration min</label><input type="number" id="ow_min" class="dur" inputmode="numeric" step="5" min="5" max="900" data-ow="min" value="'+esc(o.min)+'" placeholder="'+MINEST.OW+'">'+
     '<p class="q" id="owrq">'+W("battle")+'</p><div class="seg" role="group" aria-labelledby="owrq">'+[[4,"Easy"],[6,"Fine"],[8,"Hard"],[10,"At the limit"]].map(function(r){return '<button type="button" class="b'+(o.rpe===r[0]?" on":"")+'" data-a="owrpe" data-v="'+r[0]+'" aria-pressed="'+(o.rpe===r[0])+'">'+r[1]+'</button>';}).join("")+'</div>'+
@@ -3663,7 +3700,7 @@ function editForm(l){var ids=Object.keys(NAMES).filter(function(k){return (k!=="
     '<label for="e_id">Session</label><select id="e_id">'+ids.map(function(k){return '<option value="'+k+'"'+(k===l.id?" selected":"")+'>'+esc(NAMES[k])+'</option>';}).join("")+'</select>'+
     '<label for="e_rpe">How hard</label><select id="e_rpe">'+[[0,"–"],[4,"Easy"],[6,"Fine"],[8,"Hard"],[10,"At the limit"]].map(function(x){return '<option value="'+x[0]+'"'+((l.rpe||0)===x[0]?" selected":"")+'>'+x[1]+'</option>';}).join("")+'</select>'+
     (isRun(l)?'<label for="e_km">Distance km</label><input type="number" id="e_km" step="0.01" inputmode="decimal" value="'+esc(l.km||"")+'">'+msHTML("e_min","e_sec",l.min)+'':'')+
-    '</div>'+fitEdit(l)+'<label class="lab" for="e_note">Note</label><textarea id="e_note">'+esc(l.note||"")+'</textarea><div class="row"><button type="button" class="b" data-a="edit" data-i="'+D.logs.indexOf(l)+'">Cancel</button><button type="button" class="b red" data-a="editsave">Save changes</button></div><p class="muted">Date format YYYY-MM-DD.</p></div>';}
+    '</div>'+fitEdit(l)+psEdit(l)+'<label class="lab" for="e_note">Note</label><textarea id="e_note">'+esc(l.note||"")+'</textarea><div class="row"><button type="button" class="b" data-a="edit" data-i="'+D.logs.indexOf(l)+'">Cancel</button><button type="button" class="b red" data-a="editsave">Save changes</button></div><p class="muted">Date format YYYY-MM-DD.</p></div>';}
 /* A-055 a: the hard-run tile follows the week preview (the same source as Today). It shows the hard run as current only
    when the next 7 days plan one (RI, or RH outside long-run mode); otherwise the next run the plan actually holds,
    and with no run planned the hard run is marked as not unlocked yet. */
@@ -3841,7 +3878,7 @@ function saveTrain(){
   var dy=day(); if(needRpe(dy)) return; var L0=[lvUp(),lvLo()];
   var loc=LOC(),kit=loc==="m",cbk=cbInfo(TODAY).low,c=ctx(TODAY),id=trainId(dy).id,s=S(id,c),f=dy.fin,wts=[],hold=f.rpe>=10,isoDone={},exl={},tv={},prs=[];
   function rec(key,r,w,nm){exl[key]=[r,w||0];var sc=(w||0)*1000+r,b=D.pr[key];if(b&&sc>b.sc)prs.push(nm+": "+r+(w?" × "+fmtKg(w)+" kg":""));if(!b||sc>b.sc)D.pr[key]={sc:sc,r:r,w:w||0,d:TODAY,n:nm};}
-  var addN=[],vsA=vsZero(),nSets=0,exs={},lgN=0,tgL=!!((s.tg&&dy.tg)||(dy.tgs&&dy.tgs===id&&tgOn()));
+  var addN=[],vsA=vsZero(),nSets=0,exs={},wsL={},lgN=0,tgL=!!((s.tg&&dy.tg)||(dy.tgs&&dy.tgs===id&&tgOn()));
   s.blocks.forEach(function(b,bi0){ if(D.short&&b.p>1) return; var bi=b.bi!=null?b.bi:bi0; b.items.forEach(function(it,ii){
     var iid=id+"-"+bi+"-"+ii, v=curVar(it,loc); if(v<0||dy.skip[iid]||painHit(it.opts[v].n)) return;
     if(it.add&&(dy.done[iid]||((dy.inp[iid]||{}).s||[]).some(function(x){return num(x)!==null;})))addN.push(it.opts[v].n);
@@ -3858,8 +3895,12 @@ function saveTrain(){
     if(it.f){ if(fPat(it)&&dy.done[iid]) vsA[it.fp]=Math.min(60,vsA[it.fp]+(it.fv||1)); return; }
     var g=target(it,v), r, w=num(inp.w), all=sets;
     if(barEx(it,v)){var bt=barTot(inp,it.opts[v].n);if(bt!==null)w=bt;var bb=num(inp.bar);if(bb!==null&&bb>=0&&bb<=60){D.bar=D.bar||{};D.bar[it.opts[v].n]=bb;}}
+    /* A-090: weight per set – one weight per entered set (aligned with sets); only mixed weights go into l.ws */
+    var psA=null,psL=null;if(inp.pw&&wOn(it,v)){psA=[];psL=[];(inp.s||[]).forEach(function(x,i){x=num(x);if(x!==null&&x>=0){var wi=psSetW(it,v,inp,g,i);psA.push(wi);if(x<=999)psL.push(wi);}});if(!psA.length)psA=psL=null;}
+    var psMix=!!(psL&&psL.length&&!psSame(psL)),psW=psA;
     /* A-061 (I-50): with a merged trial, set 1 is the test; progression, best set, record and goal check use the working sets */
-    if(it.tsv&&sets.length>1)sets=sets.slice(1);
+    if(it.tsv&&sets.length>1){sets=sets.slice(1);if(psA)psW=psA.slice(1);}
+    if(psW&&psW.length===sets.length){if(psSame(psW))w=psW[0];else{var pwk=psWork(sets,psW);w=pwk.w;sets=pwk.ix.map(function(i){return sets[i];});}}
     if(sets.length) r=Math.min.apply(null,sets); else if(dy.done[iid]) r=g.r; else return;
     if(w===null) w=g.w||0;
     var pv=D.ex[it.k+"#"+v],stall=(pv&&!pv.hold&&r<=pv.r&&(w||0)<=(pv.w||0))?(pv.stall||0)+1:0;if(holdOn("str"))stall=pv?(pv.stall||0):0;
@@ -3876,11 +3917,11 @@ function saveTrain(){
     if(kx&&pv&&((w||0)<(pv.w||0)||((w||0)===(pv.w||0)&&r<=pv.r))) {D.ex[it.k+"#"+v]={r:pv.r,w:pv.w,d:TODAY,hold:false,n:it.opts[v].n,stall:pv.stall||0};if(pv.s)D.ex[it.k+"#"+v].s=pv.s;if(pv.lad)D.ex[it.k+"#"+v].lad=pv.lad;}
     else {D.ex[it.k+"#"+v]={r:r,w:w,d:TODAY,hold:hold,n:it.opts[v].n,stall:kx||cbk?(pv&&pv.stall||0):stall};if(sets.length)D.ex[it.k+"#"+v].s=setsArr(sets);if(pv&&pv.lad)D.ex[it.k+"#"+v].lad=pv.lad;}
     /* I-43: every set's reps/seconds go into the log additively (l.exs[key]); progression and stall still use the weakest set. */
-    if(all.length)exs[it.k+"#"+v]=setsArr(all);
+    if(all.length)exs[it.k+"#"+v]=setsArr(all);if(psMix&&all.length)wsL[it.k+"#"+v]=psL;
     if((it.k==="fl_h"||it.k==="pl_h")&&v<=4&&r>=it.lo){var pk=it.k==="fl_h"?"flSt":"plSt";if(v>D.profile[pk])D.profile[pk]=v;}
     /* Re-rating from logs (P-3): a clean set of a pattern variant above the status raises it, never lowers it. */
     var pk=PATP[it.opts[v].n];if(pk&&!(w>0)&&all.length){var mxs=Math.max.apply(null,all);if(mxs>(D.profile[pk]||0))D.profile[pk]=mxs;}
-    if(wOn(it,v)&&w) wts.push(it.opts[v].n+" "+fmtKg(w)+" kg × "+r);
+    if(wOn(it,v)&&w) wts.push(it.opts[v].n+" "+(psMix?psTxt(psL):fmtKg(w)+" kg")+" × "+r);
     if(sets.length) rec(it.k+"#"+v,Math.max.apply(null,sets),w,it.opts[v].n);
     /* A-060: a test merged into this slot (planDedup) takes set 1 as the trial value; it counts for test and goal. */
     if(it.tsv&&all.length){var t1=it.tsv.t;if(!it.tsv.tvo)D.profile[t1]=all[0];tv[t1]=all[0];rec("test:"+t1,all[0],((isLb(t1)||t1==="lbx")&&w)||0,it.tsv.n+(t1==="lbx"?" (trial set)":""));}
@@ -3888,7 +3929,7 @@ function saveTrain(){
   var absDone=!!dy.done["abs-T"],abf=absFor(id); if(absDone&&abf) D.abs=(abf.i+1)%ABS.length; if(absDone&&s.ab) vsA.core=Math.min(60,vsA.core+blitzSets(s.ab));
   var skl=[];s.blocks.forEach(function(b){if(D.short&&b.p>1)return;if(b.items.some(function(it){return it.gsk||it.gyt;}))return;/* A-086: a skill block replaced for the studio is no skill progress */if(b.skill&&skl.indexOf(b.skill)<0)skl.push(b.skill);if(b.mu&&skl.indexOf("mu")<0)skl.push("mu");});
   var rk0=rankOf(xpTotal());
-  var lgo={d:TODAY,id:id,t:NAMES[id],min:s.min||0,vs:vsA,vm:VMAP,lg:(s.tg?lgN:legSets(s,c,id))>=6?1:0,rpe:f.rpe,note:(f.note||"").slice(0,300),abs:absDone?1:0,sum:wts.slice(0,4).join(", "),sk:skl,ex:exl,tv:tv,pr:prs.length};if(Object.keys(exs).length)lgo.exs=exs;if(cbk)lgo.cb=1;if(tgL)lgo.tg=1;if(id==="EX"&&own(EXA,dy.ex)){lgo.xa=dy.ex;lgo.lg=dy.ex!=="u"?1:0;}/* A-081: lower and full count as a leg session, upper not */var rd0=rdDay();if(rd0&&id!=="EX")lgo.rd=rd0;addLog(lgo);if(id==="EX")delete dy.ex;
+  var lgo={d:TODAY,id:id,t:NAMES[id],min:s.min||0,vs:vsA,vm:VMAP,lg:(s.tg?lgN:legSets(s,c,id))>=6?1:0,rpe:f.rpe,note:(f.note||"").slice(0,300),abs:absDone?1:0,sum:wts.slice(0,4).join(", "),sk:skl,ex:exl,tv:tv,pr:prs.length};if(Object.keys(exs).length)lgo.exs=exs;if(Object.keys(wsL).length)lgo.ws=wsL;if(cbk)lgo.cb=1;if(tgL)lgo.tg=1;if(id==="EX"&&own(EXA,dy.ex)){lgo.xa=dy.ex;lgo.lg=dy.ex!=="u"?1:0;}/* A-081: lower and full count as a leg session, upper not */var rd0=rdDay();if(rd0&&id!=="EX")lgo.rd=rd0;addLog(lgo);if(id==="EX")delete dy.ex;
   /* Keep as favourite? Asked once per added exercise, on the Today page after logging. */
   var fa=D.favAsk||[];addN.forEach(function(n){if((D.fav||[]).indexOf(n)<0&&fa.indexOf(n)<0){fa.push(n);(D.favQ=D.favQ||[]).push(n);}});if(addN.length)D.favAsk=fa.slice(-200);
   D._fin={n:NAMES[id],min:s.min||0,sets:nSets,pr:prs.slice(0,2)};
@@ -4119,7 +4160,7 @@ document.addEventListener("click",function(e){
   if(a==="rsundo"){if(!undoRestore()){D._msg="Nothing to undo.";render();}return;}
   if(t.dataset.tab){TB=null;if(t.dataset.tab==="favs")D._favFrom=t.dataset.from||D.tab;D.tab=t.dataset.tab;D._del=null;D._kitAsk=false;D._gmsg="";D._rs=false;D._msg="";dy.fin={};save();render();window.scrollTo(0,0);var h2=app.querySelector("h2");if(h2&&t.closest(".nav,.bk,.big")){h2.tabIndex=-1;h2.focus({preventScroll:true});}return;}
   if(a==="impok"||a==="impx"||a==="impdone"){impAct(a,t);return;}
-  if(a==="owopen"||a==="owpick"||a==="owshut"||a==="owx"||a==="owset"||a==="owsetrm"||a==="owrm"||a==="owrpe"||a==="owsave"||a==="owcancel"||a==="owtpl"||a==="owtdel"){owAct(a,t);return;}
+  if(a==="owopen"||a==="owpick"||a==="owshut"||a==="owx"||a==="owset"||a==="owsetrm"||a==="owrm"||a==="owrpe"||a==="owsave"||a==="owcancel"||a==="owtpl"||a==="owtdel"||a==="owpw"){owAct(a,t);return;}
   if(a==="gyopen"||a==="gysel"||a==="gyadd"||a==="gyren"||a==="gydel"||a==="gyeq"||a==="nothere"){gymAct2(a,t);return;}
   if(a==="rpe"){dy.fin.rpe=+t.dataset.v;}
   else if(a==="onb"){askPersist();D.onb=true;D.tab=D.logs.length?"start":"guide";D.obStep=0;D.seenFocus=true;D.seenFav=true;if(!D.logs.length)D.start=TODAY;D._toast=W("ready");}
@@ -4139,6 +4180,7 @@ document.addEventListener("click",function(e){
   else if(a==="exno"){D._exAsk=false;}
   else if(a==="exend"){delete dy.ex;D._exAsk=false;}
   else if(a==="skip"){var sid=t.dataset.id;if(dy.skip[sid])delete dy.skip[sid];else{dy.skip[sid]=1;delete dy.done[sid];autoNext(sid);}}
+  else if(a==="psw"){var pi0=dy.inp[t.dataset.id]||(dy.inp[t.dataset.id]={});if(pi0.pw){delete pi0.pw;delete pi0.ws;delete pi0.wa;}else pi0.pw=1;save();keepRender();return;}
   else if(a==="lad"){var ix=findItem(t.dataset.id);if(ix&&ladTake(ix,+t.dataset.v))delete dy.inp[t.dataset.id];}
   else if(a==="isoup"){if(t.dataset.k==="tuck"&&D.profile.lsit<11){D.profile.lsit=11;}}
   else if(a==="harder"){var lh=D.tab==="kick"?"h":LOC(),ih=findItem(t.dataset.id),hv=+t.dataset.v,hk=t.dataset.id+"|"+hv;
@@ -4263,10 +4305,12 @@ document.addEventListener("change",function(e){
     if(t.value!==""&&+q.rest>0){ var det=t.closest("details"), circuit=!!(det&&det.querySelector(".kind.z")), lastSet=+q.set===n-1;
       if(circuit?q.last==="1":!lastSet) startRest(+q.rest); }
     if(filled>=n){ var y=window.scrollY; render(); window.scrollTo(0,y); } }
+  else if(q.psw!=null){ if(q.pk==="ws"||q.pk==="wa"){var e3=dy.inp[q.id]||(dy.inp[q.id]={}),A3=e3[q.pk]||(e3[q.pk]=[]),i3=+q.psw;if(i3>=0&&i3<20)A3[i3]=t.value===q.pv?"":t.value;save();} }
   else if(q.inp){ (dy.inp[q.id]||(dy.inp[q.id]={}))[q.inp]=t.value; save();
     /* A-077: the Added placeholder follows the bar just typed (target total − bar) */
-    if(q.inp==="bar"){var ad=document.querySelector('[data-inp="add"][data-id="'+q.id+'"]'),bt=num(t.value);if(ad&&ad.dataset.tw)ad.placeholder=addPh(+ad.dataset.tw,bt!==null&&bt>=0?bt:+ad.dataset.bd);} }
-  else if(q.ow!=null){ owRead(); save(); }
+    if(q.inp==="bar"){var ad=document.querySelector('[data-inp="add"][data-id="'+q.id+'"]'),bt=num(t.value);if(ad&&ad.dataset.tw)ad.placeholder=addPh(+ad.dataset.tw,bt!==null&&bt>=0?bt:+ad.dataset.bd);}
+    psSync(q.id); }
+  else if(q.ow!=null){ owRead(); owPsSync(); save(); }
   else if(q.fin==="mm"||q.fin==="ss"){ /* A-079: minutes + seconds → decimal minutes */ dy.fin[q.fin]=t.value; var fm=document.getElementById("f_min"),fs=document.getElementById("f_sec"),mv=msIn(fm?fm.value:dy.fin.mm,fs?fs.value:dy.fin.ss); dy.fin.min=mv===null?"":String(mv); save(); render(); }
   else if(q.fin){ dy.fin[q.fin]=t.value; save(); if(q.fin==="km"||q.fin==="min") render(); }
   else if(q.prof){ var v=num(t.value); if(v!==null&&v>=0){D.profile[q.prof]=v; save(); var ln=document.getElementById("lvlnote"); if(ln) ln.innerHTML=lvlNote(); if(D.onb) render();} }

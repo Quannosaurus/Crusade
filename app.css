@@ -107,6 +107,7 @@ summary+.ex{border-top:none}
 .ex.skip .n{color:var(--muted)}
 .inp label{min-width:52px}
 .inp input[data-set]{width:56px}
+.inp input.psw{width:56px;margin-top:4px;border-style:dashed}.psl{margin-top:4px;font-size:.8rem}.psl .lnk{margin-left:0}.owx .psl{margin:4px 0 0}.psed{margin:8px 0}.psed .gd{margin:4px 0 0}
 .wbtn{text-align:left;color:var(--bone);font-weight:600;cursor:pointer;width:100%}
 .lnk.ctr{display:block;width:100%}
 .chk{display:flex;gap:10px;align-items:center;padding:5px 0}
