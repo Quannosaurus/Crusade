@@ -5,13 +5,13 @@
 // c) the Bar/Added pair sits on its own row (div.barp) in training and in Own workout, so the set boxes do not break around it.
 // d) the six gym catalogue forms of A-069 appear in no generated session (gym and home, 60 days).
 // One mutation per point must turn it red.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');const sim=require('./fixtures/sim.js');
+const TB=require('./boot');const fs=require('fs'),path=require('path');const sim=require('./fixtures/sim.js');
 const clock=require('./clock'),CLK='2026-11-23';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const HTML0=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const HTML0=TB.html();
 const P=[];const issue=m=>P.push(m);const rep=[];const TD='2026-11-23';const BAR='Barbell deadlift';
 const NEW=['Smith machine incline press','Machine chest fly','Barbell deadlift','Hack squat','Leg extension','Diagonal jackknife'];
-function boot(html,ls){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
-  if(ls)w.localStorage.setItem('kz_app_v3',ls);w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);const k=w.__kz,D=k.D();
+function boot(html,ls){const w=TB.window(html,CLK,{siv:1});
+  if(ls)w.localStorage.setItem('kz_app_v3',ls);TB.run(w,html);const k=w.__kz,D=k.D();
   Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',never:[],kickDays:[2],focus:'bal',emph:'balanced'});
   Object.keys(D.home).forEach(q=>D.home[q]=true);k.today(TD);return {w,k,d:w.document,D};}
 const btn=(d,a,f)=>[...d.querySelectorAll('[data-a="'+a+'"]')].find(f||(()=>true));

@@ -4,12 +4,12 @@
 // b) a 10 km effort counts as its pace − 9 s/km; efforts older than 365 days do not count.
 // c) without an effort the easy guide follows the median of the last easy runs (≥ 2), intervals show no pace; no runs → no guide.
 // One mutation per point must turn it red.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-11-23';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const HTML0=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const HTML0=TB.html();
 const P=[];const issue=m=>P.push(m);const rep=[];const TD='2026-11-23';
-function boot(html){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};
-  w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);const k=w.__kz,D=k.D();Object.assign(D,{onb:true,logs:[],start:'2026-01-05',focus:'run'});k.today(TD);return {k,D};}
+function boot(html){const w=TB.window(html,CLK);
+  TB.run(w,html);const k=w.__kz,D=k.D();Object.assign(D,{onb:true,logs:[],start:'2026-01-05',focus:'run'});k.today(TD);return {k,D};}
 const run=(d,id,km,min,rpe)=>({d,id,t:id,km,min,rpe});
 function check(html){const bad=[];
   {const {k,D}=boot(html);D.logs=[run('2026-11-10','RE',5,26,4)];D.pr['run:t5']={min:26,d:'2026-11-10'};

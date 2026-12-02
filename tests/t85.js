@@ -8,12 +8,12 @@
 // f) A-085: a GPX file (27:10 between first and last point) and a TCX file (lap 1630 s) on the run page fill the form with
 //    27 min 10 s and the run is logged ≈ 27.167; parseTrack keeps 3 decimals. Mutation "rounded to 0.1 min" turns it red.
 // One mutation per point must turn it red.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-11-23';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const HTML0=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const HTML0=TB.html();
 const P=[];const issue=m=>P.push(m);const rep=[];const TD='2026-11-23';
-function boot(html){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
-  w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);const k=w.__kz,D=k.D();
+function boot(html){const w=TB.window(html,CLK,{siv:1});
+  TB.run(w,html);const k=w.__kz,D=k.D();
   Object.assign(D,{onb:true,seenFocus:true,loc:'g',logs:[],start:'2026-09-21',kickDays:[]});k.today(TD);return {w,k,d:w.document,D};}
 const set=(z,sel,v)=>{const e=z.d.querySelector(sel);e.value=v;e.dispatchEvent(new z.w.Event('change',{bubbles:true}));};
 function run(html){const bad=[];

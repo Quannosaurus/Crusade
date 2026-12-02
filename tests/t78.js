@@ -8,13 +8,13 @@
 // d) I-67: bodyweight pull-up and dip forms climb to their weighted form (Pull-ups + hold → Weighted pull-ups, Dips → Weighted dips,
 //    Commando → Archer, Wall → Weighted tibialis raises); a weighted top form offers nothing.
 // One mutation per point must turn it red.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-11-23';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const HTML0=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const HTML0=TB.html();
 const P=[];const issue=m=>P.push(m);const rep=[];const TD='2026-11-23';
 const DRILL='Transition on a Smith machine, low bar, feet on floor';
-function boot(html){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
-  w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);const k=w.__kz,D=k.D();
+function boot(html){const w=TB.window(html,CLK,{siv:1});
+  TB.run(w,html);const k=w.__kz,D=k.D();
   Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',logs:[],ex:{},start:'2026-09-21',fav:[],never:[],kickDays:[],focus:'str',emph:'upper'});
   D.skills={hs:false,mu:true,ls:false,fl:false,pl:false};Object.assign(D.profile,{pull:8,dips:10,push:25,expl:4,mu:0});Object.keys(D.home).forEach(q=>D.home[q]=true);k.today(TD);return {w,k,d:w.document,D};}
 function find(s,f){let r=null;s.blocks.forEach((b,bi)=>b.items.forEach((it,ii)=>{if(!r&&!it.gone&&f(it,b))r={it,b,key:(b.bi!=null?b.bi:bi)+'-'+ii};}));return r;}

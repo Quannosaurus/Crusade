@@ -14,14 +14,13 @@
 // f) Extra off → no together actions on Today.
 // Mutations: A's doses used at B → (a) red; tg or lg not set → (b) red; check symbol not checked → (c) red; replacement
 // without sesHas → (d) red; tg dropped on import → (e) red; Extra check off → (f) red.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const HTML=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const HTML=TB.html();
 const {longSim,addD}=require('./fixtures/longsim.js');const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const START='2026-09-21',DAYS=56,TD=addD(START,DAYS);
 const A32='0123456789ABCDEFGHJKMNPQRSTVWXYZ',CK=A32+'*~$=U';
-function boot(html){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
-  w.addEventListener('error',e=>errs.push(e.message));w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,d:w.document,errs};}
+function boot(html){const w=TB.window(html,CLK);const errs=TB.errs(w);TB.run(w,html);return {w,k:w.__kz,d:w.document,errs};}
 function prof(html,n,seed){const z=boot(html),k=z.k,D=k.D(),p=PROF.find(x=>x.n===n);
   Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
   Object.assign(D,{kickDays:[],loc:'g',onb:true,seenFocus:true,seenFav:true,favP:true,logs:[],ex:{},start:START,short:false,fav:[],never:[]});Object.keys(D.home).forEach(q=>D.home[q]=true);

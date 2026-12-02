@@ -10,13 +10,13 @@
 // h) ZIP: stored and deflate entries are unpacked, only .fit entries are read; without DecompressionStream a deflate
 //    entry answers "nods" (message "Unzip the file first") while a stored one still works
 // One mutation per point must turn it red.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');const G=require('./fixtures/fitgen.js');
+const TB=require('./boot');const fs=require('fs'),path=require('path');const G=require('./fixtures/fitgen.js');
 const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const HTML0=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const HTML0=TB.html();
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(html,nods){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};
+function boot(html,nods){const w=TB.window(html,CLK);
   if(!nods)w.DecompressionStream=DecompressionStream;
-  w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz};}
+  TB.run(w,html);return {w,k:w.__kz};}
 const ST=G.fitTime(2026,11,20,7,30);
 const S1={st:ST,min:27.2,km:5.2,sport:1,sub:0,hr:152,hm:171,kc:410,asc:85};
 const same=(a,tag,bad,exp)=>{exp=exp||{ts:ST,d:'2026-11-20',sport:1,sub:0,min:27.2,km:5.2,hr:152,hm:171,kc:410,asc:85};
