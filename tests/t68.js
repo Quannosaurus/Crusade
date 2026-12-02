@@ -5,13 +5,12 @@
 // and leaves it out without a valid one. 2) The 7-day hinge peak of the goal profiles (Partner glutes + Hip thrust, Partner
 // lower + Squat) and of the glute/lower profiles stays at the upper limit 20 + 2 also in the volume block (peakGuard: goal
 // and anchor stay, companions of the pattern give way, the time goes to patterns with room). 48 weeks, every accent block.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const html=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const {sim}=require('./fixtures/sim.js');const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
-  w.addEventListener('error',e=>errs.push(e.message));w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,errs};}
+function boot(){const w=TB.window(html,CLK);const errs=TB.errs(w);TB.run(w,html);return {w,k:w.__kz,errs};}
 const START='2026-09-21',prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
   Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:START,short:false,fav:(p.fav||[]).slice(),never:[]});

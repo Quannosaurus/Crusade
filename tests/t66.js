@@ -6,13 +6,13 @@
 // easy week or run measure (easy runs +10 % inside the 130 % guard), 6 checks in ≥ 42 days → another interval form; hold
 // running and the hold season make no plateau line; the hard-run limit stays. c) hinge band doctrine for accent blocks
 // (N-6): a pattern outside the emphasis may sit at ⅔ of its lower limit in the strength and skill blocks, documented.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const html=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const doc=fs.readFileSync(path.resolve(__dirname,'../docs/longterm-concept.md'),'utf8');
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,d:w.document};}
+function boot(){const w=TB.window(html,CLK);TB.run(w,html);return {w,k:w.__kz,d:w.document};}
 function base(k,o){const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:'bal',emph:'bal',kickDays:[],logs:[],start:'2026-01-05',short:false,goal:null,fav:[],never:[],pr:{},theme:'templar',startP:'s1',hold:{str:false,run:false,sk:false}},o||{});D.days={};D.pain={w:false,s:false,e:false,k:false,b:false,a:false,h:false};return D;}
 // a) handstand ladder
 {const {k,d}=boot();const D=base(k,{});D.skills=Object.assign({},D.skills,{hs:true});const names=b=>b.items.map(it=>it.opts.map(o=>o.n).join('/'));

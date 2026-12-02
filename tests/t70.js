@@ -16,14 +16,13 @@
 //    its floor (4 sets, + 2 for a leg goal, at most what it plans of the pattern) inside the 7 days ending on it; no
 //    planned leg session in reach (pause from tomorrow) → no reserve. 60–90 min, hinge peak 20 + 2, legs + hinge ≥ 10 hold.
 // Each point has one mutation that must turn its check red.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-11-18';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const HTML=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const HTML=TB.html();
 const PROF=require('./fixtures/profiles.json');const {doTrain}=require('./fixtures/sim.js');
 const P=[];const issue=m=>P.push(m);const rep=[];const START='2026-09-21';
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
-function boot(html){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
-  w.addEventListener('error',e=>errs.push(e.message));w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {k:w.__kz,w,errs};}
+function boot(html){const w=TB.window(html,CLK);const errs=TB.errs(w);TB.run(w,html);return {k:w.__kz,w,errs};}
 const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,gk,o){o=o||{};const D=k.D();if(p.startP)D.startP=p.startP;
   Object.assign(D.profile,p.prof||{pull:0,dips:0,push:5,expl:0,mu:0,hsw:0,hsf:0,pike:0,tuck:5,lsit:0,hang:15});D.focus=p.focus;D.emph=p.emph;

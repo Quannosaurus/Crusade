@@ -4,12 +4,12 @@
 // 4-week mean (with the old fixed distance as floor), the long run may grow up to 30 % of the 4-week mean (A-053, was 35 %) (not a fixed
 // number), the 130 % week guard stays, at most 1 of 3 runs hard; tempo hint from the own best times (text only);
 // "Just starting" keeps 4 weeks of easy runs; run goals up to 42 km stay in the goal chain. No new field.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const html=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const {longSim}=require('./fixtures/longsim.js');const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,d:w.document};}
+function boot(){const w=TB.window(html,CLK);TB.run(w,html);return {w,k:w.__kz,d:w.document};}
 const START='2026-01-05';const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 /* state in training week wk: one strength log per week, runs per week (easy 8, 8, long 12; o.re/o.rh change them) */
 function setup(k,wk,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:o.focus||'run',emph:'bal',kickDays:[],logs:[],start:START,short:false,goal:null,fav:[],pr:{},runKm:o.runKm||12,runI:o.runI||5});

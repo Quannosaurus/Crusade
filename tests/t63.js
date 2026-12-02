@@ -6,9 +6,9 @@
 // other (as data-a="hold" once did for the hold timer and the hold-mode switch). M-6: the JSDOM guard counts a rescue page
 // (render() failed) as a runtime error – checked in a child process with a broken state.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path'),cp=require('child_process');
-const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
+const TB=require('./boot');const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const R=path.resolve(__dirname,'..');const src=require('./appsrc').text();/* A-096: the joined parts of src/app/ */
-const html=fs.readFileSync(R+'/.build/index.html','utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const {longSim}=require('./fixtures/longsim.js');const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const rep=[];
 // names that src/app.js sets through a variable (data-a="'+act+'" …): written down here, checked as string literals
@@ -24,7 +24,7 @@ const C=set(click,/\ba==="([a-z0-9_]+)"/g),H=set(change,/q\.a==="([a-z0-9_]+)"/g
 const sig={};const seen=new Set();
 function scan(d,where){d.querySelectorAll('[data-a]').forEach(el=>{const n=el.getAttribute('data-a');seen.add(n);const k=[...el.attributes].map(a=>a.name).filter(a=>/^data-/.test(a)&&a!=='data-a').sort().join(',');
   const s=sig[n]||(sig[n]={});if(!s[k])s[k]=where+' '+el.tagName.toLowerCase();});}
-['templar','plain'].forEach(th=>{const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);const k=w.__kz,d=w.document;
+['templar','plain'].forEach(th=>{const w=TB.window(html,CLK);TB.run(w,html);const k=w.__kz,d=w.document;
   const p=PROF.find(x=>x.n==='Captain'),D=k.D();Object.assign(D.profile,p.prof||{});D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
   Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:'2026-11-16',short:false,fav:(p.fav||[]).slice(),theme:th});k.today('2026-11-16');
   longSim(k,28,'2026-11-16','prog',3);D.opt={ready:true,rest:true,oa:true};k.today('2026-12-15');

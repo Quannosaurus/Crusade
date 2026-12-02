@@ -3,12 +3,12 @@
 // D.ex[key].s, holds as l.exs["iso:<key>"]), weight as before; the set fields show "last: 6 · 6 · 5 reps × 20 kg",
 // old entries without per-set values keep "last: 6 reps × 20 kg"; progression and stall still work on the weakest set;
 // backup round trip keeps the sets, junk and prototype keys are refused, old backups load unchanged.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const html=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const P=[];const issue=m=>P.push(m);
-function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};
-  if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,d:w.document};}
+function boot(pre){const w=TB.window(html,CLK);
+  if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));TB.run(w,html);return {w,k:w.__kz,d:w.document};}
 const T0='2026-11-16';
 function setup(k){const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,loc:'g',focus:'bal',emph:'',kickDays:[],logs:[],start:'2026-10-01',short:false});k.today(T0);return D;}
 // items of Strength A: one weighted progression item and one bodyweight progression item, plus a hold if present
