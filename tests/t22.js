@@ -2,13 +2,12 @@
 // A-009: legs at least twice a week (V1) and a fixed anchor exercise for the lower/glute emphasis (V2).
 // Simulates 6 weeks for the three audit profiles with the real recommender and saveTrain(), then checks
 // leg frequency, anchor stability and progression, the 14-day pause rule, old backups and favourites.
-const {JSDOM}=require('./domguard');const fs=require('fs');
+const TB=require('./boot');const fs=require('fs');
 const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const html=fs.readFileSync(require('path').resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const P=[];const issue=m=>P.push(m);
-function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
-  w.addEventListener('error',e=>errs.push(e.message));if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));
-  w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,errs};}
+function boot(pre){const w=TB.window(html,CLK);const errs=TB.errs(w);if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));
+  TB.run(w,html);return {w,k:w.__kz,errs};}
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const START='2026-09-21';// a Monday
 const PROF=[

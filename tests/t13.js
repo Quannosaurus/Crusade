@@ -5,10 +5,10 @@
 // Skill Trial where the pain table allows it) are estimated by the app at 60–90 min (Limited time: 30–60 min), home
 // sessions ≤ 90 min, every unit ≤ 90 min with warm-up first and cool-down last; every tab renders; focus advice on
 // Status, "at the limit" for the overachiever, a rehab block with pain; no runtime errors.
-const {JSDOM}=require('./domguard');const fs=require('fs');
-const html=fs.readFileSync(require('path').resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const TB=require('./boot');const fs=require('fs');
+const html=TB.html();
 const F=[];const clock=require('./clock');const TD='2026-11-20';/* A-085: the 8 simulated weeks end on 2026-11-15 */
-function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,TD);w.scrollTo=()=>{};const errs=[];w.addEventListener('error',e=>errs.push(e.message));w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,d:w.document,errs};}
+function boot(){const w=TB.window(html,TD);const errs=TB.errs(w);TB.run(w,html);return {w,k:w.__kz,d:w.document,errs};}
 function fdur(f){f=String(f);let side=/each side|per leg|each way|each direction/.test(f)?2:1,m;
  if(m=f.match(/(\d+)\s*×\s*(\d+)\s*s/))return +m[1]*(+m[2])*side+(+m[1])*10;if(m=f.match(/(\d+)\s*×\s*(\d+)/))return +m[1]*(+m[2])*3*side+(+m[1])*20;
  if(m=f.match(/(\d+)\s*min/))return +m[1]*60;if(m=f.match(/(\d+)\s*s/))return +m[1]*side+10;if(m=f.match(/(\d+)/))return +m[1]*3*side+10;return 45;}

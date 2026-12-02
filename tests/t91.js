@@ -21,8 +21,10 @@ function scan(name,src){
   const why=src.match(/^\s*\/\/ real clock on purpose:(.*)$/m);if(why)return why[1].trim().length>=3?[]:[name+': "real clock on purpose" without a reason'];
   const bad=[];if(!/require\(['"]\.\/clock(\.js)?['"]\)/.test(src))return [name+': fixed test day without tests/clock.js (and without "// real clock on purpose: <reason>")'];
   const code=src.split('\n').filter(l=>!/^\s*["'`]/.test(l)&&!/^\s*\/\//.test(l)).join('\n');/* boots written inside strings (child-process code) do not count */
-  const nj=(code.match(/new JSDOM\(/g)||[]).length,cj=(code.match(/\w\.jsdom\(/g)||[]).length;
-  const np=(code.match(/\.newPage\(/g)||[]).length,cp=(code.match(/\w\.page\(/g)||[]).length;
+  const nb=(code.match(/\bTB\.(?:window|open)\(/g)||[]).length;/* A-102: tests/boot.js puts every window on the test day itself (and throws without one) */
+  if(nb&&!/require\(['"]\.\/boot(\.js)?['"]\)/.test(src))bad.push(name+': uses TB.window/TB.open without requiring tests/boot.js');
+  const nj=(code.match(/new JSDOM\(/g)||[]).length+nb,cj=(code.match(/\w\.jsdom\(/g)||[]).length+nb;
+  const np=(code.match(/\.newPage\(/g)||[]).length+(code.match(/\bTB\.page\(/g)||[]).length,cp=(code.match(/\w\.page\(/g)||[]).length;
   if(nj+np===0)bad.push(name+': requires tests/clock.js but boots no window');
   if(cj<nj)bad.push(name+': '+nj+' JSDOM boot(s), only '+cj+' with clock.jsdom');
   if(cp<np)bad.push(name+': '+np+' Playwright page(s), only '+cp+' with clock.page');
@@ -56,6 +58,12 @@ function mutant(name,from,to){const src=typeof from==='function'?from(CSRC):CSRC
   const f=path.join(os.tmpdir(),'kz-clock-mut-'+process.pid+'-'+(mi++)+'.js');fs.writeFileSync(f,src);try{return require(f);}finally{fs.unlinkSync(f);}}
 function expectRed(name,res){if(res===null)return;if(!res.length)issue('mutation '+name+' stays green');else rep.push('mutation '+name+': red ('+res[0]+(res.length>1?' … '+res.length:'')+')');}
 (async()=>{
+/* b2) A-102: tests/boot.js starts every window on the test day, and refuses to start without one */
+{const TB=require('./boot');
+ ['undefined','"tomorrow"','"2026-13-45"'].forEach(x=>{let threw=false;try{x==='undefined'?TB.window(html):TB.window(html,JSON.parse(x));}catch(e){threw=true;}if(!threw)issue('boot.js: window with test day '+x+' does not throw');});
+ const z=TB.open(html,CLK);clocksOn(z.w,z.k,'first boot').forEach(m=>issue('boot.js open: '+m));if(!Array.isArray(z.errs))issue('boot.js open: no error list');
+ const y=TB.window(html,CLK,{ls:{kz_probe:'1'},siv:1,url:'https://y.test/'});if(y.localStorage.getItem('kz_probe')!=='1')issue('boot.js: ls option');if(typeof y.HTMLElement.prototype.scrollIntoView!=='function')issue('boot.js: siv option');
+ const ds2=TB.mutate('abc','b','X');if(ds2!=='aXc'||TB.mutate('abc','q','X')!==null)issue('boot.js: mutate');}
 try{helperJ(clock).forEach(issue);}catch(e){issue('helper JSDOM crashed: '+e.message);}
 /* c) helper behaviour in Playwright (reload = second boot) */
 async function helperP(C){const bad=[];let chromium;try{({chromium}=require('playwright'));}catch(e){return ['playwright missing'];}
@@ -69,7 +77,7 @@ async function helperP(C){const bad=[];let chromium;try{({chromium}=require('pla
 (await helperP(clock)).forEach(issue);
 /* mutations */
 const t38=fs.readFileSync(path.join(T,'t38.js'),'utf8');
-const t38x=t38.replace(/clock\.jsdom\([^)]*\);/g,'').replace(/await clock\.page\([^)]*\);/g,'').replace(/const clock=require\('\.\/clock'\);/,'');
+const t38x=t38.replace(/clock\.jsdom\([^)]*\);/g,'').replace(/await clock\.page\([^)]*\);/g,'').replace(/const clock=require\('\.\/clock'\)/,'const NOclock=0').replace(/\bTB\.(window|open)\(/g,'new '+'JSDOM(');/* A-102: boots through tests/boot.js are clocked by the helper, so the mutation turns them into bare JSDOM boots */
 if(t38x===t38)issue('mutation a: t38 has no helper call to remove');else expectRed('a (t38 without helper)',scan('t38.js',t38x));
 const mb=mutant('b',s=>s.split('\n').filter(l=>!/\/\*@date\*\//.test(l)).join('\n'));
 if(mb){let r=[];try{r=helperJ(mb);}catch(e){r=['crash '+e.message];}r=r.concat(await helperP(mb));expectRed('b (helper sets only k.today, not Date)',r);}
@@ -79,8 +87,8 @@ if(scan('t99.js',NEWT.replace("const w=dom.window;","const w=dom.window;clock.js
 if(scan('t99.js','// real clock on purpose: checks the start date of a fresh install\n'+NEWT).length)issue('scan: "real clock on purpose: <reason>" is flagged');
 const md=mutant('d',"function jsdom(w,td){check(td);install(w,td);return td;}","var once=false;function jsdom(w,td){check(td);if(once)return td;once=true;install(w,td);return td;}");
 if(md){let r=[];try{r=helperJ(md);}catch(e){r=['crash '+e.message];}expectRed('d (helper does not act on the second boot)',r);}
-const t51=fs.readFileSync(path.join(T,'t51.js'),'utf8'),k3=t51.lastIndexOf('clock.jsdom(w,CLK);');
-if(k3<0)issue('mutation e: t51 has no helper call');else expectRed('e (one of three boots without the helper)',scan('t51.js',t51.slice(0,k3)+t51.slice(k3+19)));
+const t51=fs.readFileSync(path.join(T,'t51.js'),'utf8'),k3=Math.max(t51.lastIndexOf('TB.window('),t51.lastIndexOf('TB.open('));
+if(k3<0)issue('mutation e: t51 has no helper boot');else expectRed('e (one of three boots without the helper)',scan('t51.js',t51.slice(0,k3)+t51.slice(k3).replace(/^TB\.(window|open)\(/,'new '+'JSDOM(')));
 expectRed('f (real clock on purpose without a reason)',scan('t99.js','// real clock on purpose:\n'+NEWT));
 rep.forEach(r=>console.log(r));
 console.log('=== AUFFÄLLIGKEITEN ('+P.length+') ===');P.forEach(m=>console.log(' - '+m));

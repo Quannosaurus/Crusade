@@ -1,9 +1,9 @@
 // @name front-lever
-const {JSDOM}=require('./domguard');const fs=require('fs');
+const TB=require('./boot');const fs=require('fs');
 const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const html=fs.readFileSync(require('path').resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const P=[];const issue=m=>P.push(m);
-const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);
+const w=TB.window(html,CLK);TB.run(w,html);
 const k=w.__kz,D=k.D(),d=w.document;D.onb=true;D.logs=[];D.skills={hs:false,mu:false,ls:false,fl:true,pl:false};D.profile.flSt=2;D.kickDays=[];D.tab='train';D.loc='g';k.render();
 const t=d.getElementById('app').textContent;console.log('Einheit:',d.querySelector('.hero h2').textContent);
 if(!/One-leg front lever/.test(t))issue('FL-Stufe 2 nicht als Startvariante');

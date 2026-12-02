@@ -1,9 +1,9 @@
 // @name import-security
-const {JSDOM}=require('./domguard');const fs=require('fs');
+const TB=require('./boot');const fs=require('fs');
 const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const html=fs.readFileSync(require('path').resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const P=[];const issue=m=>P.push(m);
-const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);
+const w=TB.window(html,CLK);TB.run(w,html);
 const k=w.__kz,d=w.document;let D=k.D();D.onb=true;D.logs=[{d:'2026-11-10',id:'KA',t:'Strength A',rpe:6,note:'good',sk:['hs','mu']},{d:'2026-11-11',id:'RE',t:'Easy run',rpe:4,km:5,min:31}];D.ex={'p_pull#0':{r:8,w:0,d:'2026-11-10',n:'Pull-ups'}};D.focus='run';D.kickDays=[2];
 D.tab='mehr';k.render();d.querySelector('[data-a=exp]').click();const txt=d.getElementById('bk').value;
 // restore round trip

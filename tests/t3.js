@@ -1,8 +1,8 @@
 // @name weekly-plan
-const {JSDOM}=require('./domguard');const fs=require('fs');
+const TB=require('./boot');const fs=require('fs');
 const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const html=fs.readFileSync(require('path').resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
-function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};
+const html=TB.html();
+function boot(pre){const w=TB.window(html,CLK);
  if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));
  const js=html.match(/<script>([\s\S]*)<\/script>/)[1];w.eval(js);if(!pre)Object.assign(w.__kz.D().skills,{hs:true,mu:true,ls:true});if(!pre)w.__kz.D().kickDays=[2,5];return {w,k:w.__kz,d:w.document};}
 const ds=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');

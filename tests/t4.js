@@ -1,9 +1,9 @@
 // @name ui-flow
-const {JSDOM}=require('./domguard');const fs=require('fs');
+const TB=require('./boot');const fs=require('fs');
 const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const html=fs.readFileSync(require('path').resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const P=[];const issue=m=>{P.push(m);};
-function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.scrollY=0;
+function boot(pre){const w=TB.window(html,CLK);w.scrollY=0;
  if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));const js=html.match(/<script>([\s\S]*)<\/script>/)[1];w.eval(js);
  const d=w.document,$=s=>d.querySelector(s),$$=s=>[...d.querySelectorAll(s)];
  const click=s=>{const e=typeof s==='string'?$(s):s;if(!e)throw new Error('fehlt: '+s);e.click();};

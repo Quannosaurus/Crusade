@@ -1,9 +1,9 @@
 // @name morning-cooldown
-const {JSDOM}=require('./domguard');const fs=require('fs');
+const TB=require('./boot');const fs=require('fs');
 const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const html=fs.readFileSync(require('path').resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const P=[];const issue=m=>P.push(m);
-function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);const k=w.__kz;k.D().onb=true;return {k,w};}
+function boot(){const w=TB.window(html,CLK);TB.run(w,html);const k=w.__kz;k.D().onb=true;return {k,w};}
 const S='2026-11-19',Y='2026-11-18';
 function sc(name,logs,kick){const {k}=boot();const D=k.D();D.logs=logs;D.kickDays=kick||[2,5];const m=k.morning(S);const L=k.mSections(m,false),Ls=k.mSections(m,true);
  const n=L.reduce((a,s)=>a+s.items.length,0),ns=Ls.reduce((a,s)=>a+s.items.length,0);
