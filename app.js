@@ -158,6 +158,62 @@ function svMark(){try{var a=document.getElementById("app"),w=document.getElement
 function day(s){s=s||TODAY;if(!D.days[s])D.days[s]={done:{},inp:{},skip:{},pick:null,run:null,fin:{},noKick:false};var d=D.days[s];d.skip=d.skip||{};return d;}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
 function num(v){var x=parseFloat(String(v==null?"":v).replace(",","."));return isNaN(x)?null:x;}
+/* A-062: old titles (letters) → new names by id; HO by its own letter, else by its place in the HO row (homeB alternates by
+   count). Only these exact old forms change, so it is idempotent and free titles (OA, notes) stay. */
+/* A-084: one name per exercise (spelling, singular/plural, the same machine under two names). Stored names follow: favourites,
+   Never, the favourite question, Own workout templates, today's additions, bar weights, Swap choices of fixed items (f:<name>),
+   the names kept in D.ex / D.pr and the weight summary of a log. Idempotent; only the name changes, never a value. The old
+   spellings are written with character classes (like migTitles), so no old literal ships and t24 can ban them. */
+function migName(n){if(typeof n!=="string")return n;for(var i=0;i<MIGN.length;i++)if(MIGN[i][0].test(n))return MIGN[i][1];return n;}
+function migNames(st){var c=0;if(!st||typeof st!=="object")return 0;
+  var arr=function(a){if(!Array.isArray(a))return a;var o=[];a.forEach(function(x){var y=migName(x);if(y!==x)c++;if(o.indexOf(y)<0)o.push(y);});return o;};
+  ["fav","never","favAsk","favQ"].forEach(function(k){if(Array.isArray(st[k]))st[k]=arr(st[k]);});
+  if(Array.isArray(st.owT))st.owT.forEach(function(t){if(t&&Array.isArray(t.ex))t.ex=arr(t.ex);});
+  if(st.days&&typeof st.days==="object")Object.keys(st.days).forEach(function(d){var y=st.days[d];if(y&&Array.isArray(y.add))y.add=arr(y.add);});
+  [["bar",function(k){return migName(k);}],["vr",function(k){var m=/^([ghm]\|f:)(.*)$/.exec(k);return m?m[1]+migName(m[2]):k;}]].forEach(function(z){var o=st[z[0]];if(!o||typeof o!=="object")return;
+    Object.keys(o).forEach(function(k){var k2=z[1](k);if(k2===k)return;c++;if(!own(o,k2))o[k2]=o[k];delete o[k];});});
+  ["ex","pr"].forEach(function(f){var o=st[f];if(o&&typeof o==="object")Object.keys(o).forEach(function(k){var e=o[k];if(e&&typeof e.n==="string"){var y=migName(e.n);if(y!==e.n){e.n=y;c++;}}});});
+  if(Array.isArray(st.logs))st.logs.forEach(function(l){if(l&&typeof l.sum==="string"&&l.sum){var t=l.sum;MIGS.forEach(function(x){t=t.replace(x[0],"$1"+x[1]);});if(t!==l.sum){l.sum=t;c++;}}});
+  return c;}
+/* A-094: one key, one list of names. Until this order the keys c_sq and sh_er each had two lists in a different order (leg day
+   vs compact leg block; studio shoulder block vs home session), so one index – and with it one store for target, weight, stall
+   and record – meant two exercises. Both lists now carry the same names under a new key (l_sq, s_er); every stored value under
+   an old key moves to the index of the exercise it was logged with. An entry says which list it came from: its weight summary
+   when it names the exercise with the same weight, else its session (leg day and home session wrote the list that stayed,
+   every other session the other one). The stores go by the exercise name they keep; the exercise that had lost its store to
+   the other one gets its newest values back from the entries. A Swap choice whose index was ambiguous is dropped (the default
+   form shows again). Only old keys are touched, so it is idempotent, also for entries an older build writes later. */
+function migSum(l,M,w){var hit=-1,n=0;if(typeof l.sum!=="string"||!l.sum||!(w>0))return -1;
+  M.n.forEach(function(nm,i){var p=l.sum.indexOf(nm+" ");if(p<0)return;var m=/^([0-9.\/]+) kg × /.exec(l.sum.slice(p+nm.length+1));if(!m)return;
+    var mx=Math.max.apply(null,m[1].split("/").map(Number));if(mx===w){hit=i;n++;}});return n===1?hit:-1;}
+function migKeyOf(q,l){var m=MIGKX.exec(q);if(!m)return null;var M=MIGK[m[2]],i=+m[3],pre=m[1]||"",a=l&&l.ex&&own(l.ex,q)?l.ex[q]:null,w=Array.isArray(a)?+a[1]||0:0,j;
+  var alt=function(){return M.alt[i]!=null?M.alt[i]:i;};
+  if(pre==="mx_")j=i;
+  else if(pre==="fav_"||(l&&l.id==="OW"))j=m[2]==="sh_er"?(i===2&&!w?2:alt()):i;
+  else{var e=l?migSum(l,M,w):-1;j=e>=0?e:(l&&own(M.std,l.id)?i:alt());}
+  return pre+M.k+"#"+j;}
+function migKeys(st){var c=0,touch={};if(!st||typeof st!=="object")return 0;var L=Array.isArray(st.logs)?st.logs:[],F=["ex","exs","ws"];
+  L.forEach(function(l){if(!l||typeof l!=="object")return;var map=null;
+    F.forEach(function(f){var o=l[f];if(o&&typeof o==="object")Object.keys(o).forEach(function(q){if(MIGKX.test(q)){map=map||{};if(!own(map,q))map[q]=migKeyOf(q,l);}});});
+    if(map)F.forEach(function(f){var o=l[f];if(o&&typeof o==="object")Object.keys(map).forEach(function(q){if(!own(o,q))return;var q2=map[q];if(!own(o,q2))o[q2]=o[q];delete o[q];touch[q2]=1;c++;});});});
+  ["ex","pr"].forEach(function(f){var o=st[f];if(!o||typeof o!=="object")return;Object.keys(o).forEach(function(q){var m=MIGKX.exec(q);if(!m)return;
+    var e=o[q],M=MIGK[m[2]],pre=m[1]||"",j=pre!=="mx_"&&e&&typeof e.n==="string"?M.n.indexOf(e.n):-1,q2=j>=0?pre+M.k+"#"+j:migKeyOf(q,null),b=own(o,q2)?o[q2]:null;
+    delete o[q];c++;touch[q2]=1;if(!b||(f==="pr"?!((b.sc||0)>=((e&&e.sc)||0)):String(b.d||"")<String((e&&e.d)||"")))o[q2]=e;});});
+  if(c){var X=st.ex&&typeof st.ex==="object"?st.ex:null,R=st.pr&&typeof st.pr==="object"?st.pr:null;
+    L.forEach(function(l){if(!l||typeof l!=="object"||!l.ex||typeof l.ex!=="object"||typeof l.d!=="string")return;Object.keys(l.ex).forEach(function(q){var m=/^(fav_)?(l_sq|s_er)#(\d+)$/.exec(q),a=l.ex[q];if(!m||!own(touch,q)||!Array.isArray(a))return;
+      var M=MIGK[m[2]==="l_sq"?"c_sq":"sh_er"],nm=M.n[+m[3]];if(!nm)return;var r=+a[0]||0,w=+a[1]||0,ss=l.exs&&own(l.exs,q)&&Array.isArray(l.exs[q])?l.exs[q]:null,ws=l.ws&&own(l.ws,q)&&Array.isArray(l.ws[q])?l.ws[q]:null;
+      if(X&&(!own(X,q)||String(X[q]&&X[q].d||"")<l.d)){var wk=ss&&ws&&ws.length===ss.length?ss.filter(function(x,i){return ws[i]===w;}):ss;
+        X[q]={r:wk&&wk.length?Math.min.apply(null,wk):r,w:w,d:l.d,hold:false,n:nm,stall:0};if(wk&&wk.length)X[q].s=wk.slice(0,12);}
+      if(R){var sc=w*1000+r,b=own(R,q)?R[q]:null;if(!b||!((b.sc||0)>=sc))R[q]={sc:sc,r:r,w:w,d:l.d,n:nm};}});});}
+  var v=st.vr;if(v&&typeof v==="object")Object.keys(v).forEach(function(q){var m=/^([ghm]\|)(mx_|fav_)?(c_sq|sh_er)$/.exec(q);if(!m)return;var val=v[q],pre=m[2]||"";delete v[q];c++;
+    if(pre==="mx_"||(m[3]==="c_sq"&&(pre==="fav_"||val>=2))){var q2=m[1]+pre+MIGK[m[3]].k;if(!own(v,q2))v[q2]=val;}});
+  var kd=st.kitD;if(kd&&typeof kd==="object")["c_sq","sh_er"].forEach(function(q){if(!own(kd,q))return;var q2=MIGK[q].k;if(!own(kd,q2)||String(kd[q2])<String(kd[q]))kd[q2]=kd[q];delete kd[q];c++;});
+  return c;}
+function migTitles(L){var OLDT=/^(Strength [ABC](?::.*)?|Home strength(?: [AB])?)$/,ho=0,n=0;(L||[]).forEach(function(l){if(!l||typeof l!=="object")return;var id=l.id,t=l.t,b;if(id==="HO")b=ho++%2===1;
+    if(typeof t!=="string"||!OLDT.test(t))return;var v=null;
+    if(id==="KA")v=/muscle/i.test(t)?"Muscle-up day":"Pull & push";else if(id==="KB")v="Volume day";else if(id==="KC")v="Legs & full body";
+    else if(id==="HO")v=hoName(/ B$/.test(t)?true:/ A$/.test(t)?false:b);
+    if(v){l.t=v;n++;}});return n;}
 /* Backup import: keep only known fields with the expected types, so a foreign backup cannot inject markup or odd values. */
 /* A-038: up to LOGMAX entries are kept (was 2000); cleanImport.cut tells how many the last import would leave out. */
 var LOGMAX=20000;
@@ -869,62 +925,6 @@ function loadStat(){var ws=weekKey(TODAY),cur=weekLoad(ws),prev=[];
 var OAS=["Hiking","Dancing","Cycling","Swimming","Ball sports"];
 function homeB(){return D.logs.filter(function(l){return l.id==="HO";}).length%2===1;}
 function hoName(b){return b?"Home · legs first":"Home · upper body first";}
-/* A-062: old titles (letters) → new names by id; HO by its own letter, else by its place in the HO row (homeB alternates by
-   count). Only these exact old forms change, so it is idempotent and free titles (OA, notes) stay. */
-/* A-084: one name per exercise (spelling, singular/plural, the same machine under two names). Stored names follow: favourites,
-   Never, the favourite question, Own workout templates, today's additions, bar weights, Swap choices of fixed items (f:<name>),
-   the names kept in D.ex / D.pr and the weight summary of a log. Idempotent; only the name changes, never a value. The old
-   spellings are written with character classes (like migTitles), so no old literal ships and t24 can ban them. */
-function migName(n){if(typeof n!=="string")return n;for(var i=0;i<MIGN.length;i++)if(MIGN[i][0].test(n))return MIGN[i][1];return n;}
-function migNames(st){var c=0;if(!st||typeof st!=="object")return 0;
-  var arr=function(a){if(!Array.isArray(a))return a;var o=[];a.forEach(function(x){var y=migName(x);if(y!==x)c++;if(o.indexOf(y)<0)o.push(y);});return o;};
-  ["fav","never","favAsk","favQ"].forEach(function(k){if(Array.isArray(st[k]))st[k]=arr(st[k]);});
-  if(Array.isArray(st.owT))st.owT.forEach(function(t){if(t&&Array.isArray(t.ex))t.ex=arr(t.ex);});
-  if(st.days&&typeof st.days==="object")Object.keys(st.days).forEach(function(d){var y=st.days[d];if(y&&Array.isArray(y.add))y.add=arr(y.add);});
-  [["bar",function(k){return migName(k);}],["vr",function(k){var m=/^([ghm]\|f:)(.*)$/.exec(k);return m?m[1]+migName(m[2]):k;}]].forEach(function(z){var o=st[z[0]];if(!o||typeof o!=="object")return;
-    Object.keys(o).forEach(function(k){var k2=z[1](k);if(k2===k)return;c++;if(!own(o,k2))o[k2]=o[k];delete o[k];});});
-  ["ex","pr"].forEach(function(f){var o=st[f];if(o&&typeof o==="object")Object.keys(o).forEach(function(k){var e=o[k];if(e&&typeof e.n==="string"){var y=migName(e.n);if(y!==e.n){e.n=y;c++;}}});});
-  if(Array.isArray(st.logs))st.logs.forEach(function(l){if(l&&typeof l.sum==="string"&&l.sum){var t=l.sum;MIGS.forEach(function(x){t=t.replace(x[0],"$1"+x[1]);});if(t!==l.sum){l.sum=t;c++;}}});
-  return c;}
-/* A-094: one key, one list of names. Until this order the keys c_sq and sh_er each had two lists in a different order (leg day
-   vs compact leg block; studio shoulder block vs home session), so one index – and with it one store for target, weight, stall
-   and record – meant two exercises. Both lists now carry the same names under a new key (l_sq, s_er); every stored value under
-   an old key moves to the index of the exercise it was logged with. An entry says which list it came from: its weight summary
-   when it names the exercise with the same weight, else its session (leg day and home session wrote the list that stayed,
-   every other session the other one). The stores go by the exercise name they keep; the exercise that had lost its store to
-   the other one gets its newest values back from the entries. A Swap choice whose index was ambiguous is dropped (the default
-   form shows again). Only old keys are touched, so it is idempotent, also for entries an older build writes later. */
-function migSum(l,M,w){var hit=-1,n=0;if(typeof l.sum!=="string"||!l.sum||!(w>0))return -1;
-  M.n.forEach(function(nm,i){var p=l.sum.indexOf(nm+" ");if(p<0)return;var m=/^([0-9.\/]+) kg × /.exec(l.sum.slice(p+nm.length+1));if(!m)return;
-    var mx=Math.max.apply(null,m[1].split("/").map(Number));if(mx===w){hit=i;n++;}});return n===1?hit:-1;}
-function migKeyOf(q,l){var m=MIGKX.exec(q);if(!m)return null;var M=MIGK[m[2]],i=+m[3],pre=m[1]||"",a=l&&l.ex&&own(l.ex,q)?l.ex[q]:null,w=Array.isArray(a)?+a[1]||0:0,j;
-  var alt=function(){return M.alt[i]!=null?M.alt[i]:i;};
-  if(pre==="mx_")j=i;
-  else if(pre==="fav_"||(l&&l.id==="OW"))j=m[2]==="sh_er"?(i===2&&!w?2:alt()):i;
-  else{var e=l?migSum(l,M,w):-1;j=e>=0?e:(l&&own(M.std,l.id)?i:alt());}
-  return pre+M.k+"#"+j;}
-function migKeys(st){var c=0,touch={};if(!st||typeof st!=="object")return 0;var L=Array.isArray(st.logs)?st.logs:[],F=["ex","exs","ws"];
-  L.forEach(function(l){if(!l||typeof l!=="object")return;var map=null;
-    F.forEach(function(f){var o=l[f];if(o&&typeof o==="object")Object.keys(o).forEach(function(q){if(MIGKX.test(q)){map=map||{};if(!own(map,q))map[q]=migKeyOf(q,l);}});});
-    if(map)F.forEach(function(f){var o=l[f];if(o&&typeof o==="object")Object.keys(map).forEach(function(q){if(!own(o,q))return;var q2=map[q];if(!own(o,q2))o[q2]=o[q];delete o[q];touch[q2]=1;c++;});});});
-  ["ex","pr"].forEach(function(f){var o=st[f];if(!o||typeof o!=="object")return;Object.keys(o).forEach(function(q){var m=MIGKX.exec(q);if(!m)return;
-    var e=o[q],M=MIGK[m[2]],pre=m[1]||"",j=pre!=="mx_"&&e&&typeof e.n==="string"?M.n.indexOf(e.n):-1,q2=j>=0?pre+M.k+"#"+j:migKeyOf(q,null),b=own(o,q2)?o[q2]:null;
-    delete o[q];c++;touch[q2]=1;if(!b||(f==="pr"?!((b.sc||0)>=((e&&e.sc)||0)):String(b.d||"")<String((e&&e.d)||"")))o[q2]=e;});});
-  if(c){var X=st.ex&&typeof st.ex==="object"?st.ex:null,R=st.pr&&typeof st.pr==="object"?st.pr:null;
-    L.forEach(function(l){if(!l||typeof l!=="object"||!l.ex||typeof l.ex!=="object"||typeof l.d!=="string")return;Object.keys(l.ex).forEach(function(q){var m=/^(fav_)?(l_sq|s_er)#(\d+)$/.exec(q),a=l.ex[q];if(!m||!own(touch,q)||!Array.isArray(a))return;
-      var M=MIGK[m[2]==="l_sq"?"c_sq":"sh_er"],nm=M.n[+m[3]];if(!nm)return;var r=+a[0]||0,w=+a[1]||0,ss=l.exs&&own(l.exs,q)&&Array.isArray(l.exs[q])?l.exs[q]:null,ws=l.ws&&own(l.ws,q)&&Array.isArray(l.ws[q])?l.ws[q]:null;
-      if(X&&(!own(X,q)||String(X[q]&&X[q].d||"")<l.d)){var wk=ss&&ws&&ws.length===ss.length?ss.filter(function(x,i){return ws[i]===w;}):ss;
-        X[q]={r:wk&&wk.length?Math.min.apply(null,wk):r,w:w,d:l.d,hold:false,n:nm,stall:0};if(wk&&wk.length)X[q].s=wk.slice(0,12);}
-      if(R){var sc=w*1000+r,b=own(R,q)?R[q]:null;if(!b||!((b.sc||0)>=sc))R[q]={sc:sc,r:r,w:w,d:l.d,n:nm};}});});}
-  var v=st.vr;if(v&&typeof v==="object")Object.keys(v).forEach(function(q){var m=/^([ghm]\|)(mx_|fav_)?(c_sq|sh_er)$/.exec(q);if(!m)return;var val=v[q],pre=m[2]||"";delete v[q];c++;
-    if(pre==="mx_"||(m[3]==="c_sq"&&(pre==="fav_"||val>=2))){var q2=m[1]+pre+MIGK[m[3]].k;if(!own(v,q2))v[q2]=val;}});
-  var kd=st.kitD;if(kd&&typeof kd==="object")["c_sq","sh_er"].forEach(function(q){if(!own(kd,q))return;var q2=MIGK[q].k;if(!own(kd,q2)||String(kd[q2])<String(kd[q]))kd[q2]=kd[q];delete kd[q];c++;});
-  return c;}
-function migTitles(L){var OLDT=/^(Strength [ABC](?::.*)?|Home strength(?: [AB])?)$/,ho=0,n=0;(L||[]).forEach(function(l){if(!l||typeof l!=="object")return;var id=l.id,t=l.t,b;if(id==="HO")b=ho++%2===1;
-    if(typeof t!=="string"||!OLDT.test(t))return;var v=null;
-    if(id==="KA")v=/muscle/i.test(t)?"Muscle-up day":"Pull & push";else if(id==="KB")v="Volume day";else if(id==="KC")v="Legs & full body";
-    else if(id==="HO")v=hoName(/ B$/.test(t)?true:/ A$/.test(t)?false:b);
-    if(v){l.t=v;n++;}});return n;}
 function updNames(){var lm=longMode();NAMES.RH=lm?"Long run":"Hard run";WKS.RH=NAMES.RH;RUNT.RH=lm?"Long":"Hard";NAMES.HO=hoName(homeB());NAMES.KA=D.skills.mu?"Muscle-up day":"Pull & push";WKS.KA=D.skills.mu?"Muscle-up":"Pull & push";NAMES.RS=D.kickDays.length?"Recovery & kick mobility":"Recovery & mobility";NAMES.EX=W("exp")+" · 30 min";WKS.EX=W("exp");}
 function favDef(b){b.items.forEach(function(it){if(it.f||it.test||it.iso)return;var a=avail(it,LOC());for(var j=0;j<it.opts.length;j++){if((D.fav||[]).indexOf(it.opts[j].n)>=0&&a.indexOf(j)>=0){it.def=(function(v){return function(){return v;};})(j);break;}}});}
 function postBlocks(id,bl){var sk=D.skills,out=[];
@@ -2060,6 +2060,142 @@ function hist0(s){
    challenge, which stands in for Legs & full body (KC)) get the compact leg block while Legs & full body (KC) is more than 7 days old or the week has fewer than 2 leg sessions so far. A session counts when it holds ≥ 6 direct lower-body working sets
    (Legs & full body (KC), home strength, a compact leg block or a lower/glute emphasis block). Old logs without "lg": KC and HO count. */
 function legSets(s,c,id){var n=0;s.blocks.forEach(function(b){if(D.short&&b.p>1)return;b.items.forEach(function(it){var q=curVar(it,LOC()),p=itPat(it,q);if((p!=="legs"&&p!=="hinge")||q<0||painHit(it.opts[q].n))return;n+=setsOf(it,b,c,id);});});return n;}
+function easyPick(h,why){
+  var F=D.focus;
+  if(gRun()&&F==="str"&&h.runs7<2&&h.run>=1&&!h.rhY&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:why+" Today an easy run for your goal."};
+  if(F==="run"&&h.runs7<5&&h.run>=1&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:why+" Today just an easy run, very relaxed."};
+  if(F==="bal"&&h.runs7<2&&h.run>=1&&!h.rhY&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:why+" Today just an easy run."};
+  if(h.skN<h.skT&&!gymSkOff()) return skPick(h,why);
+  if(F!=="str"&&h.runs7<3&&h.run>=2&&!h.rhY&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:why+" Today just an easy run."};
+  return {btn:"train",id:"RS",why:why+" Today recovery and mobility."};
+}
+/* Skill Trial due (A-024): 13 days since the last one (deload days not counted) and 2 weeks of strength history. */
+function chGap(s,h){if(!D.logs.some(function(l){return STR[l.id]&&diff(l.d,s)>=13;}))return 0;if(h.CH===Infinity){var f=null;for(var i=0;i<D.logs.length;i++){var l=D.logs[i];if(STR[l.id]&&l.d<s){f=l;break;}}return f?Math.max(13,diff(f.d,s)-1):0;}/* A-054: the first strength entry, found without scanning the whole history */
+  var g=h.CH;if(g<13)return g;for(var q=1;q<h.CH&&q<60;q++)if(ctxCyc(addD(s,-q))===6||pausedDay(addD(s,-q)))g--;return g;}
+/* A-035 (N-5): the run focus has only 2 strength slots a week, so its trial may take one from day 12 (14 − 2) on. */
+function chDue(s,h){return chGap(s,h)>=(D.focus==="run"?12:13);}
+/* A-035 (N-4): a deload cycle week that a comeback stands in for is no deload week: its sessions are designed like any
+   other (filled up to 60 min unless the comeback keeps them low) and the header shows no "Deload". */
+function dlWk(s,c){return (c||ctx(s)).cyc===6&&!gNear(s)&&!cbInfo(s).on;}
+function ctxCyc(s){return (cycWk(s).ef-1)%6+1;}
+/* Easy week now (P-4): the current training week if it has no training yet, else the next one. Undo while it has not begun. */
+function blkStart(s){return addD(D.start,7*Math.floor(Math.max(0,diff(D.start,s))/7));}
+function easyNext(){var b=blkStart(TODAY);return D.logs.some(function(l){return isTrain(l)&&l.d>=b&&l.d<=TODAY;})?addD(b,7):b;}
+function easyOpen(){return !!D.easy&&D.easy>=blkStart(TODAY)&&!D.logs.some(function(l){return isTrain(l)&&l.d>=D.easy;});}
+/* Weekly rest day (P-4, Extras, default off): at most 6 active days in 7. Active = any log but morning routine and recovery. */
+function actLog(l){return l.id!=="MO"&&l.id!=="RS";}
+function restDue(s){function act(k){var d=addD(s,-k);return D.logs.some(function(l){return l.d===d&&actLog(l);});}
+  var n=isKick(addD(s,1))?5:6;for(var k=1;k<=n;k++)if(!act(k))return false;return true;}
+/* A-047: with "Tired" chosen for today, Today follows the training page: a due Skill Trial waits for a fresher day
+   (a Skill Trial picked by hand stays allowed). */
+function recAll(s,noKick,noPause){var r=recAll0(s,noKick,noPause);
+  if(r&&r.btn==="train"&&r.id==="CH"&&s===TODAY&&D.loc==="g"&&rdDay()===3){var h=hist(s),ab2=cap(h.KA)>=cap(h.KB)?"KA":"KB";return {btn:"train",id:ab2,why:"Tired today: the Skill Trial waits for a fresher day. "+NAMES[ab2]+" "+ago(h[ab2])+".",tired:1};}
+  return r;}
+/* A-088 (I-80): both upper-body days of this training week done – KA and KB, a Skill Trial counting as the KA/KB day whose slot
+   it took (P-3) –, KC still missing and possible today: 1 = KA and KB, 2 = with a Skill Trial. With a due trial the caller
+   defers it only on its first due day; without one the leg day goes first only when a trial took one of the two slots. */
+/* recAll0 has its own W (weights): its words come through gW */
+function gW(k){return W(k);}
+function i80(s,h,kickT,cb,mS){if(!(h.KC>=mS)||kickT||h.oaY||painU("kc")||h.strY||h.strToday)return false;
+  var w0=blkStart(s),up={},kc=false;for(var i=D.logs.length-1;i>=0;i--){var l=D.logs[i];if(l.d<w0)break;if(l.d>=s||l.bl)continue;if(l.id==="KA"||l.id==="KB"||l.id==="CH")up[l.id]=1;if(l.id==="KC")kc=true;}
+  return !kc&&(up.KA?1:0)+(up.KB?1:0)+(up.CH?1:0)>=2?(up.CH?2:1):0;}
+/* A-088 (I-80): a due trial may take the week's second upper-body day also the day before kickboxing (trialDay() then leaves
+   out the jumps and keeps Romanian deadlifts ≤ 2 sets, as for the 16-day fallback) while KC is still missing, so it does not
+   end up on the leg day's slot */
+function i80Pend(s,h){var w0=blkStart(s),up=false,kc=false;for(var i=D.logs.length-1;i>=0;i--){var l=D.logs[i];if(l.d<w0)break;if(l.d>=s||l.bl)continue;if(l.id==="KA"||l.id==="KB")up=true;if(l.id==="KC")kc=true;}
+  return up&&!kc&&!painU("kc");}
+function recAll0(s,noKick,noPause){
+  if(!noPause&&pauseOn(s))return {btn:"pause",id:"RS",pause:1,why:D.pause.why==="ill"?"Training paused: get well first. No plan until you resume or log a session.":"Training paused. No plan until you resume or log a session."};
+  var h=hist(s),c=ctx(s),td=onDay(s),F=D.focus,kickT=isKick(addD(s,1)),cb=cbInfo(s);
+  var gd=goalDay(s,td);if(gd)return gd;
+  if(isKick(s)&&!noKick&&!td.some(function(l){return l.id==="KI";})) return painU("kick")?{btn:"kick",id:"KI",pain:1,why:"Kickboxing day, but knee or ankle is on the pain list. Better skip it today (one tap below), or only train what stays pain-free."}:{btn:"kick",id:"KI",why:"Today is kickboxing day."};
+  /* A-035: once today's strength session is logged, the day stays a strength day: no run is recommended any more (an extra
+     easy run stays possible via "+ Easy run"). */
+  if(h.strToday) return {btn:"train",id:"RS",done:1,why:"Strength is done for today. An easy run stays optional."};
+  if(D.opt&&D.opt.rest&&restDue(s)&&!td.some(function(l){return actLog(l);})) return {btn:"train",id:"RS",why:"Weekly rest day: "+(isKick(addD(s,1))?"kickboxing tomorrow after five active days":"six active days in a row")+". Today light mobility or nothing at all."};
+  if(h.rhY) return easyPick(h,"Yesterday was a hard run.");
+  if(h.limitY) return easyPick(h,"Yesterday was at the limit.");
+  if(h.lim7>=3&&h.RS>=3) return {btn:"train",id:"RS",why:"Three hard sessions at the limit in 7 days: today is a rest day with light mobility. Progress happens while you recover."};
+  if(h.hardRun>=3) return easyPick(h,"Three hard days in a row.");
+  var strOK=!h.strY&&!h.strToday&&(F!=="run"||h.str7<2);
+  /* P-7: a comeback week stands in for a deload week (it is light already and has no tests). */
+  if(c.cyc===6&&!gNear(s)&&!cb.on){
+    if(strOK&&h.DL>=6&&h.TE>=6) return {btn:"train",id:"DL",why:"Week "+c.week+" is a deload week."};
+    var teOK=strOK&&h.TE>=6&&h.DL>=2&&!cb.noTest&&!painU("test"),gte=teOK&&gymTestAll("TE")?gymTest("TE").replace(/ today without the .*? – /," waits: "):"";/* A-092: only a Test session with no test left waits */
+    if(teOK&&!gte) return {btn:"train",id:"TE",why:"Deload done, now test your bests."+(gymTest("TE")?" "+gymTest("TE"):"")};
+    if((F!=="str"||gRun())&&h.RE>=2&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:(gte?gte+" ":"")+"Deload week: easy running only."};
+    return easyPick(h,(gte?gte+" ":"")+"Deload week.");
+  }
+  var C=[],W={bal:{KA:10,KB:9,C:8,RH:7,RE:6,RI:0},str:{KA:10,KB:9,C:9,RH:0,RE:0,RI:0},run:{KA:7,KB:6,C:7,RH:8,RE:9,RI:8}}[F]||{},mS=F==="str"?4:6;
+  var em0=emph();
+  if(em0==="lower"||em0==="glutes"){W={KA:W.KA-1,KB:W.KB-1,C:(W.C||8)+3,RH:W.RH,RE:W.RE,RI:W.RI};}
+  else if(em0==="upper"){W={KA:W.KA+1,KB:W.KB+1,C:Math.max(1,(W.C||8)-2),RH:W.RH,RE:W.RE,RI:W.RI};}
+  /* Run goal (P-2): at least 2 runs a week, one of them long, also with the strength focus; time goals add one fast run. */
+  var gr=gRun();if(gr){W={KA:W.KA,KB:W.KB,C:W.C,RH:Math.max(W.RH||0,7),RE:Math.max(W.RE||0,6),RI:GOALS[gr].g==="t"?Math.max(W.RI||0,6):W.RI};}
+  function add(id,btn,wt,since,ok,why,min){ if(wt&&ok&&since>=(min||6)) C.push({id:id,btn:btn,sc:wt*cap(since)/7,why:why}); }
+  var hardOK=!h.kcY&&!h.ranToday&&!kickT&&!h.oaY&&!cb.noHard&&!h.beg;
+  /* Skill Trial every 14 ± 2 days for every emphasis (P-3, A-024): it takes the slot of the more due of Pull & push / Volume day (KA/KB), never
+     Legs & full body (KC); the leg block of KA/KB comes along via ctx().legB;, not the day before kickboxing (unless it is 16 days old, so
+     plans with kickboxing on alternate days still get it); it needs 2 weeks of strength
+     history first. Deload weeks keep their own plan (returned above). */
+  var lowE=em0==="lower"||em0==="glutes",chAB=chDue(s,h)&&!cb.noTest&&!painU("test")&&!h.oaY&&(!kickT||chGap(s,h)>=16||i80Pend(s,h))?(cap(h.KA)>=cap(h.KB)?"KA":"KB"):"",chG=chAB?gymTest("CH"):"",chW=chG||"The skill trial has been due for 2 weeks.";/* A-092: due as without a gym profile, only the test without its gear drops out (Today says which) */
+  /* A due trial counts as a week-old session from its due day on and grows more urgent each day (A-024), so a recent
+     Pull & push / Volume day (KA/KB) does not hold it back past 14 ± 2 days. */
+  var chS=chAB?7+chGap(s,h)-13:0;
+  /* A-088 (I-80): a real leg day before a due Skill Trial – once Pull & push / Volume day (KA/KB) of the training week are done
+     and Legs & full body (KC) is missing, KC goes first; the trial takes the next KA/KB day. With a due trial only on its first
+     due day (chGap ≤ 13, so the next upper-body day keeps 14 ± 2); later the trial goes first (P-3 in spirit). */
+  var i80w="",i8=i80(s,h,kickT,cb,mS);if(i8){if(!chAB){if(i8===2&&!lowE)i80w=gW("legwk");}/* Legs & glutes has its own leg-day guard (week guard, A-032) */else if(chGap(s,h)<=13){chAB="";chS=0;i80w=gW("i80");}}
+  add(chAB==="KA"?"CH":"KA","train",W.KA,chAB==="KA"?Math.max(h.KA,chS):h.KA,strOK&&!h.ranToday,chAB==="KA"?chW:NAMES.KA+" "+ago(h.KA)+".",mS);
+  add(chAB==="KB"?"CH":"KB","train",W.KB,chAB==="KB"?Math.max(h.KB,chS):h.KB,strOK,chAB==="KB"?chW:NAMES.KB+" "+ago(h.KB)+".",mS);
+  add("KC","train",W.C,h.KC,strOK&&!kickT&&!h.oaY&&!painU("kc")&&(!!i80w||!(F==="run"&&h.hardR<=1)),i80w||"Legs and full body "+ago(h.KC)+".",mS);
+  var h3=hard3OK(s),lm=longMode(),kmOK=h.kmOK;if(!kmOK)hardOK=false;
+  add("RH","run",W.RH,h.RH,hardOK&&(lm||h3),(lm?"Long run ":"Hard run ")+ago(h.RH)+".");
+  add("RI","run",W.RI,h.RI,hardOK&&h.RH>=2&&h3,"Intervals "+ago(h.RI)+".",5);
+  add("RE","run",W.RE,h.RE,kmOK&&!h.ranToday&&h.runs7<(F==="run"?5:3),"Easy run "+ago(h.RE)+".",F==="run"?2:3);
+  if(gr&&h.kmOK&&h.runs7<2&&!h.ranToday&&h.run>=2&&!C.some(function(x){return x.btn==="run";})&&!strOK) C.push({id:"RE",btn:"run",sc:0.1,why:"Your goal needs 2 runs a week. Today an easy one."});
+  /* Week guard (P-6): run steering may push strength out at the end of a training week. On its last 2 days a still
+     missing leg session (≥ 2 per week) or, with lower/glutes, a missing Legs & full body (KC) gets priority over a run; in long-run
+     mode a missing long run gets priority too. */
+  var dLeft=6-Math.floor(Math.max(0,diff(D.start,s)))%7,w0=blkStart(s),wkL=[];for(var wi=D.logs.length-1;wi>=0;wi--){var wl=D.logs[wi];if(wl.d<w0)break;if(wl.d<s)wkL.push(wl);}/* A-054: this training week only, read from the end */
+  var kcW=wkL.some(function(l){return l.id==="KC";});
+  var rhW=wkL.some(function(l){return l.id==="RH";});
+  /* A-035: the run focus promises strength twice a week (one of them with legs): on the last 3 days of a training week a
+     missing second strength session gets priority too (a day earlier than the long run, so both fit). */
+  var strW=wkL.filter(function(l){return STR[l.id];}).length;
+  if(dLeft<=2&&!(c.cyc===6)&&F==="run")C.forEach(function(x){if(x.id==="RH"&&!rhW&&!lowE&&dLeft===2)x.sc*=1.6;});
+  if(dLeft<=1&&!(c.cyc===6))C.forEach(function(x){if(x.id==="RH"&&longMode()&&!rhW&&!lowE)x.sc*=1.6;if(x.btn!=="train")return;if((lowE&&x.id==="KC"&&!kcW)||(!lowE&&h.legW<2&&{KA:1,KB:1,CH:1,KC:1}[x.id]))x.sc*=1.5;});
+  /* A-053: a hard run on the second-last day would block a still missing Legs & full body (KC) on the last day (no strength after a
+     hard run); with fewer hard runs it can land there, so it waits. */
+  if(dLeft===1&&!(c.cyc===6)&&lowE&&!kcW&&!painU("kc"))C=C.filter(function(x){return !(x.id==="RI"||(x.id==="RH"&&!lm));});
+  if(dLeft<=2&&!(c.cyc===6)&&F==="run"&&strW<2)C.forEach(function(x){if(x.btn==="train"&&{KA:1,KB:1,CH:1,KC:1}[x.id])x.sc*=1.6;});
+  /* A-035 (N-5): from 14 days (deload days not counted) no run pushes a trial whose slot is open further out, so the gap
+     holds 14 ± 2 with the run focus too. */
+  /* With the run focus a due trial also goes before the other strength sessions (it brings the compact leg block). */
+  if(chAB&&(chGap(s,h)>=14||F==="run")){var rmx=0;C.forEach(function(x){if(x.btn==="run"?chGap(s,h)>=14:(F==="run"&&x.id!=="CH"))rmx=Math.max(rmx,x.sc);});C.forEach(function(x){if(x.id==="CH"&&x.sc<=rmx)x.sc=rmx+0.01;});}
+  /* A-088 (I-80): the leg day goes first */
+  if(i80w){var kcx=C.filter(function(x){return x.id==="KC";})[0];if(kcx){var mx=0;C.forEach(function(x){if(x!==kcx)mx=Math.max(mx,x.sc);});kcx.sc=Math.max(kcx.sc,mx+0.01);}}
+  C.sort(function(a,b){return b.sc-a.sc;});
+  if(C.length){var w=C[0];return i80w&&w.id==="KC"?{btn:w.btn,id:w.id,why:w.why,i80:1}:{btn:w.btn,id:w.id,why:w.why};}
+  if(h.skN<h.skT&&!gymSkOff()) return skPick(h,"Weekly goals are met. Skill training only "+h.skN+"× in 7 days, the goal is "+h.skT+".");
+  if(F!=="str"&&h.runs7<3&&h.run>=2&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:"Third run of the week, easy."};
+  return {btn:"train",id:"RS",why:"All weekly goals are met. Today mobility."};
+}
+function recTrain(s,loc,noKick){
+  var r=recAll(s,noKick,true),h=hist(s),c=ctx(s),strOK=!h.strY&&!h.strToday&&!h.rhY&&!h.limitY&&h.hardRun<3;
+  if(r.btn==="train"&&r.id==="CH"&&loc==="g"&&rdDay()===3){var ab2=cap(h.KA)>=cap(h.KB)?"KA":"KB";return {id:ab2,why:"Tired today: the Skill Trial waits for a fresher day. "+NAMES[ab2]+" "+ago(h[ab2])+"."};}
+  if(r.btn==="train"&&r.id!=="RS"){
+    if(loc==="g") return r;
+    if(STR[r.id]) return {id:"HO",why:"Today without the gym: "+r.why};
+    return {id:"HK",why:r.why};
+  }
+  if(loc==="h") return strOK&&Math.min(h.KA,h.KB,h.HO)>=3&&c.cyc!==6?{id:"HO",why:"Strength "+ago(Math.min(h.KA,h.KB,h.HO))+"."}:{id:"HK",why:"Today only technique at home."};
+  if(r.id==="RS") return r;
+  if(!strOK||c.cyc===6) return {id:h.skN<h.skT&&!gymSkOff()?"SK":"RS",why:"No heavy strength training today."};
+  var best=[["KA",h.KA],["KB",h.KB],["KC",h.C]].filter(function(x){return !(x[0]==="KA"&&h.ranToday)&&!(x[0]==="KC"&&(h.oaY||painU("kc")));}).sort(function(a,b){return cap(b[1])-cap(a[1]);})[0];
+  if(best&&best[1]>=3) return {id:best[0],why:(h.ranToday&&best[0]!=="KA"?"Already ran today, so no "+NAMES.KA+" today. ":"")+NAMES[best[0]]+" "+ago(best[1])+"."};
+  return {id:selSk().length?"SK":"RS",why:"Strength sessions were done recently. Today "+(selSk().length?"technique.":"mobility.")};
+}
 /* ===== P-5 volume: direct working sets per movement pattern (l.vs) and a set band per pattern and 7 days. =====
    Same counting as legSets (F/T/I items never count). Old logs without vs use an estimate per session type; logged past
    days (bl) carry no exercise values and never count. rounds() takes the high count when every pattern of the block is
@@ -2503,142 +2639,6 @@ function cap(n){return n===Infinity?21:Math.min(n,21);}
 function isRun(l){return l.id==="RE"||l.id==="RH"||l.id==="RI";}
 function skPick(h,why){return {btn:"train",id:"SK",why:why+" Today technique: "+selSk().map(function(k){return SKN[k];}).join(", ")+"."};}
 var SKN={hs:"Handstand",mu:"Muscle-Up",ls:"L-Sit",fl:"Front Lever",pl:"Planche"};
-function easyPick(h,why){
-  var F=D.focus;
-  if(gRun()&&F==="str"&&h.runs7<2&&h.run>=1&&!h.rhY&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:why+" Today an easy run for your goal."};
-  if(F==="run"&&h.runs7<5&&h.run>=1&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:why+" Today just an easy run, very relaxed."};
-  if(F==="bal"&&h.runs7<2&&h.run>=1&&!h.rhY&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:why+" Today just an easy run."};
-  if(h.skN<h.skT&&!gymSkOff()) return skPick(h,why);
-  if(F!=="str"&&h.runs7<3&&h.run>=2&&!h.rhY&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:why+" Today just an easy run."};
-  return {btn:"train",id:"RS",why:why+" Today recovery and mobility."};
-}
-/* Skill Trial due (A-024): 13 days since the last one (deload days not counted) and 2 weeks of strength history. */
-function chGap(s,h){if(!D.logs.some(function(l){return STR[l.id]&&diff(l.d,s)>=13;}))return 0;if(h.CH===Infinity){var f=null;for(var i=0;i<D.logs.length;i++){var l=D.logs[i];if(STR[l.id]&&l.d<s){f=l;break;}}return f?Math.max(13,diff(f.d,s)-1):0;}/* A-054: the first strength entry, found without scanning the whole history */
-  var g=h.CH;if(g<13)return g;for(var q=1;q<h.CH&&q<60;q++)if(ctxCyc(addD(s,-q))===6||pausedDay(addD(s,-q)))g--;return g;}
-/* A-035 (N-5): the run focus has only 2 strength slots a week, so its trial may take one from day 12 (14 − 2) on. */
-function chDue(s,h){return chGap(s,h)>=(D.focus==="run"?12:13);}
-/* A-035 (N-4): a deload cycle week that a comeback stands in for is no deload week: its sessions are designed like any
-   other (filled up to 60 min unless the comeback keeps them low) and the header shows no "Deload". */
-function dlWk(s,c){return (c||ctx(s)).cyc===6&&!gNear(s)&&!cbInfo(s).on;}
-function ctxCyc(s){return (cycWk(s).ef-1)%6+1;}
-/* Easy week now (P-4): the current training week if it has no training yet, else the next one. Undo while it has not begun. */
-function blkStart(s){return addD(D.start,7*Math.floor(Math.max(0,diff(D.start,s))/7));}
-function easyNext(){var b=blkStart(TODAY);return D.logs.some(function(l){return isTrain(l)&&l.d>=b&&l.d<=TODAY;})?addD(b,7):b;}
-function easyOpen(){return !!D.easy&&D.easy>=blkStart(TODAY)&&!D.logs.some(function(l){return isTrain(l)&&l.d>=D.easy;});}
-/* Weekly rest day (P-4, Extras, default off): at most 6 active days in 7. Active = any log but morning routine and recovery. */
-function actLog(l){return l.id!=="MO"&&l.id!=="RS";}
-function restDue(s){function act(k){var d=addD(s,-k);return D.logs.some(function(l){return l.d===d&&actLog(l);});}
-  var n=isKick(addD(s,1))?5:6;for(var k=1;k<=n;k++)if(!act(k))return false;return true;}
-/* A-047: with "Tired" chosen for today, Today follows the training page: a due Skill Trial waits for a fresher day
-   (a Skill Trial picked by hand stays allowed). */
-function recAll(s,noKick,noPause){var r=recAll0(s,noKick,noPause);
-  if(r&&r.btn==="train"&&r.id==="CH"&&s===TODAY&&D.loc==="g"&&rdDay()===3){var h=hist(s),ab2=cap(h.KA)>=cap(h.KB)?"KA":"KB";return {btn:"train",id:ab2,why:"Tired today: the Skill Trial waits for a fresher day. "+NAMES[ab2]+" "+ago(h[ab2])+".",tired:1};}
-  return r;}
-/* A-088 (I-80): both upper-body days of this training week done – KA and KB, a Skill Trial counting as the KA/KB day whose slot
-   it took (P-3) –, KC still missing and possible today: 1 = KA and KB, 2 = with a Skill Trial. With a due trial the caller
-   defers it only on its first due day; without one the leg day goes first only when a trial took one of the two slots. */
-/* recAll0 has its own W (weights): its words come through gW */
-function gW(k){return W(k);}
-function i80(s,h,kickT,cb,mS){if(!(h.KC>=mS)||kickT||h.oaY||painU("kc")||h.strY||h.strToday)return false;
-  var w0=blkStart(s),up={},kc=false;for(var i=D.logs.length-1;i>=0;i--){var l=D.logs[i];if(l.d<w0)break;if(l.d>=s||l.bl)continue;if(l.id==="KA"||l.id==="KB"||l.id==="CH")up[l.id]=1;if(l.id==="KC")kc=true;}
-  return !kc&&(up.KA?1:0)+(up.KB?1:0)+(up.CH?1:0)>=2?(up.CH?2:1):0;}
-/* A-088 (I-80): a due trial may take the week's second upper-body day also the day before kickboxing (trialDay() then leaves
-   out the jumps and keeps Romanian deadlifts ≤ 2 sets, as for the 16-day fallback) while KC is still missing, so it does not
-   end up on the leg day's slot */
-function i80Pend(s,h){var w0=blkStart(s),up=false,kc=false;for(var i=D.logs.length-1;i>=0;i--){var l=D.logs[i];if(l.d<w0)break;if(l.d>=s||l.bl)continue;if(l.id==="KA"||l.id==="KB")up=true;if(l.id==="KC")kc=true;}
-  return up&&!kc&&!painU("kc");}
-function recAll0(s,noKick,noPause){
-  if(!noPause&&pauseOn(s))return {btn:"pause",id:"RS",pause:1,why:D.pause.why==="ill"?"Training paused: get well first. No plan until you resume or log a session.":"Training paused. No plan until you resume or log a session."};
-  var h=hist(s),c=ctx(s),td=onDay(s),F=D.focus,kickT=isKick(addD(s,1)),cb=cbInfo(s);
-  var gd=goalDay(s,td);if(gd)return gd;
-  if(isKick(s)&&!noKick&&!td.some(function(l){return l.id==="KI";})) return painU("kick")?{btn:"kick",id:"KI",pain:1,why:"Kickboxing day, but knee or ankle is on the pain list. Better skip it today (one tap below), or only train what stays pain-free."}:{btn:"kick",id:"KI",why:"Today is kickboxing day."};
-  /* A-035: once today's strength session is logged, the day stays a strength day: no run is recommended any more (an extra
-     easy run stays possible via "+ Easy run"). */
-  if(h.strToday) return {btn:"train",id:"RS",done:1,why:"Strength is done for today. An easy run stays optional."};
-  if(D.opt&&D.opt.rest&&restDue(s)&&!td.some(function(l){return actLog(l);})) return {btn:"train",id:"RS",why:"Weekly rest day: "+(isKick(addD(s,1))?"kickboxing tomorrow after five active days":"six active days in a row")+". Today light mobility or nothing at all."};
-  if(h.rhY) return easyPick(h,"Yesterday was a hard run.");
-  if(h.limitY) return easyPick(h,"Yesterday was at the limit.");
-  if(h.lim7>=3&&h.RS>=3) return {btn:"train",id:"RS",why:"Three hard sessions at the limit in 7 days: today is a rest day with light mobility. Progress happens while you recover."};
-  if(h.hardRun>=3) return easyPick(h,"Three hard days in a row.");
-  var strOK=!h.strY&&!h.strToday&&(F!=="run"||h.str7<2);
-  /* P-7: a comeback week stands in for a deload week (it is light already and has no tests). */
-  if(c.cyc===6&&!gNear(s)&&!cb.on){
-    if(strOK&&h.DL>=6&&h.TE>=6) return {btn:"train",id:"DL",why:"Week "+c.week+" is a deload week."};
-    var teOK=strOK&&h.TE>=6&&h.DL>=2&&!cb.noTest&&!painU("test"),gte=teOK&&gymTestAll("TE")?gymTest("TE").replace(/ today without the .*? – /," waits: "):"";/* A-092: only a Test session with no test left waits */
-    if(teOK&&!gte) return {btn:"train",id:"TE",why:"Deload done, now test your bests."+(gymTest("TE")?" "+gymTest("TE"):"")};
-    if((F!=="str"||gRun())&&h.RE>=2&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:(gte?gte+" ":"")+"Deload week: easy running only."};
-    return easyPick(h,(gte?gte+" ":"")+"Deload week.");
-  }
-  var C=[],W={bal:{KA:10,KB:9,C:8,RH:7,RE:6,RI:0},str:{KA:10,KB:9,C:9,RH:0,RE:0,RI:0},run:{KA:7,KB:6,C:7,RH:8,RE:9,RI:8}}[F]||{},mS=F==="str"?4:6;
-  var em0=emph();
-  if(em0==="lower"||em0==="glutes"){W={KA:W.KA-1,KB:W.KB-1,C:(W.C||8)+3,RH:W.RH,RE:W.RE,RI:W.RI};}
-  else if(em0==="upper"){W={KA:W.KA+1,KB:W.KB+1,C:Math.max(1,(W.C||8)-2),RH:W.RH,RE:W.RE,RI:W.RI};}
-  /* Run goal (P-2): at least 2 runs a week, one of them long, also with the strength focus; time goals add one fast run. */
-  var gr=gRun();if(gr){W={KA:W.KA,KB:W.KB,C:W.C,RH:Math.max(W.RH||0,7),RE:Math.max(W.RE||0,6),RI:GOALS[gr].g==="t"?Math.max(W.RI||0,6):W.RI};}
-  function add(id,btn,wt,since,ok,why,min){ if(wt&&ok&&since>=(min||6)) C.push({id:id,btn:btn,sc:wt*cap(since)/7,why:why}); }
-  var hardOK=!h.kcY&&!h.ranToday&&!kickT&&!h.oaY&&!cb.noHard&&!h.beg;
-  /* Skill Trial every 14 ± 2 days for every emphasis (P-3, A-024): it takes the slot of the more due of Pull & push / Volume day (KA/KB), never
-     Legs & full body (KC); the leg block of KA/KB comes along via ctx().legB;, not the day before kickboxing (unless it is 16 days old, so
-     plans with kickboxing on alternate days still get it); it needs 2 weeks of strength
-     history first. Deload weeks keep their own plan (returned above). */
-  var lowE=em0==="lower"||em0==="glutes",chAB=chDue(s,h)&&!cb.noTest&&!painU("test")&&!h.oaY&&(!kickT||chGap(s,h)>=16||i80Pend(s,h))?(cap(h.KA)>=cap(h.KB)?"KA":"KB"):"",chG=chAB?gymTest("CH"):"",chW=chG||"The skill trial has been due for 2 weeks.";/* A-092: due as without a gym profile, only the test without its gear drops out (Today says which) */
-  /* A due trial counts as a week-old session from its due day on and grows more urgent each day (A-024), so a recent
-     Pull & push / Volume day (KA/KB) does not hold it back past 14 ± 2 days. */
-  var chS=chAB?7+chGap(s,h)-13:0;
-  /* A-088 (I-80): a real leg day before a due Skill Trial – once Pull & push / Volume day (KA/KB) of the training week are done
-     and Legs & full body (KC) is missing, KC goes first; the trial takes the next KA/KB day. With a due trial only on its first
-     due day (chGap ≤ 13, so the next upper-body day keeps 14 ± 2); later the trial goes first (P-3 in spirit). */
-  var i80w="",i8=i80(s,h,kickT,cb,mS);if(i8){if(!chAB){if(i8===2&&!lowE)i80w=gW("legwk");}/* Legs & glutes has its own leg-day guard (week guard, A-032) */else if(chGap(s,h)<=13){chAB="";chS=0;i80w=gW("i80");}}
-  add(chAB==="KA"?"CH":"KA","train",W.KA,chAB==="KA"?Math.max(h.KA,chS):h.KA,strOK&&!h.ranToday,chAB==="KA"?chW:NAMES.KA+" "+ago(h.KA)+".",mS);
-  add(chAB==="KB"?"CH":"KB","train",W.KB,chAB==="KB"?Math.max(h.KB,chS):h.KB,strOK,chAB==="KB"?chW:NAMES.KB+" "+ago(h.KB)+".",mS);
-  add("KC","train",W.C,h.KC,strOK&&!kickT&&!h.oaY&&!painU("kc")&&(!!i80w||!(F==="run"&&h.hardR<=1)),i80w||"Legs and full body "+ago(h.KC)+".",mS);
-  var h3=hard3OK(s),lm=longMode(),kmOK=h.kmOK;if(!kmOK)hardOK=false;
-  add("RH","run",W.RH,h.RH,hardOK&&(lm||h3),(lm?"Long run ":"Hard run ")+ago(h.RH)+".");
-  add("RI","run",W.RI,h.RI,hardOK&&h.RH>=2&&h3,"Intervals "+ago(h.RI)+".",5);
-  add("RE","run",W.RE,h.RE,kmOK&&!h.ranToday&&h.runs7<(F==="run"?5:3),"Easy run "+ago(h.RE)+".",F==="run"?2:3);
-  if(gr&&h.kmOK&&h.runs7<2&&!h.ranToday&&h.run>=2&&!C.some(function(x){return x.btn==="run";})&&!strOK) C.push({id:"RE",btn:"run",sc:0.1,why:"Your goal needs 2 runs a week. Today an easy one."});
-  /* Week guard (P-6): run steering may push strength out at the end of a training week. On its last 2 days a still
-     missing leg session (≥ 2 per week) or, with lower/glutes, a missing Legs & full body (KC) gets priority over a run; in long-run
-     mode a missing long run gets priority too. */
-  var dLeft=6-Math.floor(Math.max(0,diff(D.start,s)))%7,w0=blkStart(s),wkL=[];for(var wi=D.logs.length-1;wi>=0;wi--){var wl=D.logs[wi];if(wl.d<w0)break;if(wl.d<s)wkL.push(wl);}/* A-054: this training week only, read from the end */
-  var kcW=wkL.some(function(l){return l.id==="KC";});
-  var rhW=wkL.some(function(l){return l.id==="RH";});
-  /* A-035: the run focus promises strength twice a week (one of them with legs): on the last 3 days of a training week a
-     missing second strength session gets priority too (a day earlier than the long run, so both fit). */
-  var strW=wkL.filter(function(l){return STR[l.id];}).length;
-  if(dLeft<=2&&!(c.cyc===6)&&F==="run")C.forEach(function(x){if(x.id==="RH"&&!rhW&&!lowE&&dLeft===2)x.sc*=1.6;});
-  if(dLeft<=1&&!(c.cyc===6))C.forEach(function(x){if(x.id==="RH"&&longMode()&&!rhW&&!lowE)x.sc*=1.6;if(x.btn!=="train")return;if((lowE&&x.id==="KC"&&!kcW)||(!lowE&&h.legW<2&&{KA:1,KB:1,CH:1,KC:1}[x.id]))x.sc*=1.5;});
-  /* A-053: a hard run on the second-last day would block a still missing Legs & full body (KC) on the last day (no strength after a
-     hard run); with fewer hard runs it can land there, so it waits. */
-  if(dLeft===1&&!(c.cyc===6)&&lowE&&!kcW&&!painU("kc"))C=C.filter(function(x){return !(x.id==="RI"||(x.id==="RH"&&!lm));});
-  if(dLeft<=2&&!(c.cyc===6)&&F==="run"&&strW<2)C.forEach(function(x){if(x.btn==="train"&&{KA:1,KB:1,CH:1,KC:1}[x.id])x.sc*=1.6;});
-  /* A-035 (N-5): from 14 days (deload days not counted) no run pushes a trial whose slot is open further out, so the gap
-     holds 14 ± 2 with the run focus too. */
-  /* With the run focus a due trial also goes before the other strength sessions (it brings the compact leg block). */
-  if(chAB&&(chGap(s,h)>=14||F==="run")){var rmx=0;C.forEach(function(x){if(x.btn==="run"?chGap(s,h)>=14:(F==="run"&&x.id!=="CH"))rmx=Math.max(rmx,x.sc);});C.forEach(function(x){if(x.id==="CH"&&x.sc<=rmx)x.sc=rmx+0.01;});}
-  /* A-088 (I-80): the leg day goes first */
-  if(i80w){var kcx=C.filter(function(x){return x.id==="KC";})[0];if(kcx){var mx=0;C.forEach(function(x){if(x!==kcx)mx=Math.max(mx,x.sc);});kcx.sc=Math.max(kcx.sc,mx+0.01);}}
-  C.sort(function(a,b){return b.sc-a.sc;});
-  if(C.length){var w=C[0];return i80w&&w.id==="KC"?{btn:w.btn,id:w.id,why:w.why,i80:1}:{btn:w.btn,id:w.id,why:w.why};}
-  if(h.skN<h.skT&&!gymSkOff()) return skPick(h,"Weekly goals are met. Skill training only "+h.skN+"× in 7 days, the goal is "+h.skT+".");
-  if(F!=="str"&&h.runs7<3&&h.run>=2&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:"Third run of the week, easy."};
-  return {btn:"train",id:"RS",why:"All weekly goals are met. Today mobility."};
-}
-function recTrain(s,loc,noKick){
-  var r=recAll(s,noKick,true),h=hist(s),c=ctx(s),strOK=!h.strY&&!h.strToday&&!h.rhY&&!h.limitY&&h.hardRun<3;
-  if(r.btn==="train"&&r.id==="CH"&&loc==="g"&&rdDay()===3){var ab2=cap(h.KA)>=cap(h.KB)?"KA":"KB";return {id:ab2,why:"Tired today: the Skill Trial waits for a fresher day. "+NAMES[ab2]+" "+ago(h[ab2])+"."};}
-  if(r.btn==="train"&&r.id!=="RS"){
-    if(loc==="g") return r;
-    if(STR[r.id]) return {id:"HO",why:"Today without the gym: "+r.why};
-    return {id:"HK",why:r.why};
-  }
-  if(loc==="h") return strOK&&Math.min(h.KA,h.KB,h.HO)>=3&&c.cyc!==6?{id:"HO",why:"Strength "+ago(Math.min(h.KA,h.KB,h.HO))+"."}:{id:"HK",why:"Today only technique at home."};
-  if(r.id==="RS") return r;
-  if(!strOK||c.cyc===6) return {id:h.skN<h.skT&&!gymSkOff()?"SK":"RS",why:"No heavy strength training today."};
-  var best=[["KA",h.KA],["KB",h.KB],["KC",h.C]].filter(function(x){return !(x[0]==="KA"&&h.ranToday)&&!(x[0]==="KC"&&(h.oaY||painU("kc")));}).sort(function(a,b){return cap(b[1])-cap(a[1]);})[0];
-  if(best&&best[1]>=3) return {id:best[0],why:(h.ranToday&&best[0]!=="KA"?"Already ran today, so no "+NAMES.KA+" today. ":"")+NAMES[best[0]]+" "+ago(best[1])+"."};
-  return {id:selSk().length?"SK":"RS",why:"Strength sessions were done recently. Today "+(selSk().length?"technique.":"mobility.")};
-}
 function absFor(id){
   var i=D.abs%ABS.length; if((id==="KA"||id==="SK"||id==="HK")&&i===1) i=2; if(id==="KC"&&i===2) i=3;
   var mini=id==="CH"||id==="TE"||id==="DL"||D.short;
@@ -2647,6 +2647,39 @@ function absFor(id){
   return {i:i,rounds:mini?4:8,mini:mini};
 }
 function COOLS_KICK(){return COOLS.kick.items.map(function(x){return F(x[1],x[2],[x[0]]);});}
+/* A-100: the week preview simulation (A-015) – its state WK and the strip words WKSYM/WKS/WDN stay with the views in 52-views.js. */
+function wkKey(){var l=D.logs[D.logs.length-1],dy=D.days[TODAY]||{};return [TODAY,D.logs.length,l?l.d+l.id+(l.rpe||0):"",D.focus,D.emph,D.loc,D.short,D.start,D.kickDays.join(),JSON.stringify(D.skills),(D.fav||[]).join(),nev().join(),JSON.stringify(D.home),gymKey(),!!dy.noKick,lvl(),JSON.stringify(D.pause),JSON.stringify(D.pain),JSON.stringify(D.opt),dy.ready||0,dy.ex||"",dy.fo||""].join("|");}
+function wkLog(id,s,c){var o={d:TODAY,id:id,t:NAMES[id],rpe:id==="RS"?4:6,sim:1};
+  if(c&&!isRun(o)&&id!=="KI"){var ss=S(id,c),sk=[];ss.blocks.forEach(function(b){if(D.short&&b.p>1)return;if(b.skill&&sk.indexOf(b.skill)<0)sk.push(b.skill);if(b.mu&&sk.indexOf("mu")<0)sk.push("mu");});o.lg=legSets(ss,c,id)>=6?1:0;o.vs=volSets(ss,c,id);o.sk=sk;o._min=ss.min;o._goal=ss.goal;}
+  if(isRun(o)){o.km=runPlan(id).km;o.min=Math.round(o.km*6.5);}
+  return o;}
+function weekPlan(){var k=wkKey();if(WK.plan&&WK.key===k)return WK.plan;
+  var D0=D,T0=TODAY,out=[];
+  onDay(T0);cycWk(T0);patDates("");idIdx();trDays();/* A-038: the real state's history caches are current before they serve the copy */
+  WK.sim=true;try{/* A-038: the entries are shared read-only (the simulation only adds its own), the rest is a deep copy. */
+    var lg0=D0.logs,SH={ex:D0.ex,pr:D0.pr,days:D0.days},rd={},d14=addD(T0,-14);Object.keys(D0.days||{}).forEach(function(q){if(q>=d14)rd[q]=D0.days[q];});
+    D0.logs=[];D0.ex={};D0.pr={};D0.days=rd;try{D=JSON.parse(JSON.stringify(D0));}finally{D0.logs=lg0;D0.ex=SH.ex;D0.pr=SH.pr;D0.days=SH.days;}D.logs=lg0.slice();D.ex=SH.ex;D.pr=SH.pr;
+    /* progress (ex) and records (pr) are only read by the simulation and shared like the entries, day progress is
+       copied for the last 14 days only;
+       the history caches of the real state serve the copy (they only extend without changing the originals) */
+    var SV=[ODC,CWC,RHC,IDI,TDI],fk=function(C){return C&&C.L===lg0&&C.D===D0&&C.n===lg0.length&&C.last===lg0[lg0.length-1]?Object.assign({},C,{L:D.logs,D:D}):C;};
+    ODC=fk(ODC);CWC=fk(CWC);RHC=fk(RHC);IDI=fk(IDI);TDI=fk(TDI);if(CWC!==SV[1])CWC.r={};if(RHC!==SV[2])RHC.m={};
+    for(var i=0;i<7;i++){var s=addD(T0,i);TODAY=s;updNames();var dy=day(s),c=ctx(s),td=onDay(s).filter(isTrain),e;
+      if(i===0&&td.length){var l=td[td.length-1];e={id:l.id,done:1,leg:legLog(l)};}
+      else if(pauseOn(s)){e={id:"RS",pause:1,why:"Training paused."};}
+      else if(i===0&&dy.ex&&own(EXA,dy.ex)){var xl=wkLog("EX",s,c);xl.lg=dy.ex!=="u"?1:0;xl.xa=dy.ex;addLog(xl);e={id:"EX",why:"",leg:!!xl.lg,min:xl._min,goal:xl._goal,vs:xl.vs};delete xl._min;delete xl._goal;}
+      else if(i===0&&foDay(dy)){var fid=foId(dy.fo,s),fl=wkLog(fid,s,c);addLog(fl);e={id:fid,why:"",fo:dy.fo,leg:legLog(fl),min:fl._min,goal:fl._goal,vs:fl.vs};delete fl._min;delete fl._goal;}/* A-088: today's own focus choice */
+      else{var r=recAll(s,i===0&&dy.noKick),id=r.id;
+        if(r.btn==="train"&&id!=="RS")id=recTrain(s,D.loc,i===0&&dy.noKick).id;
+        else if(r.btn==="train"&&D.loc==="h")id=recTrain(s,"h",i===0&&dy.noKick).id;
+        var lg=wkLog(id,s,c);addLog(lg);
+        e={id:id,why:r.why,leg:legLog(lg),min:lg._min,goal:lg._goal,vs:lg.vs};delete lg._min;delete lg._goal;}
+      e.d=s;e.name=e.pause?W("paused"):NAMES[e.id];e.kick=isKick(s);e.dl=dlWk(s,c);e.run=e.id==="RE"||e.id==="RH"||e.id==="RI";e.rest=e.id==="RS";out.push(e);}
+  }finally{D=D0;TODAY=T0;WK.sim=false;if(typeof SV!=="undefined"&&SV){ODC=SV[0];CWC=SV[1];RHC=SV[2];IDI=SV[3];TDI=SV[4];}updNames();}
+  WK.key=k;WK.plan=out;return out;}
+function wkInfo(e){if(e.run){var ri=runInfo(e.id);return {goal:ri.p.split(". ")[0]+".",dur:ri.h};}
+  if(e.id==="KI")return {goal:"Your class, with mobility before and after.",dur:"class + ≈ 13 min mobility"};
+  return {goal:e.goal||"",dur:e.min?"≈ "+e.min+" min":""};}
 /* ================= Morning routine (home, mat, right after waking) =================
    Built on: gentle start without deep loaded spinal flexion in the first hour (discs are fully hydrated after sleep),
    RAMP order (raise, activate, mobilise), daily CARs for joint health, then one focus module by need. */
@@ -3392,38 +3425,6 @@ var WK={sel:-1,key:"",plan:null,sim:false};
 var WKSYM={KA:"⚔",KB:"⚔",KC:"⚔",CH:"⚔",HO:"⚔",SK:"✦",HK:"✦",RS:"☾",DL:"▽",TE:"◎",RE:"➶",RH:"➶",RI:"➶",KI:"✊",OW:"⚔",EX:"⚔"};
 var WKS={KA:"Pull & push",KB:"Volume",KC:"Legs",CH:"Trial",HO:"Home",SK:"Skill",HK:"Skill",RS:"Rest",DL:"Deload",TE:"Test",RE:"Easy run",RH:"Hard run",RI:"Intervals",KI:"Kick",OW:"Own",EX:"Express"};
 var WDN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-function wkKey(){var l=D.logs[D.logs.length-1],dy=D.days[TODAY]||{};return [TODAY,D.logs.length,l?l.d+l.id+(l.rpe||0):"",D.focus,D.emph,D.loc,D.short,D.start,D.kickDays.join(),JSON.stringify(D.skills),(D.fav||[]).join(),nev().join(),JSON.stringify(D.home),gymKey(),!!dy.noKick,lvl(),JSON.stringify(D.pause),JSON.stringify(D.pain),JSON.stringify(D.opt),dy.ready||0,dy.ex||"",dy.fo||""].join("|");}
-function wkLog(id,s,c){var o={d:TODAY,id:id,t:NAMES[id],rpe:id==="RS"?4:6,sim:1};
-  if(c&&!isRun(o)&&id!=="KI"){var ss=S(id,c),sk=[];ss.blocks.forEach(function(b){if(D.short&&b.p>1)return;if(b.skill&&sk.indexOf(b.skill)<0)sk.push(b.skill);if(b.mu&&sk.indexOf("mu")<0)sk.push("mu");});o.lg=legSets(ss,c,id)>=6?1:0;o.vs=volSets(ss,c,id);o.sk=sk;o._min=ss.min;o._goal=ss.goal;}
-  if(isRun(o)){o.km=runPlan(id).km;o.min=Math.round(o.km*6.5);}
-  return o;}
-function weekPlan(){var k=wkKey();if(WK.plan&&WK.key===k)return WK.plan;
-  var D0=D,T0=TODAY,out=[];
-  onDay(T0);cycWk(T0);patDates("");idIdx();trDays();/* A-038: the real state's history caches are current before they serve the copy */
-  WK.sim=true;try{/* A-038: the entries are shared read-only (the simulation only adds its own), the rest is a deep copy. */
-    var lg0=D0.logs,SH={ex:D0.ex,pr:D0.pr,days:D0.days},rd={},d14=addD(T0,-14);Object.keys(D0.days||{}).forEach(function(q){if(q>=d14)rd[q]=D0.days[q];});
-    D0.logs=[];D0.ex={};D0.pr={};D0.days=rd;try{D=JSON.parse(JSON.stringify(D0));}finally{D0.logs=lg0;D0.ex=SH.ex;D0.pr=SH.pr;D0.days=SH.days;}D.logs=lg0.slice();D.ex=SH.ex;D.pr=SH.pr;
-    /* progress (ex) and records (pr) are only read by the simulation and shared like the entries, day progress is
-       copied for the last 14 days only;
-       the history caches of the real state serve the copy (they only extend without changing the originals) */
-    var SV=[ODC,CWC,RHC,IDI,TDI],fk=function(C){return C&&C.L===lg0&&C.D===D0&&C.n===lg0.length&&C.last===lg0[lg0.length-1]?Object.assign({},C,{L:D.logs,D:D}):C;};
-    ODC=fk(ODC);CWC=fk(CWC);RHC=fk(RHC);IDI=fk(IDI);TDI=fk(TDI);if(CWC!==SV[1])CWC.r={};if(RHC!==SV[2])RHC.m={};
-    for(var i=0;i<7;i++){var s=addD(T0,i);TODAY=s;updNames();var dy=day(s),c=ctx(s),td=onDay(s).filter(isTrain),e;
-      if(i===0&&td.length){var l=td[td.length-1];e={id:l.id,done:1,leg:legLog(l)};}
-      else if(pauseOn(s)){e={id:"RS",pause:1,why:"Training paused."};}
-      else if(i===0&&dy.ex&&own(EXA,dy.ex)){var xl=wkLog("EX",s,c);xl.lg=dy.ex!=="u"?1:0;xl.xa=dy.ex;addLog(xl);e={id:"EX",why:"",leg:!!xl.lg,min:xl._min,goal:xl._goal,vs:xl.vs};delete xl._min;delete xl._goal;}
-      else if(i===0&&foDay(dy)){var fid=foId(dy.fo,s),fl=wkLog(fid,s,c);addLog(fl);e={id:fid,why:"",fo:dy.fo,leg:legLog(fl),min:fl._min,goal:fl._goal,vs:fl.vs};delete fl._min;delete fl._goal;}/* A-088: today's own focus choice */
-      else{var r=recAll(s,i===0&&dy.noKick),id=r.id;
-        if(r.btn==="train"&&id!=="RS")id=recTrain(s,D.loc,i===0&&dy.noKick).id;
-        else if(r.btn==="train"&&D.loc==="h")id=recTrain(s,"h",i===0&&dy.noKick).id;
-        var lg=wkLog(id,s,c);addLog(lg);
-        e={id:id,why:r.why,leg:legLog(lg),min:lg._min,goal:lg._goal,vs:lg.vs};delete lg._min;delete lg._goal;}
-      e.d=s;e.name=e.pause?W("paused"):NAMES[e.id];e.kick=isKick(s);e.dl=dlWk(s,c);e.run=e.id==="RE"||e.id==="RH"||e.id==="RI";e.rest=e.id==="RS";out.push(e);}
-  }finally{D=D0;TODAY=T0;WK.sim=false;if(typeof SV!=="undefined"&&SV){ODC=SV[0];CWC=SV[1];RHC=SV[2];IDI=SV[3];TDI=SV[4];}updNames();}
-  WK.key=k;WK.plan=out;return out;}
-function wkInfo(e){if(e.run){var ri=runInfo(e.id);return {goal:ri.p.split(". ")[0]+".",dur:ri.h};}
-  if(e.id==="KI")return {goal:"Your class, with mobility before and after.",dur:"class + ≈ 13 min mobility"};
-  return {goal:e.goal||"",dur:e.min?"≈ "+e.min+" min":""};}
 function weekHTML(){var P=weekPlan(),legs=P.filter(function(e){return e.leg;}).length,runs=P.filter(function(e){return e.run;}).length,dl=P.some(function(e){return e.dl;});
   var h='<section class="wk" aria-label="'+esc(W("week"))+'"><h2 class="q">'+esc(W("week"))+'</h2><div class="wkr" role="group">';
   P.forEach(function(e,i){var on=WK.sel===i,cls="wkd"+(i===0?" now":"")+(e.done?" done":"")+(e.rest?" rest":"")+(e.dl?" dl":"")+(on?" on":"");

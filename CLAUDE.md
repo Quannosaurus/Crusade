@@ -16,7 +16,7 @@ A personal training app (calisthenics, gym, running, mobility, kickboxing days) 
 |---|---|
 | `src/head.html` | HTML head, all CSS (theme variables per `body[data-theme]`), header/nav markup |
 | `src/pics.js` | Pose pictograms (SVG from joint angles), `picFor(name)` |
-| `src/app/NN-name.js` | The whole app logic in 22 parts (about 4,700 lines; map below). `tools/build.py` joins them in sorted order, byte for byte, into one script: one function wrapper spans all parts (`00-storage.js` opens it, `63-boot.js` closes it), so a part is not a script on its own. A new part needs only a file name that sorts into the right place (A-096) |
+| `src/app/NN-name.js` | The whole app logic in 23 parts (about 4,700 lines; map below). `tools/build.py` joins them in sorted order, byte for byte, into one script: one function wrapper spans all parts (`00-storage.js` opens it, `63-boot.js` closes it), so a part is not a script on its own. A new part needs only a file name that sorts into the right place (A-096) |
 | `src/icons/`, `src/fonts/` | App icons, self-hosted fonts (OFL) |
 | `tools/build.py` | Builds the PWA into the **repo root** (`index.html`, `app.js`, `app.css`, `sw.js`, manifest, icons, fonts) and `.build/index.html` (single file for tests); every file list is sorted, so the build is byte-identical on macOS and Linux (A-048, `t61`) |
 | `tools/record-fixture.js` | Re-records `tests/fixtures/t31-nogoal.json` and prints the changed days per profile by kind (session type / exercises / order / estimate only); `--check` writes nothing. Only with a documented rule change (A-034) |
@@ -96,20 +96,21 @@ Internal IDs and data keys never change, only the display name:
 ## Map of `src/app/` (A-096)
 | Part | Contents |
 |---|---|
-| `00-storage.js` | wrapper start, embedding guard, dates, `fresh`, `load`, migrations (`migTitles`, `migNames`, `migKeys`), `cleanImport`, backup, restore |
+| `00-storage.js` | wrapper start, embedding guard, dates, `fresh`, `load`, migrations (`migTitles`, `migNames`, `migKeys` with `migName`/`migSum`/`migKeyOf`; their tables `MIGN`/`MIGS`/`MIGK`/`MIGKX` too), `cleanImport`, backup, restore |
 | `10-catalogue.js` | building blocks `P`/`F`/`I`/`T`, equipment, Field kit, gym profiles (`gymReq`), catalogue (`GYMX…`, `favCatalog`), patterns |
-| `20-sessions.js` | names, `postBlocks`, `S()`/`S1()` – the session pipeline |
+| `20-sessions.js` | names, load estimate (`logMin`, `loadStat`), `postBlocks`, `S()`/`S1()` – the session pipeline |
 | `21-express.js` · `22-together.js` | Express · Train together |
 | `23-replace.js` | replacement steps: Never, gym, pain, additions, plan duplicates |
 | `24-design.js` | duration: `estMin`, `design`/`design0`, fill steps |
 | `25-plans.js` | the plans `S0`, Core Blitz |
 | `30-progression.js` | targets from the entries, step ladder |
-| `31-recommend.js` | readiness, pause and comeback |
-| `32-volume.js` | set band, `bandFit`, `peakGuard`, the recommender `recAll0` |
+| `31-recommend.js` | accent blocks, readiness, pause and comeback, history (`hist`), the recommender (`recAll`/`recAll0`, `i80`, `recTrain`, `easyPick`, `chGap`/`chDue`, `restDue`) |
+| `32-volume.js` | set band, `bandFit`, `planDedup`, `swapOpts`, `bandSwap`, `peakGuard`, Core Blitz choice (`absFor`) |
 | `40-routines.js` | morning routine, cool-down |
 | `50-item.js` | the exercise row `itemHTML`, `rounds` |
 | `51-goals.js` | goals |
-| `52-views.js` | onboarding, Today, week preview `weekPlan`, training, run, own workout, guide |
+| `33-week.js` | the week preview simulation (`wkKey`, `wkLog`, `weekPlan`, `wkInfo`; A-100) – its state `WK` and the strip words stay in `52-views.js` |
+| `52-views.js` | onboarding, Today, week strip `weekHTML`, training, run, own workout, guide |
 | `53-words.js` | themes and UI words |
 | `54-stats.js` | ranks, honours, statistics, Status, `rescue` |
 | `55-more.js` | gym UI, More, `render0`/`render` |
