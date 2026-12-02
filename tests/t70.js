@@ -38,7 +38,7 @@ const items=s=>{const a=[];s.blocks.forEach((b,bi)=>b.items.forEach((it,ii)=>a.p
 const OLDLV={up:0,lo:2,last:15};
 function oldBk(k){const D=k.D();D.focus='bal';D.emph='glutes';D.onb=true;D.start='2025-01-06';D.loc='g';Object.assign(D.profile,{pull:3,dips:5,push:12,hang:30});
   const L=[];for(let wk=0;wk<60;wk++){const d=addD('2025-01-06',wk*7);
-    L.push({d:addD(d,2),id:'KC',t:'Strength C',rpe:6,min:70,ex:{'g_ht#0':[10,40+wk*1.5],'c_sq#0':[8,30+wk]},vs:{pull:0,push:0,legs:6,hinge:8,core:3}});
+    L.push({d:addD(d,2),id:'KC',t:'Strength C',rpe:6,min:70,ex:{'g_ht#0':[10,40+wk*1.5],'l_sq#0':[8,30+wk]},vs:{pull:0,push:0,legs:6,hinge:8,core:3}});
     if(wk%2===0)L.push({d:addD(d,4),id:'CH',t:'Skill Trial',rpe:7,min:65,tv:{pull:3+Math.floor(wk/8),lb:12+(wk%5)},ex:{'test:lb':[12+(wk%5),40+wk*1.5],'test:pull':[3+Math.floor(wk/8),0]}});}
   D.logs=L;D.ex={'g_ht#0':{r:10,w:128.5,d:L[L.length-2].d,hold:false,n:'Barbell hip thrust',stall:0}};D.pr={'test:lb':{sc:128516,r:16,w:128.5,d:'2026-02-20',n:'Barbell hip thrust'}};
   return k.bkJSON();}

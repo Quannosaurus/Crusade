@@ -31,13 +31,13 @@ Object.values(items).forEach(it=>{D.loc='g';const g=k.kitGroup(it),want=TBL.grou
   D.loc='h';const h=k.kitGroup(it),wh=TBL.group(it.k,'',true);if(wh!==undefined&&k.curVar(it,'h')>=0&&TBL.HOME_GROUP[TBL.pk(it.k)]&&h!==wh)issue('group (home) '+it.k+': '+h+' (doctrine '+wh+')');});
 D.loc='g';
 // copies share the key's pattern (Field kit "mx_", favourite "fav_")
-[['mx_c_sq','legs'],['fav_g_ht','hinge'],['mx_c_calf',''],['fav_g_ab',''],['mx_u_tri','push']].forEach(([key,p])=>{if(k.itPat({k:key})!==p)issue('copy '+key+': '+k.itPat({k:key})+' ≠ '+p);});
+[['mx_l_sq','legs'],['fav_g_ht','hinge'],['mx_c_calf',''],['fav_g_ab',''],['mx_u_tri','push']].forEach(([key,p])=>{if(k.itPat({k:key})!==p)issue('copy '+key+': '+k.itPat({k:key})+' ≠ '+p);});
 // 3 leg keys: legs + hinge only (calf raises and abduction out), derived
 TBL.ROWS.forEach(r=>{const leg=TBL.ROWS.some(x=>x[0]===r[0]&&(x[1]==='*'||x===TBL.ROWS.find(y=>y[0]===r[0]))&&(x[2]==='legs'||x[2]==='hinge'));if(!!k.LEGK.test(r[0])!==leg)issue('LEGK '+r[0]+': '+k.LEGK.test(r[0])+' (doctrine '+leg+')');});
 ['c_calf','g_ab','mx_g_ab','c_gm'].forEach(q=>{if(k.LEGK.test(q))issue(q+' still a leg key');});
 // legSets / volSets: calf raises and abduction never count, knee flexion counts for hinge (A-064)
 {const find=key=>Object.values(items).find(it=>it.k===key);const mk=(arr)=>({blocks:[{name:'x',p:1,rest:60,items:arr.map(([key,v])=>{const it=Object.assign({},find(key));it.fx=v;it.ts=3;return it;})}]});
- const c=k.ctx(TD);let s=mk([['c_calf',0],['g_ab',0],['c_sq',0]]);if(k.legSets(s,c,'KC')!==3)issue('legSets counts calf raises/abduction: '+k.legSets(s,c,'KC'));
+ const c=k.ctx(TD);let s=mk([['c_calf',0],['g_ab',0],['l_sq',0]]);if(k.legSets(s,c,'KC')!==3)issue('legSets counts calf raises/abduction: '+k.legSets(s,c,'KC'));
  let v=k.volSets(s,c,'KC');if(v.legs!==3||v.hinge!==0)issue('volSets calf/abduction: '+JSON.stringify(v));
  s=mk([['c_rdl',2],['c_rdl',0],['b_jump',1],['b_jump',0],['u_tri',0],['u_cur',3],['u_cur',0]]);v=k.volSets(s,c,'KC');
  if(v.legs!==3||v.hinge!==9||v.push!==3||v.pull!==3)issue('volSets variant mapping: '+JSON.stringify(v)+' (legs 3, hinge 9, push 3, pull 3)');
@@ -57,12 +57,12 @@ TBL.ROWS.forEach(r=>{const leg=TBL.ROWS.some(x=>x[0]===r[0]&&(x[1]==='*'||x===TB
 // 7 Field kit / Never replacement group follows the pattern (never by name for pattern items)
 {D.loc='g';D.kit=[];k.day().kit=true;const s=k.S('KA',k.ctx(TD));s.blocks.forEach(b=>b.items.forEach(it=>{if(!it.kx||!it.k)return;const orig=TBL.group(it.k,'',false);if(orig!==undefined&&it.kx!==orig)issue('Field kit replacement group '+it.k+': '+it.kx+' (doctrine '+orig+')');}));k.day().kit=false;}
 // 8 old logs read by the new mapping, unchanged
-{const old={d:'2026-11-14',id:'KC',t:'KC',rpe:6,vm:1,abs:1,vs:{pull:6,push:3,legs:9,hinge:9,core:3},ex:{'c_calf#0':[15,40],'c_rdl#2':[6,0],'b_jump#1':[10,0],'x_be#0':[12,10],'u_tri#0':[12,15],'u_cur#3':[5,0],'c_sq#0':[8,60]}};
+{const old={d:'2026-11-14',id:'KC',t:'KC',rpe:6,vm:1,abs:1,vs:{pull:6,push:3,legs:9,hinge:9,core:3},ex:{'c_calf#0':[15,40],'c_rdl#2':[6,0],'b_jump#1':[10,0],'x_be#0':[12,10],'u_tri#0':[12,15],'u_cur#3':[5,0],'l_sq#0':[8,60]}};
  const v0={d:'2026-11-13',id:'KB',t:'KB',rpe:6,vs:{pull:4,push:4,legs:3,hinge:9,core:0},ex:{'g_ab#0':[15,30]}};
  const neu={d:'2026-11-12',id:'KB',t:'KB',rpe:6,vm:2,vs:{pull:5,push:5,legs:0,hinge:0,core:4},ex:{'c_calf#0':[15,40],'b2_tr#0':[12,20]}};
  D.logs=[{d:'2026-10-01',id:'KA',t:'KA',rpe:6,vs:{pull:0,push:0,legs:0,hinge:0,core:0}},neu,v0,old];let snap=JSON.stringify(D.logs);
  /* A-064: a vm 3 log moves its knee-flexion sets legs → hinge and the adductor plank core → none */
- const v3={d:'2026-11-11',id:'KC',t:'KC',rpe:6,vm:3,vs:{pull:0,push:0,legs:9,hinge:3,core:3},ex:{'c_rdl#1':[10,40],'r_sp2#2':[30,0],'c_sq#0':[8,60]}};D.logs.splice(1,0,v3);snap=JSON.stringify(D.logs);
+ const v3={d:'2026-11-11',id:'KC',t:'KC',rpe:6,vm:3,vs:{pull:0,push:0,legs:9,hinge:3,core:3},ex:{'c_rdl#1':[10,40],'r_sp2#2':[30,0],'l_sq#0':[8,60]}};D.logs.splice(1,0,v3);snap=JSON.stringify(D.logs);
  const t=k.vs7(TD);const want={pull:5+4+6+3,push:5+3+4+3+3,legs:0+3+(9-3+3)+(9-3),hinge:0+(9-3)+(9-3+3)+(3+3),core:4+0+(3-3+4)+(3-3)};
  Object.keys(want).forEach(q=>{if(t[q]!==want[q])issue('old logs by the new mapping: '+q+' '+t[q]+' (expected '+want[q]+')');});
  if(JSON.stringify(D.logs)!==snap)issue('old logs were changed');

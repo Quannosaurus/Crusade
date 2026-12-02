@@ -30,7 +30,7 @@ const ROWS=[
   ...'z_frr z_upr z_btr'.split(' ').map(k=>[k,'*','','shoulder']),
   ...'z_bcu z_ccu z_spc z_bbc'.split(' ').map(k=>[k,'*','','arms']),['z_scr','*','','calf'],
   // legs (knee-dominant)
-  ...'c_sq c_lu g_bss g_su gl_sq h_sq'.split(' ').map(k=>[k,'*','legs','knee']),
+  ...'l_sq c_lu g_bss g_su gl_sq h_sq'.split(' ').map(k=>[k,'*','legs','knee']),
   // hinge = hip extension (x_be bench and a_hyp included)
   ...'g_ht g_kb g_rdl g_fp g_45 b_gl a_hyp gl_ht gl_rdl'.split(' ').map(k=>[k,'*','hinge','hip']),
   // A-064 (doctrine of the Captain): knee flexion trains the hamstrings and counts to the posterior chain (hinge, group hip)
@@ -52,7 +52,7 @@ const ROWS=[
   // pattern-free accessory (leg accessory: calf raises and abduction never count for legs)
   ['c_calf','*','','calf'],['c_tib','*','','calf'],['g_ab','*','','hipab'],['c_gm','*','','hipab'],['kp_cop','*','','hipad'],
   ['b2_cu','*','','arms'],['fa_rc','*','','fore'],['fa_wc','*','','fore'],
-  ...'c_rf sh_er sh_fp sh_sa sh_y u_lat u_rd h_fp'.split(' ').map(k=>[k,'*','','shoulder']),
+  ...'c_rf s_er sh_fp sh_sa sh_y u_lat u_rd h_fp'.split(' ').map(k=>[k,'*','','shoulder']),
   ['fl_h','*','','pull'],['km_front','*','','core'],['km_horse','*','','core'],['km_side','*','','core'],['s_hang','*','','pull'],['pl_h','*','','push'],['hk_pl','*','','push']];
 // Home view: the group follows the shown variant's pattern (x_be at home: superman holds → core).
 const HOME_GROUP={x_be:'core'};

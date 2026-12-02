@@ -30,10 +30,10 @@ D.loc='g';x.k.day().kit=true;const nm=tapChanges(x,'KB',5);x.k.day().kit=false;
 const keys=Object.keys(D.vr);
 ['g|','h|','m|'].forEach(p=>{if(!keys.some(q=>q.indexOf(p)===0))issue('no variant choice recorded for '+p+' (taps g'+ng+' h'+nh+' m'+nm+')');});
 // add the other real key shapes so every form is covered: fixed item, iso, mx_ and fav_ keys
-Object.assign(D.vr,{'g|f:Rowing machine':1,"h|f:World's greatest stretch":0,'h|hsw':2,'m|mx_c_sq':3,'g|fav_g_ht':1,'h|f:Transition on a Smith machine, low bar, feet on floor':1,'g|f:45° back extension':2});
-D.ex={'c_sq#0':{r:8,w:60,d:'2026-11-09',hold:false,n:'Barbell back squat'},'mx_c_sq#2':{r:12,w:0,d:'2026-11-10',hold:false,n:'Bodyweight squat'},'fav_g_ht#1':{r:10,w:40,d:'2026-11-09',hold:false,n:'Hip thrust machine'}};
-D.pr={'c_sq#0':{sc:60008,r:8,w:60,d:'2026-11-09',n:'Barbell back squat'},'iso:hsw':{sc:30,r:30,w:0,d:'2026-11-09',n:'Wall hold (s)'},'test:pull':{sc:10,r:10,w:0,d:'2026-11-08',n:'Pull-ups'},'run:pace5':{p:6.1,d:'2026-11-10'},'run:long':{km:12,d:'2026-11-11'}};
-D.kitD={c_sq:'2026-11-10',b_pu:'2026-11-10'};D.logs=[{d:'2026-11-10',id:'KB',t:'Volume day',rpe:6,ex:{'mx_c_sq#2':[12,0],'iso:hsw':[30,0]},tv:{pull:10}}];
+Object.assign(D.vr,{'g|f:Rowing machine':1,"h|f:World's greatest stretch":0,'h|hsw':2,'m|mx_l_sq':3,'g|fav_g_ht':1,'h|f:Transition on a Smith machine, low bar, feet on floor':1,'g|f:45° back extension':2});
+D.ex={'l_sq#0':{r:8,w:60,d:'2026-11-09',hold:false,n:'Barbell back squat'},'mx_l_sq#2':{r:12,w:0,d:'2026-11-10',hold:false,n:'Bodyweight squat'},'fav_g_ht#1':{r:10,w:40,d:'2026-11-09',hold:false,n:'Hip thrust machine'}};
+D.pr={'l_sq#0':{sc:60008,r:8,w:60,d:'2026-11-09',n:'Barbell back squat'},'iso:hsw':{sc:30,r:30,w:0,d:'2026-11-09',n:'Wall hold (s)'},'test:pull':{sc:10,r:10,w:0,d:'2026-11-08',n:'Pull-ups'},'run:pace5':{p:6.1,d:'2026-11-10'},'run:long':{km:12,d:'2026-11-11'}};
+D.kitD={l_sq:'2026-11-10',b_pu:'2026-11-10'};D.logs=[{d:'2026-11-10',id:'KB',t:'Volume day',rpe:6,ex:{'mx_l_sq#2':[12,0],'iso:hsw':[30,0]},tv:{pull:10}}];
 const before={KA:shownVars(x.k,'KA','g'),HO:shownVars(x.k,'HO','h')};x.k.day().kit=true;before.KB=shownVars(x.k,'KB','m');x.k.day().kit=false;
 // other composite-key fields: same keys (values of run records are normalised by cleanImport, so keys and core values)
 const rest=E=>canon({ex:Object.keys(E.ex).sort(),pr:Object.keys(E.pr).sort().map(q=>q+':'+(E.pr[q].sc||0)+':'+(E.pr[q].km||0)+':'+(E.pr[q].p||0)),kitD:E.kitD,fav:E.fav,logs:E.logs});
@@ -56,14 +56,14 @@ const txtFile=x.k.bkJSON();D.tab='mehr';x.k.render();x.$('[data-a=exp]').click()
 // 4 crafted keys are refused, real ones kept, values clamped
 {const y=boot();y.k.today(TD);const ci=y.k.cleanImport;
  const evil=JSON.parse('{"profile":{},"logs":[],"vr":{"__proto__":{"polluted":1},"g|__proto__":3,"h|constructor":2,"constructor":1,"prototype":1,"m|f:__proto__":1,"x|pull":1,"G|a_row":1,"g||a_row":1,"g|A_ROW":1,"g|a_row ":1,"g|f:<img src=x>":1,"g|f:":1,"g|":1,"|a_row":1,"gh|a_row":1,"g|f:a\\u0000b":1}}');
- evil.vr['g|'+'a'.repeat(61)]=1;evil.vr['g|f:'+'A'.repeat(91)]=1;evil.vr['g|a_row']=99;evil.vr['h|b_pu']=-5;evil.vr['m|mx_c_sq']='7';evil.vr['g|f:Rowing machine']=2.9;
+ evil.vr['g|'+'a'.repeat(61)]=1;evil.vr['g|f:'+'A'.repeat(91)]=1;evil.vr['g|a_row']=99;evil.vr['h|b_pu']=-5;evil.vr['m|mx_l_sq']='7';evil.vr['g|f:Rowing machine']=2.9;
  const b=ci(evil),ks=Object.keys(b.vr).sort();
- if(ks.join()!==['g|a_row','g|f:Rowing machine','h|b_pu','m|mx_c_sq'].sort().join())issue('crafted keys not refused / real keys lost: '+JSON.stringify(ks));
- if(b.vr['g|a_row']!==20||b.vr['h|b_pu']!==0||b.vr['m|mx_c_sq']!==7||b.vr['g|f:Rowing machine']!==2)issue('values not clamped to 0–20 integers '+JSON.stringify(b.vr));
+ if(ks.join()!==['g|a_row','g|f:Rowing machine','h|b_pu','m|mx_l_sq'].sort().join())issue('crafted keys not refused / real keys lost: '+JSON.stringify(ks));
+ if(b.vr['g|a_row']!==20||b.vr['h|b_pu']!==0||b.vr['m|mx_l_sq']!==7||b.vr['g|f:Rowing machine']!==2)issue('values not clamped to 0–20 integers '+JSON.stringify(b.vr));
  if(Object.getPrototypeOf(b.vr)!==y.w.Object.prototype||({}).polluted||y.w.Object.prototype.polluted||b.vr.polluted)issue('prototype pollution through vr');
  const many={};for(let i=0;i<400;i++)many['g|k'+i]=1;if(Object.keys(ci({profile:{},logs:[],vr:many}).vr).length>300)issue('more than 300 keys accepted');
  // other fields keep refusing junk
- const j=ci({profile:{},logs:[],ex:{'__proto__':{r:1},'g|c_sq#0':{r:1},'<x>#0':{r:1}},pr:{'__proto__':{sc:1},'<b>':{sc:1}},kitD:{'__proto__':'2026-11-10','g|c_sq':'2026-11-10',c_sq:'bad'},fav:['x'.repeat(95),{}]});
+ const j=ci({profile:{},logs:[],ex:{'__proto__':{r:1},'g|l_sq#0':{r:1},'<x>#0':{r:1}},pr:{'__proto__':{sc:1},'<b>':{sc:1}},kitD:{'__proto__':'2026-11-10','g|l_sq':'2026-11-10',l_sq:'bad'},fav:['x'.repeat(95),{}]});
  if(Object.keys(j.ex).length||Object.keys(j.pr).length||(j.kitD&&Object.keys(j.kitD).length)||j.fav.length)issue('junk in ex/pr/kitD/fav accepted '+canon({ex:j.ex,pr:j.pr,kitD:j.kitD,fav:j.fav}));
  if(y.errs.length)issue('crafted: JS errors '+y.errs.join('; '));}
 // 5 old backups load: no vr, bare keys of the old form, empty vr

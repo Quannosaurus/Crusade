@@ -42,7 +42,7 @@ const sig=(k,id)=>JSON.stringify(k.S(id,k.ctx(k.today())).blocks.map(b=>[b.name,
  k.setGoal('mu');if(D.goal.v!==1||!/2\/5 explosive/.test(k.goalLine())&&!/6\/8 pull-ups/.test(k.goalLine()))issue('mu line '+k.goalLine());
  k.setGoal('fl');if(D.goal.v!==2)issue('fl default stage '+D.goal.v);
  // kg goal from history (Barbell back squat in D.ex), run goals from records
- D.ex['c_sq#0']={r:8,w:60,d:'2026-11-10',n:'Barbell back squat'};D.ex['c_rdl#0']={r:8,w:200,d:'2026-11-10',n:'Barbell hip thrust'};
+ D.ex['l_sq#0']={r:8,w:60,d:'2026-11-10',n:'Barbell back squat'};D.ex['c_rdl#0']={r:8,w:200,d:'2026-11-10',n:'Barbell hip thrust'};
  if(k.goalCur('sq')!==60)issue('sq current '+k.goalCur('sq'));k.setGoal('sq');if(D.goal.v!==65)issue('sq default '+D.goal.v);
  if(k.goalCur('rdl')!==0)issue('rdl reads a wrong exercise '+k.goalCur('rdl'));
  D.pr['run:long']={km:3.2,d:'2026-11-10'};k.setGoal('d5');if(!/step 4 of 5 · 3\.2\/4 km/.test(k.goalLine()))issue('d5 line '+k.goalLine());

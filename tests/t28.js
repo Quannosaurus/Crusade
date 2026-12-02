@@ -52,7 +52,7 @@ PROF.forEach(p=>{const {k,errs}=boot();setup(k,p);const D=k.D(),T=k.today();
 // Flow, logging, records, next day, preview, Limited time, backups
 {const {w,k,errs}=boot();setup(k,PROF[0]);const D=k.D(),T=k.today(),doc=w.document;
   D.start=addD(T,-10);D.logs=[{d:addD(T,-5),id:'KC',t:'KC',rpe:6,lg:1},{d:addD(T,-3),id:'KB',t:'KB',rpe:6,lg:0}];
-  D.kit=['k'];D.tab='train';D.pr['c_sq#0']={sc:120*1000+8,r:8,w:120,d:addD(T,-5),n:'Barbell back squat'};D.ex['c_sq#0']={r:8,w:120,d:addD(T,-5),hold:false,n:'Barbell back squat',stall:0};
+  D.kit=['k'];D.tab='train';D.pr['l_sq#0']={sc:120*1000+8,r:8,w:120,d:addD(T,-5),n:'Barbell back squat'};D.ex['l_sq#0']={r:8,w:120,d:addD(T,-5),hold:false,n:'Barbell back squat',stall:0};
   k.WK.plan=null;const plan0=JSON.stringify(k.weekPlan().map(e=>[e.id,e.min]));
   k.render();const click=sel=>{const e=doc.querySelector(sel);if(!e){issue('missing '+sel);return false;}e.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));return true;};
   if(k.kitOn())issue('kit on before switching');
@@ -73,10 +73,10 @@ PROF.forEach(p=>{const {k,errs}=boot();setup(k,p);const D=k.D(),T=k.today();
   dy.fin={rpe:6};const n0=D.logs.length;k.saveTrain();
   const L=D.logs[D.logs.length-1];if(D.logs.length!==n0+1||L.id!=='KC')issue('training under the kit not logged');
   if(L&&!k.legLog(L))issue('kit Strength C does not count as a leg session');
-  if(D.pr['c_sq#0'].w!==120||D.pr['c_sq#0'].r!==8)issue('gym record overwritten by a kit variant');
+  if(D.pr['l_sq#0'].w!==120||D.pr['l_sq#0'].r!==8)issue('gym record overwritten by a kit variant');
   const exk=Object.keys(L.ex||{});if(!exk.length)issue('no exercise values logged');
   exk.forEach(key=>{const m=key.match(/^(.*)#(\d+)$/);if(!m)return;const e=D.ex[key];if(!e)issue('no progression for '+key);});
-  if(exk.indexOf('c_sq#0')>=0)issue('kit logged into the barbell squat variant');
+  if(exk.indexOf('l_sq#0')>=0)issue('kit logged into the barbell squat variant');
   // next day: switch off, gym variants back
   k.today(addD(T,1));if(k.kitOn())issue('kit still on the next day');if(k.LOC()!=='g')issue('location not back to gym the next day');
   const s2=k.S('KA',k.ctx(addD(T,1)));if(s2.blocks.some(b=>b.items.some(it=>it.kx)))issue('replacements the next day');
@@ -95,9 +95,9 @@ PROF.forEach(p=>{const {k,errs}=boot();setup(k,p);const D=k.D(),T=k.today();
 {const {k,errs}=boot();setup(k,PROF[0]);const D=k.D(),T0=k.today();D.start=addD(T0,-30);D.logs=[];
   const findIt=(s,key)=>{let r=null;s.blocks.forEach(b=>b.items.forEach(it=>{if(it.k===key||it.k==='mx_'+key)r=r||it;}));return r;};
   // gym state: barbell squat (gym only) and weighted dips (shared with a dumbbell kit), both 2× without progress
-  D.ex['c_sq#0']={r:8,w:100,d:addD(T0,-1),hold:false,n:'Barbell back squat',stall:2};
+  D.ex['l_sq#0']={r:8,w:100,d:addD(T0,-1),hold:false,n:'Barbell back squat',stall:2};
   D.ex['c_dip#1']={r:10,w:20,d:addD(T0,-1),hold:false,n:'Weighted dips',stall:2};
-  D.vr['g|c_dip']=1;D.vr['g|c_sq']=0;const kits=[[],['d','s']];let n=0;let lastShared='';
+  D.vr['g|c_dip']=1;D.vr['g|l_sq']=0;const kits=[[],['d','s']];let n=0;let lastShared='';
   for(let i=0;i<15;i+=3){const d=addD(T0,i);k.today(d);D.kit=kits[n%2];const dy=k.day();dy.kit=true;dy.pick='KC';const c=k.ctx(d),s=k.S('KC',c);
     s.blocks.forEach((b,bi)=>{if(D.short&&b.p>1)return;b.items.forEach((it,ii)=>{const v=k.curVar(it,'m');if(v<0)return;const key='KC-'+bi+'-'+ii;dy.done[key]=true;
       if(it.f||it.test||it.iso)return;const g=k.target(it,v),nn=b.rounds?k.rounds(b,c,'KC'):(parseInt(it.sets,10)||1);
@@ -105,19 +105,19 @@ PROF.forEach(p=>{const {k,errs}=boot();setup(k,p);const D=k.D(),T=k.today();
     dy.fin={rpe:6};k.saveTrain();if(D.kit.length)lastShared=d;n++;}
   if(D.ex['c_dip#1'].d!==lastShared)issue('addendum: shared weighted dips variant was not trained on the dumbbell kit day');
   const dEnd=addD(T0,16);k.today(dEnd);D.kit=[];if(k.kitOn())issue('addendum: kit on after the two weeks');
-  const s=k.S('KC',k.ctx(dEnd)),sq=findIt(s,'c_sq'),dp=findIt(s,'c_dip');
+  const s=k.S('KC',k.ctx(dEnd)),sq=findIt(s,'l_sq'),dp=findIt(s,'c_dip');
   if(!sq||!dp)issue('addendum: squat or dips missing in Strength C');else{
     const g1=k.target(sq,0),g2=k.target(dp,1);
     if(/back/.test(g1.note||'')||g1.w<100||g1.r<8)issue('addendum: barbell squat stepped back: '+JSON.stringify(g1));
     if(/back/.test(g2.note||'')||g2.w<20||g2.r<10)issue('addendum: weighted dips stepped back: '+JSON.stringify(g2));
     if(g1.low||g2.low||/Three times/.test((g1.note||'')+(g2.note||'')))issue('addendum: stall hint after kit days');}
-  if(D.ex['c_sq#0'].stall!==2||D.ex['c_dip#1'].stall!==2)issue('addendum: stall changed: squat '+D.ex['c_sq#0'].stall+', dips '+D.ex['c_dip#1'].stall);
+  if(D.ex['l_sq#0'].stall!==2||D.ex['c_dip#1'].stall!==2)issue('addendum: stall changed: squat '+D.ex['l_sq#0'].stall+', dips '+D.ex['c_dip#1'].stall);
   if(D.ex['c_dip#1'].w!==20)issue('addendum: shared dips variant lowered to '+D.ex['c_dip#1'].w+' kg');
-  if(!D.kitD||!D.kitD.c_sq)issue('addendum: kit day not counted for the squat pattern');
+  if(!D.kitD||!D.kitD.l_sq)issue('addendum: kit day not counted for the squat pattern');
   // control: the same two weeks without any training do step back
-  const {k:k2}=boot();setup(k2,PROF[0]);const D2=k2.D();D2.ex['c_sq#0']={r:8,w:100,d:addD(T0,-1),hold:false,n:'Barbell back squat',stall:2};k2.today(dEnd);
-  const sq2=findIt(k2.S('KC',k2.ctx(dEnd)),'c_sq');if(sq2&&!/back/.test(k2.target(sq2,0).note||''))issue('addendum control: pause rule no longer steps back without training');
-  const ci=k.cleanImport(JSON.parse(k.bkJSON()));if(!ci.kitD||ci.kitD.c_sq!==D.kitD.c_sq)issue('addendum: kitD lost in the backup');
+  const {k:k2}=boot();setup(k2,PROF[0]);const D2=k2.D();D2.ex['l_sq#0']={r:8,w:100,d:addD(T0,-1),hold:false,n:'Barbell back squat',stall:2};k2.today(dEnd);
+  const sq2=findIt(k2.S('KC',k2.ctx(dEnd)),'l_sq');if(sq2&&!/back/.test(k2.target(sq2,0).note||''))issue('addendum control: pause rule no longer steps back without training');
+  const ci=k.cleanImport(JSON.parse(k.bkJSON()));if(!ci.kitD||ci.kitD.l_sq!==D.kitD.l_sq)issue('addendum: kitD lost in the backup');
   if(errs.length)issue('addendum errors: '+errs.join('; '));}
 {const old={v:3,onb:true,start:'2026-01-05',profile:{pull:8,dips:10,push:20},logs:[{d:'2026-01-06',id:'KA',t:'Strength A',rpe:6}],days:{},home:{b:true,s:true},kickDays:[2]};
   const {w,k,errs}=boot(old);k.D().tab='train';k.render();if(k.kitOn())issue('old backup: kit on');if(!w.document.querySelector('[data-a="kit"]'))issue('old backup: switch missing');

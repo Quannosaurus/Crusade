@@ -66,9 +66,9 @@ PROF.forEach(p=>{const {k,errs}=boot();const D=setup(k,p);
  if(x.errs.length)issue('never UI: JS errors '+x.errs.join('; '));}
 // 3 log a past day
 {const x=boot();const D=setup(x.k,PROF[1]);D.logs=[{d:addD(TD,-10),id:'KC',t:'Strength C',rpe:6,lg:1},{d:addD(TD,-2),id:'KA',t:'Strength A',rpe:6,lg:1}];
- D.ex={'c_sq#0':{r:8,w:40,d:addD(TD,-20),hold:false,n:'Barbell back squat'}};
+ D.ex={'l_sq#0':{r:8,w:40,d:addD(TD,-20),hold:false,n:'Barbell back squat'}};
  const c0=x.k.ctx(TD),h0=x.k.hist(TD),xp0=x.k.xpTotal();
- const sq=x.k.S('KC',c0).blocks.flatMap(b=>b.items).find(it=>it.k==='c_sq');if(!sq)issue('setup: no squat in Strength C');
+ const sq=x.k.S('KC',c0).blocks.flatMap(b=>b.items).find(it=>it.k==='l_sq');if(!sq)issue('setup: no squat in Strength C');
  const tg0=sq&&x.k.target(sq,0);if(!tg0||!/days/.test(tg0.note))issue('setup: no step back before the backlog '+(tg0&&tg0.note));
  D.tab='verlauf';x.k.render();x.$('[data-a=blopen]').click();if(!x.$('#blf'))issue('backlog form not shown');
  const days=[...x.$('#bl_d').options].map(o=>o.value);if(days.length!==14||days[0]!==addD(TD,-1)||days.indexOf(TD)>=0||days[13]!==addD(TD,-14))issue('day choice wrong '+days[0]+'…'+days[days.length-1]);
@@ -83,7 +83,7 @@ PROF.forEach(p=>{const {k,errs}=boot();const D=setup(k,p);
    const h1=x.k.hist(TD);if(h1.KC!==3)issue('recommendation history: Strength C '+h1.KC+' days');
    if(!(h1.legW>h0.legW))issue('leg frequency did not count it: '+h0.legW+' → '+h1.legW);
    const tg1=x.k.target(sq,0);if(/days/.test(tg1.note||'')||tg1.r<8)issue('pause rule still steps back: '+tg1.note);
-   if(D.ex['c_sq#0'].r!==8||D.ex['c_sq#0'].d!==addD(TD,-20))issue('backlog changed stored values');
+   if(D.ex['l_sq#0'].r!==8||D.ex['l_sq#0'].d!==addD(TD,-20))issue('backlog changed stored values');
    if(!(x.k.xpTotal()>xp0))issue('XP did not count the entry');
    const r=x.k.recAll(TD);if(r.id==='KC'&&h1.KC<6)issue('Strength C recommended 3 days after the backlog');}
  // run and kickboxing

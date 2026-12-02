@@ -42,10 +42,10 @@ const findIt=(k,s,key)=>{let r=null;s.blocks.forEach(b=>b.items.forEach(it=>{if(
 
 // 2 stall: three logs without progress → 10 % lighter / 2 reps fewer, the reset session starts the rebuild; top of a bodyweight range is no stall
 {const z=boot(),k=z.k,D=setup(k,prof('Captain'));D.logs=[{d:'2026-10-20',id:'KA',t:'KA',rpe:6}];
- k.today(addD(TD,-6));let s=k.S('KC',k.ctx(k.today()));const sq=findIt(k,s,'c_sq'),v=k.curVar(sq,'g'),key='c_sq#'+v;
- if(!sq){issue('no c_sq in Strength C');}else{
+ k.today(addD(TD,-6));let s=k.S('KC',k.ctx(k.today()));const sq=findIt(k,s,'l_sq'),v=k.curVar(sq,'g'),key='l_sq#'+v;
+ if(!sq){issue('no l_sq in Strength C');}else{
   D.ex[key]={r:8,w:60,d:addD(TD,-8),hold:false,n:sq.opts[v].n,stall:2};
-  logSession(k,'KC',{c_sq:[8,60]});if(D.ex[key].stall!==3)issue('stall after a 3rd log without progress = '+D.ex[key].stall);
+  logSession(k,'KC',{l_sq:[8,60]});if(D.ex[key].stall!==3)issue('stall after a 3rd log without progress = '+D.ex[key].stall);
   k.today(addD(TD,-3));const g=k.target(sq,v);if(!(g.w<60&&g.w>=60*0.88&&g.reset))issue('stall 3 at 60 kg → target '+JSON.stringify(g));rep.push('stall 3 at 60 kg → '+g.w+' kg × '+g.r);
   if(!/10 % lighter/.test(g.note))issue('stall note '+g.note);
   logSession(k,'KC');if(D.ex[key].stall!==0)issue('reset session did not start the rebuild: stall '+D.ex[key].stall);
@@ -76,13 +76,13 @@ const findIt=(k,s,key)=>{let r=null;s.blocks.forEach(b=>b.items.forEach(it=>{if(
  if(z.errs.length)issue('JS errors '+z.errs.join('; '));}
 
 // 4 one pause rule per movement pattern (patKey, not the name), Field kit included
-{const z=boot(),k=z.k,D=setup(k,prof('Captain'));const c=k.ctx(TD),s=k.S('KC',c),sq=findIt(k,s,'c_sq'),v=k.curVar(sq,'g'),old=addD(TD,-20);
+{const z=boot(),k=z.k,D=setup(k,prof('Captain'));const c=k.ctx(TD),s=k.S('KC',c),sq=findIt(k,s,'l_sq'),v=k.curVar(sq,'g'),old=addD(TD,-20);
  const set=o=>{D.ex={};D.kitD={};Object.assign(D.ex,o.ex||{});Object.assign(D.kitD,o.kd||{});};
  const back=()=>/back/.test(k.target(sq,v).note||'');
- set({ex:{['c_sq#'+v]:{r:8,w:60,d:old,n:'a'}}});if(!back())issue('20 days without the pattern: no step back');
- set({ex:{['c_sq#'+v]:{r:8,w:60,d:old,n:'a'},['c_sq#'+(v?0:2)]:{r:8,w:20,d:addD(TD,-3),n:'b'}}});if(back())issue('another variant 3 days ago: still stepped back');
- set({ex:{['c_sq#'+v]:{r:8,w:60,d:old,n:'a'},'mx_c_sq#3':{r:12,w:0,d:addD(TD,-3),n:'kit'}}});if(back())issue('Field kit replacement of the pattern 3 days ago: still stepped back');
- set({ex:{['c_sq#'+v]:{r:8,w:60,d:old,n:'a'}},kd:{c_sq:addD(TD,-2)}});if(back())issue('kit day of the pattern: still stepped back');
+ set({ex:{['l_sq#'+v]:{r:8,w:60,d:old,n:'a'}}});if(!back())issue('20 days without the pattern: no step back');
+ set({ex:{['l_sq#'+v]:{r:8,w:60,d:old,n:'a'},['l_sq#'+(v?0:2)]:{r:8,w:20,d:addD(TD,-3),n:'b'}}});if(back())issue('another variant 3 days ago: still stepped back');
+ set({ex:{['l_sq#'+v]:{r:8,w:60,d:old,n:'a'},'mx_l_sq#3':{r:12,w:0,d:addD(TD,-3),n:'kit'}}});if(back())issue('Field kit replacement of the pattern 3 days ago: still stepped back');
+ set({ex:{['l_sq#'+v]:{r:8,w:60,d:old,n:'a'}},kd:{l_sq:addD(TD,-2)}});if(back())issue('kit day of the pattern: still stepped back');
  // A-051: by movement pattern (PATK), not by name or key: the glute RDL trains hinge like the Strength C RDL → no step back;
  // an exercise of another pattern (rows, pull) two days ago does not hold the hinge pattern
  const rd=findIt(k,s,'c_rdl'),rv=k.curVar(rd,'g');set({ex:{['c_rdl#'+rv]:{r:10,w:60,d:old,n:'Romanian deadlift'},'g_rdl#0':{r:10,w:60,d:addD(TD,-2),n:'Romanian deadlift'}}});
@@ -97,8 +97,8 @@ const findIt=(k,s,key)=>{let r=null;s.blocks.forEach(b=>b.items.forEach(it=>{if(
  else issue('no Field kit replacement in Strength C');
  k.day().kit=false;
  // two weeks of kit days: the gym variant keeps its values and does not step back
- set({ex:{['c_sq#'+v]:{r:8,w:60,d:addD(TD,-15),n:'a'}}});['2026-11-05','2026-11-09','2026-11-13'].forEach(d=>{k.today(d);k.day().kit=true;D.kit=[];logSession(k,'KC');k.day().kit=false;});k.today(TD);
- const e=D.ex['c_sq#'+v];if(e.w!==60||e.r!==8)issue('kit days changed the gym variant '+JSON.stringify(e));if(back())issue('gym variant stepped back after 2 weeks of kit days');
+ set({ex:{['l_sq#'+v]:{r:8,w:60,d:addD(TD,-15),n:'a'}}});['2026-11-05','2026-11-09','2026-11-13'].forEach(d=>{k.today(d);k.day().kit=true;D.kit=[];logSession(k,'KC');k.day().kit=false;});k.today(TD);
+ const e=D.ex['l_sq#'+v];if(e.w!==60||e.r!==8)issue('kit days changed the gym variant '+JSON.stringify(e));if(back())issue('gym variant stepped back after 2 weeks of kit days');
  if(z.errs.length)issue('JS errors '+z.errs.join('; '));}
 
 // 5 volume: l.vs on every log, bands in rounds(), goal band, plateau boost, 60–90 min, additions kept
@@ -106,7 +106,7 @@ const findIt=(k,s,key)=>{let r=null;s.blocks.forEach(b=>b.items.forEach(it=>{if(
  const s=logSession(k,'KC'),l=D.logs[D.logs.length-1];
  if(!l.vs||['pull','push','legs','hinge','core'].some(p=>typeof l.vs[p]!=='number'))issue('no vs on the log '+JSON.stringify(l.vs));
  else{const exp=k.volSets(s,k.ctx(TD),'KC');if(l.vs.legs!==exp.legs||l.vs.pull!==exp.pull)issue('vs '+JSON.stringify(l.vs)+' ≠ session sets '+JSON.stringify(exp));if(l.vs.legs+l.vs.hinge<6)issue('Strength C with '+(l.vs.legs+l.vs.hinge)+' leg sets');}
- if(k.itPat({k:'mx_c_sq',opts:[{n:'x'}]})!=='legs'||k.itPat({k:'fav_u_row',opts:[{n:'x'}]})!=='pull'||k.itPat({k:'u_lat',opts:[{n:'x'}]})!=='')issue('pattern by key wrong');
+ if(k.itPat({k:'mx_l_sq',opts:[{n:'x'}]})!=='legs'||k.itPat({k:'fav_u_row',opts:[{n:'x'}]})!=='pull'||k.itPat({k:'u_lat',opts:[{n:'x'}]})!=='')issue('pattern by key wrong');
  // band in rounds(): a pull block in cycle week 3 → low when pull is over 14, high when under 8; in cycle week 1 under the band → high
  const z2=boot(),k2=z2.k,D2=setup(k2,prof('Captain'),'2026-10-26');k2.today(TD);
  const pullB={name:'Pull',rounds:[3,4],items:[{k:'a2_wpu',lo:4,hi:8,unit:'reps',opts:[{n:'Wide pull-ups',req:'',w:false}]}]};
@@ -124,7 +124,7 @@ const findIt=(k,s,key)=>{let r=null;s.blocks.forEach(b=>b.items.forEach(it=>{if(
  D2.goal.pz=addD(TD,-5);b=k2.vBand('pull');if(b[0]!==14||b[1]!==22)issue('plateau boost band '+b);
  D2.goal.pz=addD(TD,-22);b=k2.vBand('pull');if(b[1]!==20)issue('boost not over after 3 weeks '+b);D2.goal.pk=1;if(k2.vBand('pull')[1]!==22)issue('boost not kept after progress came back');
  // legs at least 10 sets per 7 days: a leg block under 10 (legs + hinge) gets the high count
- const legB={name:'Legs',rounds:[3,4],items:[{k:'c_sq',lo:6,hi:10,unit:'reps',opts:[{n:'Goblet squat',req:'',w:false}]}]};D2.goal=null;
+ const legB={name:'Legs',rounds:[3,4],items:[{k:'l_sq',lo:6,hi:10,unit:'reps',opts:[{n:'Goblet squat',req:'',w:false}]}]};D2.goal=null;
  D2.logs=[{d:'2026-10-27',id:'KA',t:'KA',rpe:6},{d:addD(TD,-2),id:'KC',t:'KC',rpe:6,vs:{pull:6,push:6,legs:4,hinge:4,core:0}}];if(k2.rounds(legB,c3,'KC')!==4)issue('legs 8 sets in 7 days: leg block not high');
  // whole sessions stay 60–90 min with high bands; additions are kept
  D.logs=[{d:'2026-10-27',id:'KA',t:'KA',rpe:6}];['KA','KB','KC','CH'].forEach(id=>{const m=k.S(id,k.ctx(TD)).min;if(m>90||m<60)issue(id+' with empty bands: '+m+' min');});
@@ -169,7 +169,7 @@ PROF.forEach(p=>{const z=boot(),k=z.k,D=setup(k,p,'2026-09-21');const wk={};
 
 // 8 logged past days (bl): count for the pause rule and frequency, never for progression, stall, plateau or bands
 {const z=boot(),k=z.k,D=setup(k,prof('Captain'),'2026-10-05');k.setGoal('pull');D.goal.v=99;D.goal.np=2;
- const s=k.S('KC',k.ctx(TD)),sq=findIt(k,s,'c_sq'),v=k.curVar(sq,'g');D.ex['c_sq#'+v]={r:8,w:60,d:addD(TD,-20),hold:false,n:sq.opts[v].n,stall:2};
+ const s=k.S('KC',k.ctx(TD)),sq=findIt(k,s,'l_sq'),v=k.curVar(sq,'g');D.ex['l_sq#'+v]={r:8,w:60,d:addD(TD,-20),hold:false,n:sq.opts[v].n,stall:2};
  D.logs=[{d:'2026-10-20',id:'KA',t:'KA',rpe:6,vs:{pull:6,push:6,legs:0,hinge:0,core:0}}];
  const ex0=JSON.stringify(D.ex),vs0=JSON.stringify(k.vs7(TD)),g0=JSON.stringify(D.goal),pr0=JSON.stringify(D.pr);
  D.tab='verlauf';k.render();z.$('[data-a=blopen]').click();z.$('#bl_d').value=addD(TD,-3);z.$('#bl_id').value='KC';z.$('#bl_rpe').value='8';z.$('[data-a=blsave]').click();
@@ -191,7 +191,7 @@ PROF.forEach(p=>{const z=boot(),k=z.k,D=setup(k,p,'2026-09-21');const wk={};
  const junk=JSON.parse(txt);junk.logs[0].vs={pull:'<b>',push:1e9,legs:-4,x:3};Object.assign(junk.goal,{np:'x',pm:'<i>',pz:'tomorrow',pk:0,lp:'__proto__',cw:'2026-02-30',nb:1});
  const j=boot();j.k.today(TD);if(!j.k.restore(JSON.stringify(junk)))issue('junk backup refused as a whole');else{const v=j.k.D().logs[0].vs,g=j.k.D().goal;
   if(!v||v.pull!==0||v.push!==60||v.legs!==0||'x' in v)issue('junk vs '+JSON.stringify(v));if(g.pm||g.pz||g.pk||g.np!==0||g.lp||g.cw||g.nb)issue('junk plateau fields '+JSON.stringify(g));}
- const old={v:3,onb:true,start:'2026-08-03',profile:{pull:6,dips:10},focus:'bal',ex:{'c_sq#1':{r:8,w:60,d:'2026-11-01',hold:false,n:'Barbell back squat',stall:1}},logs:[{d:'2026-11-12',id:'KC',t:'Strength C',rpe:6},{d:'2026-11-14',id:'KA',t:'Strength A',rpe:6}],kickDays:[],theme:'templar',goal:{k:'sq',v:100,b:60,s:'2026-11-01',h:[['2026-11-01',60]]}};
+ const old={v:3,onb:true,start:'2026-08-03',profile:{pull:6,dips:10},focus:'bal',ex:{'l_sq#1':{r:8,w:60,d:'2026-11-01',hold:false,n:'Barbell back squat',stall:1}},logs:[{d:'2026-11-12',id:'KC',t:'Strength C',rpe:6},{d:'2026-11-14',id:'KA',t:'Strength A',rpe:6}],kickDays:[],theme:'templar',goal:{k:'sq',v:100,b:60,s:'2026-11-01',h:[['2026-11-01',60]]}};
  const o=boot();o.k.today(TD);if(!o.k.restore(JSON.stringify(old)))issue('old backup refused');else{['start','train','verlauf','stand'].forEach(t=>{o.k.D().tab=t;o.k.render();});
   const t=o.k.vs7(TD);if(t.legs!==9||t.pull!==14)issue('old logs: estimate per session type '+JSON.stringify(t));if(o.errs.length)issue('old backup JS errors '+o.errs.join('; '));}
  if(z.errs.length||y.errs.length||j.errs.length)issue('JS errors '+z.errs.concat(y.errs,j.errs).join('; '));}

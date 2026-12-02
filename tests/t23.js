@@ -48,8 +48,8 @@ PROF.forEach(p=>{const {w,k,errs}=boot();const D=k.D();
 });
 // Warm-up sets: derived loads, display only (no inputs), statistics unchanged
 {const {w,k,errs}=boot();const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,loc:'g',emph:'bal',focus:'bal',start:'2026-11-02',logs:[]});k.today('2026-11-16');
- D.ex['c_sq#0']={r:8,w:60,d:'2026-11-10',n:'Barbell back squat'};
- const S=k.S('KC',k.ctx(k.today())),it=S.blocks.flatMap(b=>b.items).find(x=>x.k==='c_sq');const g=k.target(it,0),wu=k.wuSets(it,0);
+ D.ex['l_sq#0']={r:8,w:60,d:'2026-11-10',n:'Barbell back squat'};
+ const S=k.S('KC',k.ctx(k.today())),it=S.blocks.flatMap(b=>b.items).find(x=>x.k==='l_sq');const g=k.target(it,0),wu=k.wuSets(it,0);
  if(!(g.w===60&&g.r===9))issue('squat target '+JSON.stringify(g));
  if(JSON.stringify(wu)!==JSON.stringify([[30,8],[42.5,5],[50,2]]))issue('warm-up sets 60 kg: '+JSON.stringify(wu));
  if(JSON.stringify(k.wuSets(it,3))!=='[["",5]]')issue('bodyweight variant warm-up '+JSON.stringify(k.wuSets(it,3)));
@@ -60,9 +60,9 @@ PROF.forEach(p=>{const {w,k,errs}=boot();const D=k.D();
  if(!doc.querySelector('.dur')||!/≈ \d+ min/.test(doc.querySelector('.dur').textContent))issue('no duration in the header');
  // log the session: working sets only reach D.ex, D.pr and the log
  const xp0=k.D().logs.length;doTrain(w,k,'KC');const L=D.logs[D.logs.length-1];
- if(D.ex['c_sq#0'].r!==9||D.ex['c_sq#0'].w!==60)issue('squat logged '+JSON.stringify(D.ex['c_sq#0']));
- if(D.pr['c_sq#0'].r!==9)issue('record from warm-up reps '+JSON.stringify(D.pr['c_sq#0']));
- if(L.ex['c_sq#0'][0]!==9)issue('log volume '+JSON.stringify(L.ex['c_sq#0']));
+ if(D.ex['l_sq#0'].r!==9||D.ex['l_sq#0'].w!==60)issue('squat logged '+JSON.stringify(D.ex['l_sq#0']));
+ if(D.pr['l_sq#0'].r!==9)issue('record from warm-up reps '+JSON.stringify(D.pr['l_sq#0']));
+ if(L.ex['l_sq#0'][0]!==9)issue('log volume '+JSON.stringify(L.ex['l_sq#0']));
  if(Object.keys(L).some(x=>/wu|warm/i.test(x)))issue('warm-up data in the log');
  if(D.logs.length!==xp0+1)issue('log count');
  // plain theme wording

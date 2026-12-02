@@ -31,8 +31,8 @@ function oldState(k){const D=JSON.parse(JSON.stringify(k.D()));
   const T={KA:['Strength A: Muscle-up','Strength A: Pull & push','Strength A'],KB:['Strength B: Volume','Strength B'],KC:['Strength C: Full body & legs','Strength C'],HO:['Home strength A','Home strength B','Home strength']};
   const L=[];for(let w=0;w<10;w++){const d=addD('2026-09-07',w*7);
     L.push({d,id:'KA',t:T.KA[w%3],rpe:7,min:70,ex:{'p_pull#0':[6+(w>>1),0]},vs:{pull:8,push:6,legs:0,hinge:0,core:3},note:w===2?'Strength A felt good':''});
-    L.push({d:addD(d,1),id:'KB',t:T.KB[w%2],rpe:6,min:72,ex:{'c_sq#0':[8,40+w*2]}});
-    L.push({d:addD(d,3),id:'KC',t:T.KC[w%2],rpe:7,min:75,lg:1,ex:{'g_ht#0':[10,60+w*2.5],'c_sq#0':[8,45+w*2]},vs:{pull:0,push:0,legs:6,hinge:8,core:3}});
+    L.push({d:addD(d,1),id:'KB',t:T.KB[w%2],rpe:6,min:72,ex:{'l_sq#0':[8,40+w*2]}});
+    L.push({d:addD(d,3),id:'KC',t:T.KC[w%2],rpe:7,min:75,lg:1,ex:{'g_ht#0':[10,60+w*2.5],'l_sq#0':[8,45+w*2]},vs:{pull:0,push:0,legs:6,hinge:8,core:3}});
     L.push({d:addD(d,5),id:'HO',t:T.HO[w%3],rpe:6,min:50});
     if(w%3===0)L.push({d:addD(d,6),id:'OA',t:'Strength A',rpe:5,min:90});}
   D.logs=L;D.ex={'g_ht#0':{r:10,w:82.5,d:L[L.length-3].d,hold:false,n:'Barbell hip thrust',stall:0}};

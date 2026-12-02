@@ -27,7 +27,7 @@ const polluted=w=>({}).polluted!==undefined||({}).x!==undefined||w.eval('({}).po
    '"theme":"'+nm+'","startP":"'+nm+'","emph":"'+nm+'","focus":"'+nm+'","loc":"'+nm+'","mlen":"'+nm+'",'+
    '"days":{"2026-11-15":{"run":"'+nm+'","pick":"'+nm+'","done":{"'+nm+'":1,"KA-1-0":1},"skip":{"'+nm+'":1},"open":{"'+nm+'":1},"inp":{"'+nm+'":{"s":["5"]},"KA-1-0":{"s":["8"]}}}},'+
    '"ex":{"'+nm+'":{"r":1},"p_pull#0":{"r":8,"w":0,"d":"2026-11-10","n":"Pull-ups"}},"pr":{"'+nm+'":{"sc":1},"run:long":{"km":9,"d":"2026-11-10"}},'+
-   '"kitD":{"'+nm+'":"2026-11-10","c_sq":"2026-11-10"},"vr":{"'+nm+'":1,"g|a_row":1},"pain":{"'+nm+'":true,"k":true},'+
+   '"kitD":{"'+nm+'":"2026-11-10","l_sq":"2026-11-10"},"vr":{"'+nm+'":1,"g|a_row":1},"pain":{"'+nm+'":true,"k":true},'+
    '"goal":{"k":"'+nm+'","v":5},"goalsDone":[{"k":"'+nm+'","v":1,"d":"2026-11-01"}],"skills":{"'+nm+'":true},"home":{"'+nm+'":true},"opt":{"'+nm+'":true},'+
    '"kit":["'+nm+'"],"kickDays":["'+nm+'",1]}';
   let b;try{b=ci(JSON.parse(raw));}catch(e){issue(nm+': cleanImport throws '+e.message);return;}
@@ -39,7 +39,7 @@ const polluted=w=>({}).polluted!==undefined||({}).x!==undefined||w.eval('({}).po
   if(!dd.done||!dd.done['KA-1-0']||!dd.inp['KA-1-0'])issue(nm+': real day keys lost');
   if((l.m||[]).length)issue(nm+': logs.m taken');if(l.ex&&own(l.ex,nm))issue(nm+': log ex key kept');if(!l.ex||!l.ex['p_pull#0'])issue(nm+': real log ex lost');
   if(l.tv&&own(l.tv,nm))issue(nm+': log tv key kept');if(!l.tv||l.tv.pull!==8)issue(nm+': real tv lost');
-  [['ex',b.ex,'p_pull#0'],['pr',b.pr,'run:long'],['kitD',b.kitD,'c_sq'],['vr',b.vr,'g|a_row'],['pain',b.pain,'k']].forEach(([f,o,real])=>{
+  [['ex',b.ex,'p_pull#0'],['pr',b.pr,'run:long'],['kitD',b.kitD,'l_sq'],['vr',b.vr,'g|a_row'],['pain',b.pain,'k']].forEach(([f,o,real])=>{
     if(!o){issue(nm+': '+f+' missing');return;}if(own(o,nm))issue(nm+': '+f+' key kept');if(Object.getPrototypeOf(o)!==WOP)issue(nm+': '+f+' prototype changed');if(!o[real])issue(nm+': real '+f+' key lost');});
   if(b.goal!==null)issue(nm+': goal taken');if(b.goalsDone.length)issue(nm+': goalsDone taken');
   ['skills','home','opt'].forEach(f=>{if(own(b[f],nm))issue(nm+': '+f+' key kept');});
@@ -155,13 +155,13 @@ const polluted=w=>({}).polluted!==undefined||({}).x!==undefined||w.eval('({}).po
  x.k.today(TD);
  // dates
  const dd=ci({profile:{},start:'2026-02-30',easy:'2026-13-01',bkDate:'2026-04-31',logs:[{d:'2026-02-29',id:'KA'},{d:'2028-02-29',id:'KA'},{d:'2026-00-10',id:'KA'},{d:'2026-11-10',id:'KA'}],
-   goal:{k:'pull',v:10,s:'2026-02-31',d:'2026-06-31',h:[['2026-09-31',3],['2026-10-01',4]]},pause:{from:'2026-11-31',to:''},kitD:{c_sq:'2026-11-31',b_pu:'2026-11-10'},
+   goal:{k:'pull',v:10,s:'2026-02-31',d:'2026-06-31',h:[['2026-09-31',3],['2026-10-01',4]]},pause:{from:'2026-11-31',to:''},kitD:{l_sq:'2026-11-31',b_pu:'2026-11-10'},
    ex:{'p_pull#0':{r:8,d:'2026-11-31'}},pr:{'run:long':{km:5,d:'2026-02-30'}},pauseH:[{f:'2026-01-01',t:'2026-01-32'}],
    days:{'2026-11-31':{run:'RE'},'2026-11-15':{run:'RE'}}});
  if(dd.start!==TD)issue('impossible start date kept');if(dd.easy)issue('impossible easy date kept');if(dd.bkDate)issue('impossible bkDate kept');
  if(dd.logs.map(l=>l.d).join()!=='2026-11-10,2028-02-29')/* A-054: import sorts by date */issue('log dates: '+dd.logs.map(l=>l.d).join());
  if(!dd.goal||dd.goal.s!==TD||dd.goal.d||dd.goal.h.length!==1)issue('goal dates not checked: '+JSON.stringify(dd.goal));
- if(dd.pause)issue('impossible pause kept');if(dd.pauseH.length)issue('impossible pauseH kept');if(dd.kitD.c_sq||!dd.kitD.b_pu)issue('kitD dates');
+ if(dd.pause)issue('impossible pause kept');if(dd.pauseH.length)issue('impossible pauseH kept');if(dd.kitD.l_sq||!dd.kitD.b_pu)issue('kitD dates');
  if(dd.ex['p_pull#0'].d!==''||dd.pr['run:long'].d!=='')issue('ex/pr dates');if(dd.days['2026-11-31']||!dd.days['2026-11-15'])issue('day keys');
  if(!x.k.dOK('2028-02-29')||x.k.dOK('2026-02-29')||x.k.dOK('2026-1-01'))issue('dOK');
  // run file size limit

@@ -42,8 +42,13 @@ function load(){
 var D=load();
 (function(){try{var q=new URLSearchParams(location.search).get("theme");if(q&&!D.onb&&!D.logs.length&&/^[a-z]+$/.test(q))D.pendingTheme=q;}catch(x){}})();
 (function(){delete D.loveOK;var f=fresh();if(D.skills==null&&D.onb)D.skills={hs:true,mu:true,ls:true,fl:false,pl:false};Object.keys(f).forEach(function(k){if(D[k]==null){D[k]=f[k];if(k==="focus")D.seenFocus=false;}});Object.keys(f.profile).forEach(function(k){if(D.profile[k]==null)D.profile[k]=f.profile[k];});Object.keys(f.skills).forEach(function(k){if(D.skills[k]==null)D.skills[k]=f.skills[k];});})();
+/* A-094: tables of migKeys (below); declared here because the start runs the migrations before the rest is set up */
+var MIGK={c_sq:{k:"l_sq",n:["Barbell back squat","Dumbbell Bulgarian split squat","Leg press","Assisted pistol squat"],alt:[1,0,2,3],std:{KC:1}},
+  sh_er:{k:"s_er",n:["Band external rotation","Side-lying dumbbell external rotation","Side-lying external rotation, no weight","Cable external rotation"],alt:[3,0,1],std:{HO:1}}},
+  MIGKX=/^(mx_|fav_)?(c_sq|sh_er)#(\d+)$/;
 (function(){if(migTitles(D.logs))save();})();
 (function(){if(migNames(D))save();})();
+(function(){if(migKeys(D))save();})();
 (function(){try{if(localStorage.getItem(PREVK)&&!prevSt())localStorage.removeItem(PREVK);}catch(x){}})();
 (function(){var cut=addD(TODAY,-14);Object.keys(D.days||{}).forEach(function(k){if(k<cut)delete D.days[k];});})();
 var holdSave=false;
@@ -117,6 +122,7 @@ function cleanImport(n){var b=fresh(),DS=DSOK,str=function(v,m){return typeof v=
   if(Array.isArray(n.goalsDone))b.goalsDone=n.goalsDone.map(function(x){var g=cleanGoal(x,DS);return g&&DS.test(x.d)?{k:g.k,v:g.v,d:x.d,r:x.r==="e"?"e":"f"}:null;}).filter(Boolean).slice(-30);
   if(n.vr&&typeof n.vr==="object")Object.keys(n.vr).slice(0,300).forEach(function(k){if(vrKeyOK(k))b.vr[k]=Math.max(0,Math.min(20,Math.floor(numv(n.vr[k]))));});
  
+  migKeys(b);/* A-094 */
   migNames(b);
   return b;}
 /* Goal from a backup: known catalogue key, numbers in range, dates checked, check values capped (P-1). */
@@ -339,7 +345,7 @@ function lvl(){var p=D.profile;if(p.pull<5||p.dips<8)return 0;if(p.mu>=3)return 
    (advanced), so the stages ask +25 %/12 weeks, +50 %/26 weeks, +75 %/104 weeks (A-049: [Q3] places "advanced" only after years of
    training, so the fourth stage also needs 104 weeks since the first value). Training status is about training
    experience [Q3]: whoever is past Basic in the upper body or started as "Experienced" (s2) is no novice, lower ≥ 1. */
-var LVN=["Basic","Intermediate","Advanced","Veteran"],LVQ=[[1.25,12],[1.5,26],[1.75,104]],LANK=/^(g_ht|gl_ht|c_sq|gl_sq)#/;
+var LVN=["Basic","Intermediate","Advanced","Veteran"],LVQ=[[1.25,12],[1.5,26],[1.75,104]],LANK=/^(g_ht|gl_ht|l_sq|gl_sq)#/;
 var LVW=typeof WeakMap!=="undefined"?new WeakMap():null,LVLAST=null;
 function lvClr(){LVLAST=null;if(LVW)LVW=new WeakMap();}
 function lvStep(r,w){var s=0;LVQ.forEach(function(q,i){if(r>=q[0]-1e-9&&w>=q[1])s=i+1;});return s;}
@@ -467,15 +473,22 @@ function MUB(){var L=lvl(),mu=D.profile.mu;
     P("mu_pro",Math.max(2,Math.round(mu*0.5)),Math.max(4,mu),"reps","Strict, no kipping, deep dip at the top",["Strict muscle-ups (high bar, e.g. park)|k","Ring-Muscle-Ups|r","Weighted vest muscle-ups|k|w","Weighted explosive pull-ups (gym substitute)|g|w"],"add a vest","4")]};
   return {mu:1,name:"Muscle-Up-Skill",info:"fresh, 2–3 min rest · stop when technique gets sloppy",p:1,rest:150,items:[
     FL(F(mu>=1?"EMOM 10 × 1–2":"5 × 1–2","Pull explosively to the hips, elbows fast forward",["Transition on a Smith machine, low bar, feet on floor|g","Explosive chest-to-bar pull-ups|k","Band-assisted muscle-up on a high bar|kb","Ring muscle-up with foot assist|r"]),"pull",mu>=1?2:1)]};}
+/* A-094: the external rotation has one list of names for the studio block and the home session (store s_er); the studio block
+   starts with the cable form where there is one (def). */
+function SERGYM(){var it=P("s_er",10,15,"each side","Rotator cuff, elbow at your side",["Band external rotation|b","Side-lying dumbbell external rotation|d|w","Side-lying external rotation, no weight","Cable external rotation|g|w"],"more weight","2");it.def=function(){return 3;};return it;}
 function SHOULDER(p,rot){return {sh:1,name:"Shoulder stability",info:"Back to back · 60 s rest after the round",p:p||3,rest:60,rounds:[2,2],items:[
   rot?P("sh_y",12,15,"reps","Lower traps, thumbs up",["Prone Y-Raises","Cable Y-raises|g|w","Reverse fly machine|g|w"],"add weight","2"):P("sh_fp",10,15,"reps","Elbows high, hands next to the head",["Cable face pulls|g|w","Band face pulls|b","Reverse fly machine|g|w"],"more weight","2"),
-  P("sh_er",10,15,"each side","Rotator cuff, elbow at your side",["Cable external rotation|g|w","Band external rotation|b","Side-lying dumbbell external rotation|d|w"],"more weight","2"),
+  SERGYM(),
   P("sh_sa",8,12,"reps","Serratus: at the top, push the shoulders far forward",["Scapula Push-Ups Plus","Serratus Wall Slides|w","Landmine Serratus Press|g|w"],"slower or add weight","2")]};}
 function FOREARM(){return {acc:1,name:"Forearms & elbows",info:D.skills.mu?"Back to back · protects the tendons for false grip and muscle-ups":"Back to back · protects elbows and wrists for pulling",p:3,rest:45,rounds:[2,2],items:[
   P("fa_rc",12,20,"reps","Lower slowly, elbows still",["EZ-bar reverse curls|g|w","Band reverse curls|b","Dumbbell reverse curls|d|w"],"more weight","2"),
   P("fa_wc",15,20,"reps","Alternate wrist flexors and extensors",["Dumbbell wrist curls|g|w","Band wrist curls|b"],"more weight","2")]};}
+/* A-094: one key, one list of names. The compact leg block and the leg day share the store l_sq, so both carry the names in
+   the same order (indices are stored data); the compact block still starts with the split squat (def), the basic level with
+   the assisted pistol squat. */
+function LSQMINI(){var it=P("l_sq",6,10,"reps","",["Barbell back squat|g|w","Dumbbell Bulgarian split squat|g|w","Leg press|g|w","Assisted pistol squat"],"more weight","3",[3,1]);it.def=function(){return lvl()===0?3:1;};return it;}
 function LEGMINI(why){return {legs:1,name:"Compact legs",info:(why==="week"?"Second leg day this week":why==="ch"?"Legs on trial day too":"Leg day was a while ago")+" · 3 sets · 90 s rest",p:2,rest:90,items:[
-  P("c_sq",6,10,"reps","",["Dumbbell Bulgarian split squat|g|w","Barbell back squat|g|w","Leg press|g|w","Assisted pistol squat"],"more weight","3",[3,0]),
+  LSQMINI(),
   P("c_rdl",8,12,"reps","Hips back, back straight",["Romanian deadlift|g|w","Leg curl machine|g|w","Nordic Curls","Seated leg curl|g|w","Lying leg curl|g|w"],"more weight","3")]};}
 /* Lower-body emphasis: glute- and leg-focused exercises, rotated two per session. */
 function GLUTES(){return [
@@ -771,6 +784,40 @@ function migNames(st){var c=0;if(!st||typeof st!=="object")return 0;
   ["ex","pr"].forEach(function(f){var o=st[f];if(o&&typeof o==="object")Object.keys(o).forEach(function(k){var e=o[k];if(e&&typeof e.n==="string"){var y=migName(e.n);if(y!==e.n){e.n=y;c++;}}});});
   if(Array.isArray(st.logs))st.logs.forEach(function(l){if(l&&typeof l.sum==="string"&&l.sum){var t=l.sum;MIGS.forEach(function(x){t=t.replace(x[0],"$1"+x[1]);});if(t!==l.sum){l.sum=t;c++;}}});
   return c;}
+/* A-094: one key, one list of names. Until this order the keys c_sq and sh_er each had two lists in a different order (leg day
+   vs compact leg block; studio shoulder block vs home session), so one index – and with it one store for target, weight, stall
+   and record – meant two exercises. Both lists now carry the same names under a new key (l_sq, s_er); every stored value under
+   an old key moves to the index of the exercise it was logged with. An entry says which list it came from: its weight summary
+   when it names the exercise with the same weight, else its session (leg day and home session wrote the list that stayed,
+   every other session the other one). The stores go by the exercise name they keep; the exercise that had lost its store to
+   the other one gets its newest values back from the entries. A Swap choice whose index was ambiguous is dropped (the default
+   form shows again). Only old keys are touched, so it is idempotent, also for entries an older build writes later. */
+function migSum(l,M,w){var hit=-1,n=0;if(typeof l.sum!=="string"||!l.sum||!(w>0))return -1;
+  M.n.forEach(function(nm,i){var p=l.sum.indexOf(nm+" ");if(p<0)return;var m=/^([0-9.\/]+) kg × /.exec(l.sum.slice(p+nm.length+1));if(!m)return;
+    var mx=Math.max.apply(null,m[1].split("/").map(Number));if(mx===w){hit=i;n++;}});return n===1?hit:-1;}
+function migKeyOf(q,l){var m=MIGKX.exec(q);if(!m)return null;var M=MIGK[m[2]],i=+m[3],pre=m[1]||"",a=l&&l.ex&&own(l.ex,q)?l.ex[q]:null,w=Array.isArray(a)?+a[1]||0:0,j;
+  var alt=function(){return M.alt[i]!=null?M.alt[i]:i;};
+  if(pre==="mx_")j=i;
+  else if(pre==="fav_"||(l&&l.id==="OW"))j=m[2]==="sh_er"?(i===2&&!w?2:alt()):i;
+  else{var e=l?migSum(l,M,w):-1;j=e>=0?e:(l&&own(M.std,l.id)?i:alt());}
+  return pre+M.k+"#"+j;}
+function migKeys(st){var c=0,touch={};if(!st||typeof st!=="object")return 0;var L=Array.isArray(st.logs)?st.logs:[],F=["ex","exs","ws"];
+  L.forEach(function(l){if(!l||typeof l!=="object")return;var map=null;
+    F.forEach(function(f){var o=l[f];if(o&&typeof o==="object")Object.keys(o).forEach(function(q){if(MIGKX.test(q)){map=map||{};if(!own(map,q))map[q]=migKeyOf(q,l);}});});
+    if(map)F.forEach(function(f){var o=l[f];if(o&&typeof o==="object")Object.keys(map).forEach(function(q){if(!own(o,q))return;var q2=map[q];if(!own(o,q2))o[q2]=o[q];delete o[q];touch[q2]=1;c++;});});});
+  ["ex","pr"].forEach(function(f){var o=st[f];if(!o||typeof o!=="object")return;Object.keys(o).forEach(function(q){var m=MIGKX.exec(q);if(!m)return;
+    var e=o[q],M=MIGK[m[2]],pre=m[1]||"",j=pre!=="mx_"&&e&&typeof e.n==="string"?M.n.indexOf(e.n):-1,q2=j>=0?pre+M.k+"#"+j:migKeyOf(q,null),b=own(o,q2)?o[q2]:null;
+    delete o[q];c++;touch[q2]=1;if(!b||(f==="pr"?!((b.sc||0)>=((e&&e.sc)||0)):String(b.d||"")<String((e&&e.d)||"")))o[q2]=e;});});
+  if(c){var X=st.ex&&typeof st.ex==="object"?st.ex:null,R=st.pr&&typeof st.pr==="object"?st.pr:null;
+    L.forEach(function(l){if(!l||typeof l!=="object"||!l.ex||typeof l.ex!=="object"||typeof l.d!=="string")return;Object.keys(l.ex).forEach(function(q){var m=/^(fav_)?(l_sq|s_er)#(\d+)$/.exec(q),a=l.ex[q];if(!m||!own(touch,q)||!Array.isArray(a))return;
+      var M=MIGK[m[2]==="l_sq"?"c_sq":"sh_er"],nm=M.n[+m[3]];if(!nm)return;var r=+a[0]||0,w=+a[1]||0,ss=l.exs&&own(l.exs,q)&&Array.isArray(l.exs[q])?l.exs[q]:null,ws=l.ws&&own(l.ws,q)&&Array.isArray(l.ws[q])?l.ws[q]:null;
+      if(X&&(!own(X,q)||String(X[q]&&X[q].d||"")<l.d)){var wk=ss&&ws&&ws.length===ss.length?ss.filter(function(x,i){return ws[i]===w;}):ss;
+        X[q]={r:wk&&wk.length?Math.min.apply(null,wk):r,w:w,d:l.d,hold:false,n:nm,stall:0};if(wk&&wk.length)X[q].s=wk.slice(0,12);}
+      if(R){var sc=w*1000+r,b=own(R,q)?R[q]:null;if(!b||!((b.sc||0)>=sc))R[q]={sc:sc,r:r,w:w,d:l.d,n:nm};}});});}
+  var v=st.vr;if(v&&typeof v==="object")Object.keys(v).forEach(function(q){var m=/^([ghm]\|)(mx_|fav_)?(c_sq|sh_er)$/.exec(q);if(!m)return;var val=v[q],pre=m[2]||"";delete v[q];c++;
+    if(pre==="mx_"||(m[3]==="c_sq"&&(pre==="fav_"||val>=2))){var q2=m[1]+pre+MIGK[m[3]].k;if(!own(v,q2))v[q2]=val;}});
+  var kd=st.kitD;if(kd&&typeof kd==="object")["c_sq","sh_er"].forEach(function(q){if(!own(kd,q))return;var q2=MIGK[q].k;if(!own(kd,q2)||String(kd[q2])<String(kd[q]))kd[q2]=kd[q];delete kd[q];c++;});
+  return c;}
 function migTitles(L){var OLDT=/^(Strength [ABC](?::.*)?|Home strength(?: [AB])?)$/,ho=0,n=0;(L||[]).forEach(function(l){if(!l||typeof l!=="object")return;var id=l.id,t=l.t,b;if(id==="HO")b=ho++%2===1;
     if(typeof t!=="string"||!OLDT.test(t))return;var v=null;
     if(id==="KA")v=/muscle/i.test(t)?"Muscle-up day":"Pull & push";else if(id==="KB")v="Volume day";else if(id==="KC")v="Legs & full body";
@@ -854,7 +901,7 @@ function S1(id,c){
    45-min floor and the 60–90 design do not apply, and nothing is made up on later days. */
 var EXA={u:"Upper body",l:"Lower body",f:"Full body"},EXMIN=27,EXMAX=33,
   EXK={ph:["b_pu","b2_dp","h_pu","ch_push"],pv:["b_pk","a_pike","c_dip","h_dip","a2_dtp"],rh:["a2_row","a_row","b2_lr","ch_row","h_pull"],rv:["c_pu","a2_wpu","b2_sw","h_pull"],
-    sq:["c_sq","h_sq","g_bss","c_lu"],sq2:["c_lu","g_bss","h_sq","c_sq"],hg:["g_ht","c_rdl","b_gl","h_ham"],hg2:["c_rdl","h_ham","b_gl","g_ht"],calf:["c_calf"],core:["x_pal","kp_pal","x_be"]},
+    sq:["l_sq","h_sq","g_bss","c_lu"],sq2:["c_lu","g_bss","h_sq","l_sq"],hg:["g_ht","c_rdl","b_gl","h_ham"],hg2:["c_rdl","h_ham","b_gl","g_ht"],calf:["c_calf"],core:["x_pal","kp_pal","x_be"]},
   /* pairs per area (opposing movements back to back) and the extras that may fill the time */
   EXP={u:[["ph","rh"],["pv","rv"]],l:[["sq","hg"],["sq2","hg2"]],f:[["sq","ph"],["hg","rh"]]},
   EXX={u:["core","ph","rh"],l:["calf","core","hg2","sq2"],f:["core","calf"]},
@@ -920,7 +967,7 @@ function exBtn(dy){var on=own(EXA,dy.ex);return '<button type="button" class="b 
    the session builders on a fresh state, so both phones of one app version build the same ones. */
 var TGU=null,TGIDL=["KA","KB","KC","HO","CH","SK"],TGLOC=["g","h","m"],TGV=1,TGD0="2025-01-01",TGMAX=160,TGR=null,
   TGA="0123456789ABCDEFGHJKMNPQRSTVWXYZ",TGCK=TGA+"*~$=U",
-  REPK={pull:"c_pu",push:"b_pu",knee:"c_sq",hip:"g_ht",core:"x_pal",calf:"c_calf",hipab:"g_ab",hipad:"kp_cop",shoulder:"sh_fp",fore:"fa_wc",arms:"u_cur"};
+  REPK={pull:"c_pu",push:"b_pu",knee:"l_sq",hip:"g_ht",core:"x_pal",calf:"c_calf",hipab:"g_ab",hipad:"kp_cop",shoulder:"sh_fp",fore:"fa_wc",arms:"u_cur"};
 function tgOn(){return !!(D.opt&&D.opt.tg);}
 function tgKey(it,v){if(!it||!it.opts||!it.opts[v])return "";var n=it.opts[v].n;
   if(it.kx&&!it.k&&KPOOL[it.kx]){var j=KPOOL[it.kx].map(function(x){return O(x).n;}).indexOf(n);if(j>=0)return "x:"+it.kx+"#"+j;}
@@ -1237,7 +1284,7 @@ function LEGWARM(){return [
   F("10","Slow and deep, knees push out",["Bodyweight squats","Glute bridges"])];}
 /* V4: warm-up sets before heavy basic lifts, derived from today's working weight. Display only: they have no inputs,
    so they never reach volume, records or XP. */
-var HEAVY=/^(fav_)?(c_sq|c_rdl|g_ht|g_rdl|b_gl|a_sbd|a2_dtp|a2_wpu|b2_sw|b2_dl|c_pu|c_dip)$/;
+var HEAVY=/^(fav_)?(l_sq|c_rdl|g_ht|g_rdl|b_gl|a_sbd|a2_dtp|a2_wpu|b2_sw|b2_dl|c_pu|c_dip)$/;
 function r25(x){return Math.round(x/2.5)*2.5;}
 function wuSets(it,v){if(it.nowu||it.f||it.iso||it.test||!HEAVY.test(it.k)||v<0)return null;var o=it.opts[v],g=target(it,v),w=o.w?(g.w||0):0;
   if(o.w&&w>=20)return [[r25(w*0.5),8],[r25(w*0.7),5],[r25(w*0.85),2]];
@@ -1536,7 +1583,7 @@ function S0(id,c){
     return {goal:ph===1?"Learn the muscle-up transition from the top down and build strength endurance in a circuit.":"Lots of clean pulling and pushing volume as the base for multiple muscle-ups.",blocks:b};
   case "KC": return {goal:D.kickDays.length?"Legs for running and kicks, plus slow upper-body strength endurance and kickboxing power.":"Legs and full body, plus slow upper-body strength endurance and power.",blocks:[WARM(),HSB(true),
     {name:"Legs",info:"Exercises back to back · 90 s rest",p:1,rest:90,rounds:[3,4],items:[
-      P("c_sq",6,10,"reps","",["Barbell back squat||w","Dumbbell Bulgarian split squat||w","Leg press||w","Assisted pistol squat"],"more weight","",[2,0]),
+      P("l_sq",6,10,"reps","",["Barbell back squat||w","Dumbbell Bulgarian split squat||w","Leg press||w","Assisted pistol squat"],"more weight","",[2,0]),
       P("c_rdl",8,12,"reps","Hips back, back straight",["Romanian deadlift||w","Leg curl machine||w","Nordic Curls"],"more weight"),
       P("c_lu",8,12,"each side",D.kickDays.length?"Explosive for kicks":"Explosive, land softly",["Dumbbell walking lunges||w","Box Jumps","Switching Lunges"],"more weight"),
       P("c_calf",12,15,"reps","",["Standing calf raises||w","Single-leg calf raises on a step"],"more weight")]},
@@ -1580,7 +1627,7 @@ function S0(id,c){
       P("h_sq",6,12,"each side","",["Bulgarian split squat, foot on a chair|s","Goblet Split Squat|d|w","Cossack Squats","Pistol squat holding a door"],"slower or add weight"),
       P("h_dip",6,15,"reps","",["Dips between two chairs|s","Dips on parallettes|p","Close-grip triceps push-ups"],"feet elevated"),
       P("h_ham",8,15,"reps","",["Single-leg glute bridge","Romanian deadlift|d|w","Nordic curls, feet under the sofa"],"slower")]},
-    {name:"Shoulder stability",info:"2 sets",p:2,rest:45,items:[P("h_fp",10,20,"reps","",["Band pull-aparts|b","Prone Y-T-W"],"stronger band","2"),P("sh_er",10,15,"each side","Elbow at your side",["Band external rotation|b","Side-lying dumbbell external rotation|d|w","Side-lying external rotation, no weight"],"stronger band","2"),P("sh_sa",8,12,"reps","Shoulders far forward at the top",["Scapula Push-Ups Plus"],"slower","2")]}]};
+    {name:"Shoulder stability",info:"2 sets",p:2,rest:45,items:[P("h_fp",10,20,"reps","",["Band pull-aparts|b","Prone Y-T-W"],"stronger band","2"),P("s_er",10,15,"each side","Elbow at your side",["Band external rotation|b","Side-lying dumbbell external rotation|d|w","Side-lying external rotation, no weight","Cable external rotation|g|w"],"stronger band","2"),P("sh_sa",8,12,"reps","Shoulders far forward at the top",["Scapula Push-Ups Plus"],"slower","2")]}]};
   case "HK": var hkv=skVer("HK"),hkA=[[F("3 × 3","",["Wall Walks|w","Pike Walk-Ins"]),F("3 × 8","",["Wall handstand shrugs|w","Pike shrugs"])],
       [F("3 × 20 s","Hips over the shoulders",["Back-to-wall handstand|w","Pike handstand hold"]),F("3 × 6 each side","Hips still",["Wall handstand shoulder taps|w","Pike shoulder taps"])],
       [F("3 × 5","Slow, kick only as high as you control",["Wall kick-ups|w","Pike walk-ins, slow"]),F("3 × 20 s","Lower back on the floor",["Hollow body hold","Tuck hollow hold"])]][hkv],
@@ -1930,7 +1977,7 @@ var VSEST={KA:{pull:8,push:8,core:3},KB:{pull:8,push:8,core:3},KC:{legs:9,hinge:
 var VMAP=4,V1P={c_calf:"legs",x_be:"core",u_tri:"",u_cur:"",b_jump:"hinge",c_rdl:"hinge",h_ham:"hinge",b2_tr:""};
 var PATK=(function(){var m={},t={pull:"a2_com a2_row a2_wpu a_expu a_lat a_row b2_lr b2_sw b_er b_fr b_neg c_pu ch_row fl_pull gl_pull h_pull mu_neg mu_pro u_row r_ur1 r_ur2 y_bor y_smr y_apm y_wch y_chu z_mhr",
   push:"z_ibp z_dfl z_lhf z_arn z_tkb z_kcp y_bp y_cgb y_ohp y_idp y_cfly y_fepu y_cot y_sip y_fly a2_dtp a2_fl a2_ww a_pike a_sbd b2_am b2_dl b2_dp b2_tr b_pk b_pu c_dip ch_push gl_dip gl_push h_dip h_pike h_pu pl_pu u_sh u_tri",
-  legs:"z_smq z_rnd z_srl z_sld y_fsq y_slp y_sss y_brl y_hs y_le c_sq c_lu g_bss g_su gl_sq h_sq r_lu1 r_lu2 r_bs1 r_bs2 r_su1 r_su2",hinge:"z_rkp z_ssd z_ghr y_tbd y_drd y_bht y_slht y_smht y_dl c_rdl g_ht g_kb g_rdl g_fp g_45 h_ham b_gl b_jump a_hyp gl_ht gl_rdl x_be r_rd1 r_rd2 r_kb1 r_kb2 r_fp1 r_fp2 r_45a r_45b",
+  legs:"z_smq z_rnd z_srl z_sld y_fsq y_slp y_sss y_brl y_hs y_le l_sq c_lu g_bss g_su gl_sq h_sq r_lu1 r_lu2 r_bs1 r_bs2 r_su1 r_su2",hinge:"z_rkp z_ssd z_ghr y_tbd y_drd y_bht y_slht y_smht y_dl c_rdl g_ht g_kb g_rdl g_fp g_45 h_ham b_gl b_jump a_hyp gl_ht gl_rdl x_be r_rd1 r_rd2 r_kb1 r_kb2 r_fp1 r_fp2 r_45a r_45b",
   core:"z_cru z_mcr z_rtw z_mbs z_tgu y_fc y_hb y_pl y_jk x_aw x_db x_lr x_pal x_sp kp_pal kp_rot r_db1 r_db2 r_pa1 r_pa2 r_sp1 r_sp2 r_lr1 r_lr2 r_aw1 r_aw2"};Object.keys(t).forEach(function(p){t[p].split(" ").forEach(function(k){m[k]=p;});});return m;})();
 /* Variant names that move to another pattern than their item key (knee flexion, jumps, home back-extension forms, chin-up negatives).
    A-064 (doctrine of the Captain): knee flexion trains the hamstrings and counts to the posterior chain (hinge) [Q68][Q69];
@@ -2139,7 +2186,7 @@ var BSWAP={pull:["Reverse fly machine","Cable face pulls","Bent-over dumbbell re
   hinge:["Abductor machine","Banded hip abduction","Lateral band walks","Copenhagen Plank","Fire hydrants"],core:[]};
 /* A-032 (M-4): at most 1 band swap per session, never the first exercise of a main block, never a basic exercise of a stage
    (BASEK), sets are cut first (bandFit), and the swap brings no function the session already has (e.g. abduction twice). */
-var BASEK=/^(fav_|mx_)?(mu_neg|a_expu|a2_wpu|b2_sw|c_pu|c_dip|c_sq|c_rdl|g_ht|g_rdl|b_gl|a_sbd|a2_dtp|b2_dl|h_pull|h_pu|h_sq)$/;
+var BASEK=/^(fav_|mx_)?(mu_neg|a_expu|a2_wpu|b2_sw|c_pu|c_dip|l_sq|c_rdl|g_ht|g_rdl|b_gl|a_sbd|a2_dtp|b2_dl|h_pull|h_pu|h_sq)$/;
 var FUNX=[["abd",/abduct|band walks?|fire hydrants?|side-lying leg raises|clamshells?/i],["add",/adduct|copenhagen/i],["rear",/reverse fl|rear delt|pull-aparts?|t-raises?/i],["fp",/face pulls?/i],["lat",/lateral raises?/i],["tib",/tibialis|shin/i],["sa",/serratus|scapula push-ups plus/i]];
 function funOf(n){for(var i=0;i<FUNX.length;i++)if(FUNX[i][1].test(n))return FUNX[i][0];return "";}
 /* A-059: no exercise and no function twice in a session (outside warm-up/cool-down): every step that brings an exercise in
@@ -4653,5 +4700,5 @@ document.getElementById("tstop").addEventListener("click",function(){stop();cloc
 render();
 /* A-054 (N-12): the test hook only outside the live site (file:, localhost, *.test) */
 var TESTENV=(function(){try{var h=location.hostname||"";return location.protocol==="file:"||h==="localhost"||h==="127.0.0.1"||/\.test$/.test(h);}catch(e){return false;}})();
-if(TESTENV)window.__kz={isTrain:isTrain,i80Pend:i80Pend,foWarn:foWarn,foId:foId,foDay:foDay,foCur:foCur,foCls:foCls,foApply:foApply,foLegNeed:foLegNeed,i80:i80,FOV:FOV,legAhead:legAhead,weekPlan:weekPlan,grpLast:grpLast,isFavIt:isFavIt,vHot:vHot,baseFill:baseFill,fillSteps:fillSteps,gymReq:gymReq,gymOK:gymOK,gymLack:gymLack,gymAct:gymAct,gymMiss:gymMiss,gymKey:gymKey,gymApply:gymApply,gymTest:gymTest,gymTestT:gymTestT,gymTestAll:gymTestAll,gymOpen:gymOpen,gymCatch:gymCatch,tFam:tFam,gymFz:gymFz,gymTok:gymTok,GYMEQ:GYMEQ,GYMQ:GYMQ,gymMore:gymMore,gymChip:gymChip,gymNH:gymNH,S0:S0,migNames:migNames,migName:migName,HOW84:HOW84,HOW89:HOW89,GYMX3:GYMX3,painRx:painRx,CAT89:CAT89,howto:howto,GYMX2:GYMX2,CATPLAN:CATPLAN,fitParse:fitParse,fitCrc:fitCrc,zipFit:zipFit,impUI:function(v){if(v!==undefined)IMP=v;return IMP;},impKind:impKind,impName:impName,effPace:effPace,easyPace:easyPace,tempoTxt:tempoTxt,barEx:barEx,barW:barW,harderVar:harderVar,owSave:owSave,owNew:owNew,owRow:owRow,owParse:owParse,tgReg:tgReg,tgUI:function(v){if(v!==undefined)TGU=v;return TGU;},tgMake:tgMake,tgParse:tgParse,tgS:tgS,tgShow:tgShow,tgHTML:tgHTML,tgAct:tgAct,tgKey:tgKey,tgDay:tgDay,tgClean:tgClean,tgLock:tgLock,TGIDL:TGIDL,favGroups:favGroups,favGrp:favGrp,FAVG:FAVG,migTitles:migTitles,updNames:updNames,WKS:WKS,parseBk:parseBk,lbKey:lbKey,planDedup:planDedup,dupWhy:dupWhy,sesHas:sesHas,pkLim:pkLim,funOf:funOf,bandLo:bandLo,runPm:runPm,runCheck:runCheck,riForm0:riForm0,hsStage:hsStage,isoQ:isoQ,HSB:HSB,hardTile:hardTile,warmNv:warmNv,warmRep:warmRep,WALT:WALT,KITS:KITS,perNow:perNow,transWk:transWk,patGrp:patGrp,dlDay:dlDay,TH:TH,THEMES:THEMES,honTiers:honTiers,rankLabel:rankLabel,rankExt:rankExt,RKSTEP:RKSTEP,yearRev:yearRev,perMonths:perMonths,pickNR:pickNR,TXX:TXX,hold:holdOn,holdHTML:holdHTML,runPh:runPh,riForm:riForm,easyKm:easyKm,longCap:longCap,paceHint:paceHint,runBase:runBase,ROT:ROT,ROTK:ROTK,rotApply:rotApply,PATK:PATK,P:P,blkNo:blkNo,accOf:accOf,accNow:accNow,accWord:accWord,accApply:accApply,ACCK:ACCK,ACCW:ACCW,lvUp:lvUp,lvLo:lvLo,lvTxt:lvTxt,lvNext:lvNext,bStand:bStand,pStand:pStand,LVQ:LVQ,LVN:LVN,lvScan:lvScan,goalNextOf:goalNextOf,plNoGoal:plNoGoal,gUp:gUp,GCHAIN:GCHAIN,goalNextHTML:goalNextHTML,ladTake:ladTake,ladNext:ladNext,topTwice:topTwice,wOn:wOn,ORD:ORD,LADN:LADN,restoreText:restoreText,rsp:function(){return RSP;},cycWk:cycWk,dLabY:dLabY,LOGMAX:LOGMAX,rhythm:rhythm,backSteps:backSteps,patDates:patDates,gapDays:gapDays,patKey:patKey,shortN:shortN,FOREARM:FOREARM,trainId:trainId,tiredSets:tiredSets,tired3:tired3,applyState:applyState,plAge:plAge,dlWk:dlWk,begRun:begRun,chGap:chGap,goalIsCheck:goalIsCheck,KMPOST:KMPOST,ADDB:ADDB,logVs:logVs,FOC:FOC,vUnits:vUnits,avail:avail,LEGK:LEGK,PATN:PATN,painApply:painApply,painOK:painOK,painU:painU,goalBlocked:goalBlocked,goalDay:goalDay,absFor:absFor,mSections:mSections,coolItems:coolItems,PAINRX:PAINRX,ABS:ABS,prevSt:prevSt,PREVK:PREVK,own:own,dOK:dOK,lim:lim,pauseOn:pauseOn,pausedDay:pausedDay,pauseEnd:pauseEnd,pauseTick:pauseTick,cbInfo:cbInfo,painRun:painRun,painHit:painHit,PAINN:PAINN,REHAB:REHAB,streaks:streaks,bandCaps:bandCaps,bandFit:bandFit,itPat:itPat,volSets:volSets,vs7:vs7,vBand:vBand,volBias:volBias,plBoost:plBoost,goalPat:goalPat,platHTML:platHTML,kgStep:kgStep,nextVar:nextVar,patLast:patLast,runPlan:runPlan,hard3OK:hard3OK,longMode:longMode,kmStat:kmStat,weekKm:weekKm,hardRunL:hardRunL,runInfo:runInfo,logMin:logMin,logLoad:logLoad,weekLoad:weekLoad,loadStat:loadStat,restDue:restDue,easyNext:easyNext,easyOpen:easyOpen,trialItems:trialItems,lastTv:lastTv,gTaper:gTaper,gTrend:gTrend,goalTick:goalTick,setsOf:setsOf,design:design,GOALS:GOALS,goalCur:goalCur,goalDef:goalDef,goalPos:goalPos,goalLine:goalLine,goalCheck:goalCheck,setGoal:setGoal,saveRun:saveRun,xpTotal:xpTotal,favCatalog:favCatalog,blDays:blDays,ADDBI:ADDBI,loveFinIdx:loveFinIdx,patLast:patLast,kitOn:kitOn,kitGroup:kitGroup,kitReq:kitReq,kitCan:kitCan,KPOOL:KPOOL,LOC:LOC,cleanImport:cleanImport,weekPlan:weekPlan,WK:WK,termNote:termNote,weekHTML:weekHTML,blockSec:blockSec,bkJSON:bkJSON,bkDue:bkDue,MAXBK:MAXBK,tb:function(){return TB;},honours:function(){return honours();},estMin:estMin,wuSets:wuSets,legDay:legDay,DURMAX:DURMAX,legSets:legSets,legLog:legLog,hist:hist,today:function(s){if(s)TODAY=s;return TODAY;},day:day,saveTrain:saveTrain,recAll:recAll,recTrain:recTrain,S:S,NAMES:NAMES,D:function(){return D;},setD:function(x){D=x;},parseTrack:parseTrack,target:target,GYM:GYM,HOME:HOME,lvl:lvl,ctx:ctx,isoP:isoP,render:render,startRest:startRest,isKick:isKick,skillPlan:skillPlan,runRec:runRec,rounds:rounds,curVar:curVar,morning:morning,mSections:mSections,COOLS:COOLS,MMOD:MMOD,restore:function(t,w){var r=restoreText(t,w);if(r&&RSP)applyState(RSP.b,RSP.where,rsToast(RSP.b),true);return r;},love:{derive:loveDerive,open:loveOpen,pick:lovePick,unlock:loveUnlock,day:loveDay,on:loveOn,LV:LV,KK:LOVEKK,MIN:LOVEMIN}};
+if(TESTENV)window.__kz={isTrain:isTrain,i80Pend:i80Pend,foWarn:foWarn,foId:foId,foDay:foDay,foCur:foCur,foCls:foCls,foApply:foApply,foLegNeed:foLegNeed,i80:i80,FOV:FOV,legAhead:legAhead,weekPlan:weekPlan,grpLast:grpLast,isFavIt:isFavIt,vHot:vHot,baseFill:baseFill,fillSteps:fillSteps,gymReq:gymReq,gymOK:gymOK,gymLack:gymLack,gymAct:gymAct,gymMiss:gymMiss,gymKey:gymKey,gymApply:gymApply,gymTest:gymTest,gymTestT:gymTestT,gymTestAll:gymTestAll,gymOpen:gymOpen,gymCatch:gymCatch,tFam:tFam,gymFz:gymFz,gymTok:gymTok,GYMEQ:GYMEQ,GYMQ:GYMQ,gymMore:gymMore,gymChip:gymChip,gymNH:gymNH,S0:S0,migNames:migNames,migKeys:migKeys,migName:migName,HOW84:HOW84,HOW89:HOW89,GYMX3:GYMX3,painRx:painRx,CAT89:CAT89,howto:howto,GYMX2:GYMX2,CATPLAN:CATPLAN,fitParse:fitParse,fitCrc:fitCrc,zipFit:zipFit,impUI:function(v){if(v!==undefined)IMP=v;return IMP;},impKind:impKind,impName:impName,effPace:effPace,easyPace:easyPace,tempoTxt:tempoTxt,barEx:barEx,barW:barW,harderVar:harderVar,owSave:owSave,owNew:owNew,owRow:owRow,owParse:owParse,tgReg:tgReg,tgUI:function(v){if(v!==undefined)TGU=v;return TGU;},tgMake:tgMake,tgParse:tgParse,tgS:tgS,tgShow:tgShow,tgHTML:tgHTML,tgAct:tgAct,tgKey:tgKey,tgDay:tgDay,tgClean:tgClean,tgLock:tgLock,TGIDL:TGIDL,favGroups:favGroups,favGrp:favGrp,FAVG:FAVG,migTitles:migTitles,updNames:updNames,WKS:WKS,parseBk:parseBk,lbKey:lbKey,planDedup:planDedup,dupWhy:dupWhy,sesHas:sesHas,pkLim:pkLim,funOf:funOf,bandLo:bandLo,runPm:runPm,runCheck:runCheck,riForm0:riForm0,hsStage:hsStage,isoQ:isoQ,HSB:HSB,hardTile:hardTile,warmNv:warmNv,warmRep:warmRep,WALT:WALT,KITS:KITS,perNow:perNow,transWk:transWk,patGrp:patGrp,dlDay:dlDay,TH:TH,THEMES:THEMES,honTiers:honTiers,rankLabel:rankLabel,rankExt:rankExt,RKSTEP:RKSTEP,yearRev:yearRev,perMonths:perMonths,pickNR:pickNR,TXX:TXX,hold:holdOn,holdHTML:holdHTML,runPh:runPh,riForm:riForm,easyKm:easyKm,longCap:longCap,paceHint:paceHint,runBase:runBase,ROT:ROT,ROTK:ROTK,rotApply:rotApply,PATK:PATK,P:P,blkNo:blkNo,accOf:accOf,accNow:accNow,accWord:accWord,accApply:accApply,ACCK:ACCK,ACCW:ACCW,lvUp:lvUp,lvLo:lvLo,lvTxt:lvTxt,lvNext:lvNext,bStand:bStand,pStand:pStand,LVQ:LVQ,LVN:LVN,lvScan:lvScan,goalNextOf:goalNextOf,plNoGoal:plNoGoal,gUp:gUp,GCHAIN:GCHAIN,goalNextHTML:goalNextHTML,ladTake:ladTake,ladNext:ladNext,topTwice:topTwice,wOn:wOn,ORD:ORD,LADN:LADN,restoreText:restoreText,rsp:function(){return RSP;},cycWk:cycWk,dLabY:dLabY,LOGMAX:LOGMAX,rhythm:rhythm,backSteps:backSteps,patDates:patDates,gapDays:gapDays,patKey:patKey,shortN:shortN,FOREARM:FOREARM,trainId:trainId,tiredSets:tiredSets,tired3:tired3,applyState:applyState,plAge:plAge,dlWk:dlWk,begRun:begRun,chGap:chGap,goalIsCheck:goalIsCheck,KMPOST:KMPOST,ADDB:ADDB,logVs:logVs,FOC:FOC,vUnits:vUnits,avail:avail,LEGK:LEGK,PATN:PATN,painApply:painApply,painOK:painOK,painU:painU,goalBlocked:goalBlocked,goalDay:goalDay,absFor:absFor,mSections:mSections,coolItems:coolItems,PAINRX:PAINRX,ABS:ABS,prevSt:prevSt,PREVK:PREVK,own:own,dOK:dOK,lim:lim,pauseOn:pauseOn,pausedDay:pausedDay,pauseEnd:pauseEnd,pauseTick:pauseTick,cbInfo:cbInfo,painRun:painRun,painHit:painHit,PAINN:PAINN,REHAB:REHAB,streaks:streaks,bandCaps:bandCaps,bandFit:bandFit,itPat:itPat,volSets:volSets,vs7:vs7,vBand:vBand,volBias:volBias,plBoost:plBoost,goalPat:goalPat,platHTML:platHTML,kgStep:kgStep,nextVar:nextVar,patLast:patLast,runPlan:runPlan,hard3OK:hard3OK,longMode:longMode,kmStat:kmStat,weekKm:weekKm,hardRunL:hardRunL,runInfo:runInfo,logMin:logMin,logLoad:logLoad,weekLoad:weekLoad,loadStat:loadStat,restDue:restDue,easyNext:easyNext,easyOpen:easyOpen,trialItems:trialItems,lastTv:lastTv,gTaper:gTaper,gTrend:gTrend,goalTick:goalTick,setsOf:setsOf,design:design,GOALS:GOALS,goalCur:goalCur,goalDef:goalDef,goalPos:goalPos,goalLine:goalLine,goalCheck:goalCheck,setGoal:setGoal,saveRun:saveRun,xpTotal:xpTotal,favCatalog:favCatalog,blDays:blDays,ADDBI:ADDBI,loveFinIdx:loveFinIdx,patLast:patLast,kitOn:kitOn,kitGroup:kitGroup,kitReq:kitReq,kitCan:kitCan,KPOOL:KPOOL,LOC:LOC,cleanImport:cleanImport,weekPlan:weekPlan,WK:WK,termNote:termNote,weekHTML:weekHTML,blockSec:blockSec,bkJSON:bkJSON,bkDue:bkDue,MAXBK:MAXBK,tb:function(){return TB;},honours:function(){return honours();},estMin:estMin,wuSets:wuSets,legDay:legDay,DURMAX:DURMAX,legSets:legSets,legLog:legLog,hist:hist,today:function(s){if(s)TODAY=s;return TODAY;},day:day,saveTrain:saveTrain,recAll:recAll,recTrain:recTrain,S:S,NAMES:NAMES,D:function(){return D;},setD:function(x){D=x;},parseTrack:parseTrack,target:target,GYM:GYM,HOME:HOME,lvl:lvl,ctx:ctx,isoP:isoP,render:render,startRest:startRest,isKick:isKick,skillPlan:skillPlan,runRec:runRec,rounds:rounds,curVar:curVar,morning:morning,mSections:mSections,COOLS:COOLS,MMOD:MMOD,restore:function(t,w){var r=restoreText(t,w);if(r&&RSP)applyState(RSP.b,RSP.where,rsToast(RSP.b),true);return r;},love:{derive:loveDerive,open:loveOpen,pick:lovePick,unlock:loveUnlock,day:loveDay,on:loveOn,LV:LV,KK:LOVEKK,MIN:LOVEMIN}};
 })();

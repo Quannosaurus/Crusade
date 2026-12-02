@@ -72,7 +72,7 @@ function mixChk(k,ev,m){const D=k.D(),X=m.mx;if(ev.type==='session'&&STR.include
   if(ev.type==='run'){if(ev.i>=PZ1&&ev.i<PZ1+3&&(ev.id==='RH'&&!k.longMode()||ev.id==='RI'))X.bad.push(ev.d+' hard run '+ev.id+' within 3 days after the pause');
     /* hold running: the planned distance before the weekly cap is ⅔ of the one without hold (floor 2 km), and the run is not longer */
     if(D.hold.run){const on=k.runBase(ev.id,ev.d);D.hold.run=false;const full=k.runBase(ev.id,ev.d);D.hold.run=true;X.run.push(on/full);X.rs.push(ev.id+' '+on+'/'+full);if((full>3&&(on>full*0.75||on<full*0.55))||ev.km>on+0.01)X.bad.push(ev.d+' '+ev.id+' hold running '+on+' of '+full+' km (run '+ev.km+')');}}}
-const W0=key=>/^(g_ht|gl_ht|c_sq|gl_sq)#/.test(key)?40:20;
+const W0=key=>/^(g_ht|gl_ht|l_sq|gl_sq)#/.test(key)?40:20;
 function wkTime(k){const t=[];for(let j=0;j<15;j++){k.WK.plan=null;k.WK.key='';const a=process.hrtime.bigint();k.weekPlan();t.push(Number(process.hrtime.bigint()-a)/1e6);}
   return t.sort((a,b)=>a-b)[7];}
 function one(p,course){const {k}=boot();setup(k,p);const D=k.D();const q=i=>Math.floor(i/91);

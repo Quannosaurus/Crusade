@@ -156,7 +156,7 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
 // carry vm; a full pull pattern in a circuit swaps for a pattern-free exercise with the same sets and a hint
 {const {k,w,errs}=boot(),D=setup(k,prof('Partner glutes'));
  if(k.itPat({k:'g_ab',opts:[{n:'Abductor machine'}]})!==''||k.itPat({k:'mx_g_ab'})!==''||k.itPat({k:'fav_g_ab'})!=='')issue('abduction still counts for a pattern');
- if(k.itPat({k:'g_ht'})!=='hinge'||k.itPat({k:'g_kb'})!=='hinge'||k.itPat({k:'c_sq'})!=='legs')issue('other leg mappings changed');
+ if(k.itPat({k:'g_ht'})!=='hinge'||k.itPat({k:'g_kb'})!=='hinge'||k.itPat({k:'l_sq'})!=='legs')issue('other leg mappings changed');
  const old={d:addD(TD,-1),id:'KB',t:'KB',rpe:6,vs:{pull:4,push:4,legs:4,hinge:10,core:0},ex:{'g_ab#0':[15,30],'g_45#0':[12,0]}};
  const neu={d:addD(TD,-2),id:'KA',t:'KA',rpe:6,vs:{pull:4,push:4,legs:0,hinge:6,core:0},vm:1,ex:{'g_ab#0':[15,30]}};
  D.logs=[vlog('2026-10-20','KA',{}),neu,old];const snap=JSON.stringify(D.logs);

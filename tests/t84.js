@@ -42,7 +42,7 @@ const MUT=[['a','(?! breaths?\\b)(?! ?→)',''.toString(),'a',true],['a2','(m[1]
   ['c','<div class="barp"><label>Bar kg<input type="number" step="0.5" min="0" inputmode="decimal" data-inp="bar"','<div><label>Bar kg<input type="number" step="0.5" min="0" inputmode="decimal" data-inp="bar"','c',true],
   ['d','["y_hs"','["y_hs","Hack squat"]&&["y_hs"','d',false]];
 MUT.forEach(([n,a,b,u,quick])=>{let m;
-  if(n==='d'){/* put Hack squat into a base plan: rename the base split-squat form of the leg item */const t='sq",6,10,"reps","",["Dumbbell Bulgarian split squat|g|w"';m=HTML0.split(t).join('sq",6,10,"reps","",["Hack squat|g|w"');}
+  if(n==='d'){/* put Hack squat into a base plan: rename the base split-squat form of the leg item */const t='["Barbell back squat|g|w","Dumbbell Bulgarian split squat|g|w","Leg press|g|w"';m=HTML0.split(t).join('["Barbell back squat|g|w","Hack squat|g|w","Leg press|g|w"');/* A-094: the compact block's list in the leg day's order */}
   else m=HTML0.split(a).join(b);
   if(m===HTML0){issue('mutation '+n+': code not found');return;}
   let r;try{r=run(m,quick);}catch(e){r=['crash '+e.message];}if(!r.some(x=>x.startsWith(u+':')||x.startsWith('crash')))issue('mutation '+n+' stays green');else rep.push('mutation '+n+': red');});
