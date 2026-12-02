@@ -117,7 +117,6 @@ function bandLoOK(cap,v,p,k){var lo=vBand(p)[0];return cap._u[p]+v[p]-k>=lo||v[p
    no tests and no max attempts. Accessory and circuits give way first; anchor and skill stay, only shorter. The duration
    follows from that, never under 45 min (DURMIN); warm-up and cool-down stay complete. Each step is undone if it takes the
    session under 45 min, a leg session under 6 leg sets or legs + hinge of the 7 days under 10. */
-function tiredSets(n){return Math.min(n,Math.max(2,Math.ceil(n*2/3)));}
 /* A-047 Tired doctrine (control station): measured on the whole session. Target about a third fewer working sets of the
    session (T = ⅔ of the normal count, ± 1). Order: first whole accessory and circuit exercises go (D1 rank from the bottom:
    pure accessory, shoulder stability, secondary circuits, the emphasis/leg block's companions), then one set less per

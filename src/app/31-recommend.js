@@ -35,7 +35,7 @@ function ctx(s){
    skill goal turns the volume block into a skill block. The accent changes ranges, sets and rests only, never the
    60–90 min, warm-up or cool-down; deload week and goal taper have no accent. Rests [Q3]: 2–3 min for heavy multi-joint
    sets in strength work, 1–2 min for hypertrophy work. */
-var ACCK=["base","str","vol","skill"],ACCN={base:"Base",str:"Strength",vol:"Volume",skill:"Skill"},
+var ACCK=["base","str","vol","skill"],
     ACCW={templar:["Foundation","Wrath","Endurance","Precision"],sanguine:["Foundation","Fury","Thirst","Grace"],sisters:["Devotion","Zeal","Endurance","Grace"],
       slaanesh:["Prelude","Power","Excess","Finesse"],nurgle:["Rooting","Might","Abundance","Cunning"],plain:["Base","Strength","Volume","Skill"],love:["Basics","Strength","Volume","Skills"]};
 function blkNo(s){return Math.floor((cycWk(s).ef-1)/6);}

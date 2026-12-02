@@ -221,7 +221,7 @@ function kmStat(s){s=s||TODAY;var ws=weekKey(s),cur=weekKm(ws),prev=[];
    intensity kept, [Q57]). The easy run is a share of the 4-week mean instead of fixed km (80/20: most kilometres easy,
    [Q44][Q18]); the long run may grow up to 30 % of the 4-week mean (A-053, was 35 %) ([Q61]; growth per session ≤ 10 %, [Q62]); the 130 % week
    guard stays. Interval forms [Q60]: 3 min fast, 1 min fast / 1 min jog, 6–8 min brisk, strides. */
-var RUNPH=["base","build","tempo","hold"],RUNPN={base:"Base",build:"Build",tempo:"Tempo",hold:"Hold"};
+var RUNPH=["base","build","tempo","hold"];
 function runPh(s){return RUNPH[blkNo(s||TODAY)%4];}
 function r2(x){return Math.round(x*2)/2;}
 function easyKm(s,old){var st=kmStat(s);if(!(st.n>=2&&st.avg>0))return old;var R=D.focus==="run",E=runPh(s)==="base"&&!transWk(s)?0.3:0.25;/* A-053: the base share starts after the transition week */
@@ -247,7 +247,6 @@ function runBase(id,s){s=s||TODAY;var R=D.focus==="run",km;if(id==="RH"){km=D.ru
   if(id==="RE"&&runPm()==="s"&&runPh(s)!=="hold")km=r2(km*1.1);
   if(runPh(s)==="hold")km=Math.max(2,r2(km*0.8));else if(transWk(s))km=Math.max(2,r2(km*0.9));if(holdOn("run"))km=Math.max(2,r2(km*2/3));return km;}
 /* tempo hint from the own best times (text only): easy about 60–90 s/km slower than the best 5 km pace [Q61] */
-function bestPace(){var a=D.pr["run:t5"],b=D.pr["run:t10"];if(a&&a.min>0)return a.min/5;if(b&&b.min>0)return b.min/10-0.15;return 0;}
 /* A-075: the pace guide reads only runs that were a real effort (rated Hard or At the limit, rpe ≥ 8, ≥ 5 km, last 365 days)
    as the 5 km reference (a 10 km effort counts as its pace − 9 s/km). The fastest run alone may be an easy one: adding a
    minute to it made the easy guide too slow. Without such a run the easy guide follows the recent easy runs. [Q61] */
