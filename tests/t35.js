@@ -8,14 +8,13 @@
 // after 3 checks without progress (A-035: checks only where the goal value is measurable, 1 per training week, at the earliest after 3 weeks; boost at most 6 weeks), exactly one measure (easy week / +2 sets / swap), English, theme words. Logged past days
 // (bl) count for the pause rule and frequency but never for progression, stall, plateau or the bands. Captain 6-week
 // simulation: pull and push ≤ ~20 sets per week, legs ≥ 10. Backup round trip, junk refused, old backup.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const html=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const {sim,addD}=require('./fixtures/sim.js');const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
-  w.addEventListener('error',e=>errs.push(e.message));if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));
-  w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);if(!(pre&&pre.theme))w.__kz.D().theme='templar';/* A-074: new installs start in Plain; this test checks templar words */return {w,k:w.__kz,errs,$:s=>w.document.querySelector(s),$$:s=>[...w.document.querySelectorAll(s)],txt:()=>w.document.getElementById('app').textContent};}
+function boot(pre){const w=TB.window(html,CLK);const errs=TB.errs(w);if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));
+  TB.run(w,html);if(!(pre&&pre.theme))w.__kz.D().theme='templar';/* A-074: new installs start in Plain; this test checks templar words */return {w,k:w.__kz,errs,$:s=>w.document.querySelector(s),$$:s=>[...w.document.querySelectorAll(s)],txt:()=>w.document.getElementById('app').textContent};}
 const TD='2026-11-16';
 const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,start){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);

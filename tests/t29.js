@@ -2,7 +2,7 @@
 // A-020: after a finished workout the unlocked love theme shows exactly one short sentence from the encrypted notes,
 // different from today's daily note and fixed per day; locked or other theme: nothing new. No plaintext in sources,
 // build or storage. Text contrast in the love theme (WCAG AA), old backup loads. Playwright 390×844 with screenshots.
-const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
+const TB=require('./boot');const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path'),cp=require('child_process');
 const R=path.resolve(__dirname,'..');const iss=[];const errs=[];
 const CODE='finish line code 2026',MSGS=['QXZ finish note one','QXZ finish note two ♥','QXZ finish note three','QXZ finish note four','QXZ finish note five','QXZ finish note six'];
@@ -16,7 +16,7 @@ const built=fs.readFileSync(R+'/.build/index.html','utf8');
 fs.writeFileSync(R+'/.build/t29.html',built.replace(/var LOVEENC=(null|\{[^;]*\});/,'var LOVEENC='+enc+';'));
 const url='file://'+R+'/.build/t29.html';
 function lum(c){const m=c.match(/[\d.]+/g).map(Number);const f=x=>{x/=255;return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4);};return 0.2126*f(m[0])+0.7152*f(m[1])+0.0722*f(m[2]);}
-(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});await clock.page(p,CLK);p.on('pageerror',e=>errs.push(e.message));
+(async()=>{const b=await chromium.launch();const p=await TB.page(b,CLK,errs);
 await require('./netguard')(p,errs);await p.goto(url);
 // pick logic: always different from the daily note, stable per day
 const pk=await p.evaluate(()=>{const k=window.__kz,o={diff:true,stable:true,range:true,one:true};

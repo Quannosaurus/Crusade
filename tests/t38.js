@@ -7,17 +7,17 @@
 // normally and lead once to "Keep as favourite?". "+ Easy run" works on a day without a planned run and on top of a
 // training: both entries are saved, training progress is kept, the order hint shows, the next day keeps the day-before-
 // kickboxing rule and the week preview follows. Backup round trip with the new fields. Playwright 390×844 screenshots.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const TB=require('./boot');
+const fs=require('fs'),path=require('path');
 const R=path.resolve(__dirname,'..');
-const html=fs.readFileSync(R+'/.build/index.html','utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const P=[];const issue=m=>P.push(m);const clock=require('./clock');
 // A-084/A-085: every boot (also the reload) runs on the test day through tests/clock.js (k.today and Date): load() drops day
 // progress older than 14 days, so with the real clock a fixed test day 15+ days back lost its additions on reload.
-function boot(pre,clk){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};const errs=[];
-  clock.jsdom(w,clk||TD);
-  w.addEventListener('error',e=>errs.push(e.message));if(pre)w.localStorage.setItem('kz_app_v3',typeof pre==='string'?pre:JSON.stringify(pre));
+function boot(pre,clk){const w=TB.window(html,clk||TD);const errs=TB.errs(w);
+  if(pre)w.localStorage.setItem('kz_app_v3',typeof pre==='string'?pre:JSON.stringify(pre));
   w.URL.createObjectURL=()=>'blob:x';w.URL.revokeObjectURL=()=>{};w.HTMLAnchorElement.prototype.click=function(){};
-  w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,errs,$:s=>w.document.querySelector(s),$$:s=>[...w.document.querySelectorAll(s)]};}
+  TB.run(w,html);return {w,k:w.__kz,errs,$:s=>w.document.querySelector(s),$$:s=>[...w.document.querySelectorAll(s)]};}
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const TD='2026-11-16',KB='Cable kickbacks';
 function base(k){const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,start:'2026-10-05',tab:'start',emph:'bal',loc:'g',fav:[],kickDays:[],bkTs:clock.now(TD)});

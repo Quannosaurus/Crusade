@@ -5,13 +5,12 @@
 // warm-up, cool-down and anchor in place, Shoulder stability at least in its compact form on Strength A, at least two
 // favourites on Strength C while pure accessory work is present, no trim list anywhere, the duration still in the header,
 // the leg block surviving Limited time when the week needs it (and allowed to go when it does not), and old backups.
-const {JSDOM}=require('./domguard');const fs=require('fs');
+const TB=require('./boot');const fs=require('fs');
 const clock=require('./clock'),CLK='2026-09-21';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const html=fs.readFileSync(require('path').resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const P=[];const issue=m=>P.push(m);
-function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
-  w.addEventListener('error',e=>errs.push(e.message));if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));
-  w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,errs};}
+function boot(pre){const w=TB.window(html,CLK);const errs=TB.errs(w);if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));
+  TB.run(w,html);return {w,k:w.__kz,errs};}
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const START='2026-09-21';// a Monday
 const CAP={pull:10,dips:15,push:25,expl:5,mu:0,hsw:30,hsf:0,tuck:30,lsit:10,hang:45,pike:8};

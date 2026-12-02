@@ -9,14 +9,13 @@
 // never raised, 12 weeks of "good" every day keep the band tolerance (peak ≤ upper + 2 / + 4, average ≤ upper limit).
 // Log rd, passive stats line, backup fields, junk refused; Extras switch and bar in the UI, Plain wording; Playwright
 // 390×844 screenshots.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');const R=path.resolve(__dirname,'..');
+const TB=require('./boot');const fs=require('fs'),path=require('path');const R=path.resolve(__dirname,'..');
 const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const html=fs.readFileSync(R+'/.build/index.html','utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const {sim,addD,doTrain,sig}=require('./fixtures/sim.js');const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
-  w.addEventListener('error',e=>errs.push(e.message));if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));
-  w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);const $=s=>w.document.querySelector(s);
+function boot(pre){const w=TB.window(html,CLK);const errs=TB.errs(w);if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));
+  TB.run(w,html);const $=s=>w.document.querySelector(s);
   const click=s=>{const e=$(s);if(!e){issue('missing '+s);return false;}e.click();return true;};
   return {w,k:w.__kz,errs,$,click,txt:()=>w.document.getElementById('app').textContent};}
 const START='2026-09-21',V=['pull','push','legs','hinge','core'];const prof=n=>PROF.find(p=>p.n===n);
@@ -130,7 +129,7 @@ PROF.forEach(p=>{const z=hist(boot().k,p),k=z.k,D=k.D();const td=addD(START,28);
    k.day().ready=2;const a=vis(k,k.S(id,c),c,id);k.day().ready=3;const b=vis(k,k.S(id,c),c,id);const tg=Math.round(a*2/3);
    rep.push('Limited time + Tired '+pn+' '+id+': visible sets '+a+' → '+b+' (target '+tg+')');if(a>4&&(b<tg-2||b>tg+1))issue('Limited time + Tired '+pn+' '+id+': '+a+' → '+b+' sets, not about ⅔ ('+tg+')');D.short=false;});}
 (async()=>{let chromium;try{({chromium}=require('playwright'));}catch(e){issue('playwright missing');return done();}
- const guard=require('./netguard');const b=await chromium.launch();const errs=[];const p=await b.newPage({viewport:{width:390,height:844}});await clock.page(p,CLK);p.on('pageerror',e=>errs.push(e.message));await guard(p,errs);
+ const guard=require('./netguard');const b=await chromium.launch();const errs=[];const p=await TB.page(b,CLK,errs);await guard(p,errs);
  await p.goto('file://'+R+'/.build/index.html');
  await p.evaluate(()=>{const k=window.__kz,D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,loc:'g',start:'2026-08-03',tab:'mehr',bkTs:Date.now()});localStorage.setItem('kz_app_v3',JSON.stringify(D));});
  await p.reload();await p.waitForTimeout(150);const sw=p.locator('[data-a=opt][data-k=ready]');if(!await sw.count())issue('playwright: no switch');else{await sw.scrollIntoViewIfNeeded();await sw.click();await p.waitForTimeout(60);await p.screenshot({path:R+'/.build/t37-extras.png'});}

@@ -5,13 +5,12 @@
 // carry 40–60 % fewer km (taper), the date keeps the full test. Long run +10 % after an easy rating; extra easy runs and
 // logged past runs count for the weekly km and the easy share; km insight > 30 %; texts and names (long run, taper);
 // week preview uses the planned km; legs ≥ 2 per week stay (not with the run focus, which caps strength at 2 per week); a run that would break the 30 % cap is not suggested; old backup.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');const R=path.resolve(__dirname,'..');
+const TB=require('./boot');const fs=require('fs'),path=require('path');const R=path.resolve(__dirname,'..');
 const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const html=fs.readFileSync(R+'/.build/index.html','utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const {doTrain,addD}=require('./fixtures/sim.js');const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
-  w.addEventListener('error',e=>errs.push(e.message));if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);
+function boot(pre){const w=TB.window(html,CLK);const errs=TB.errs(w);if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));TB.run(w,html);
   return {w,k:w.__kz,errs,$:s=>w.document.querySelector(s),txt:()=>w.document.body.textContent};}
 const START='2026-09-21';const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,start,td){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
