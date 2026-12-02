@@ -5,7 +5,7 @@ const {chromium}=require('playwright');const fs=require('fs'),path=require('path
 const R=path.resolve(__dirname,'..');const iss=[];const errs=[];const CANON='https://quannosaurus.github.io/Crusade/';
 // 1. static: no external URLs anywhere in sources and build output
 // the SVG namespace in data: icons is an identifier, not a request
-const files=['src/head.html','src/app.js','src/pics.js','index.html','app.js','app.css','sw.js','manifest.webmanifest','.build/index.html'];
+const files=['src/head.html'].concat(require('./appsrc').files(),['src/pics.js','index.html','app.js','app.css','sw.js','manifest.webmanifest','.build/index.html']);
 for(const f of files){const s=fs.readFileSync(R+'/'+f,'utf8');
   if(/googleapis|gstatic/.test(s))iss.push('google fonts reference in '+f);
   for(const m of s.matchAll(/(?:https?:)?\/\/[a-z0-9.-]+\.[a-z]{2,}[^\s"'`)<>]*/gi)){const u=m[0];if(u!==CANON&&!/^(?:https?:)?\/\/www\.w3\.org\/2000\/svg/.test(u))iss.push('external URL in '+f+': '+u.slice(0,80));}}

@@ -22,9 +22,9 @@ import base64, getpass, hashlib, json, os, sys
 
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(R, 'src', 'love.enc.json')
-VERIFIER = 'crusade-love-verifier-v2'   # must match LOVEVER in src/app.js
-ITERATIONS = 600000                    # must match LOVEIT in src/app.js
-MIN_LEN = 12                           # must match LOVEMIN in src/app.js
+VERIFIER = 'crusade-love-verifier-v2'   # must match LOVEVER in src/app/
+ITERATIONS = 600000                    # must match LOVEIT in src/app/
+MIN_LEN = 12                           # must match LOVEMIN in src/app/
 
 
 def check_code(code):

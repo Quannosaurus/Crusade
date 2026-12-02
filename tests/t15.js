@@ -8,7 +8,7 @@ const CODE='Correct horse 4 battery',BAD='Correct horse 4 batterz',SHORT='short 
 const py='import sys,json;sys.path.insert(0,'+JSON.stringify(R+'/tools')+');import encrypt_love as e;print(e.encrypt_json(json.loads(sys.argv[1]),sys.argv[2]))';
 const enc=cp.execFileSync('python3',['-I','-c',py,JSON.stringify(MSGS),CODE],{cwd:R}).toString().trim();const E=JSON.parse(enc);
 // no fast check of the code anywhere
-for(const f of ['src/app.js','app.js','index.html','.build/index.html','tools/encrypt_love.py']){const s=fs.readFileSync(R+'/'+f,'utf8');
+for(const f of require('./appsrc').files().concat(['app.js','index.html','.build/index.html','tools/encrypt_love.py'])){const s=fs.readFileSync(R+'/'+f,'utf8');
   for(const [n,re] of [['LOVEH',/LOVEH/],['codeHash',/codeHash|code_hash/],['FNV',/2166136261|16777619|\bFNV\b/i],['old code hash',/1005865574/],['fixed salt',/LOVESALT|crusade-love-notes-v1/]])if(re.test(s))iss.push(n+' in '+f);}
 const built=fs.readFileSync(R+'/.build/index.html','utf8');
 fs.writeFileSync(R+'/.build/t15e.html',built.replace(/var LOVEENC=(null|\{[^;]*\});/,'var LOVEENC='+enc+';'));

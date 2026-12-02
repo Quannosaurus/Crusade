@@ -9,7 +9,7 @@ const CODE='finish line code 2026',MSGS=['QXZ finish note one','QXZ finish note 
 const py='import sys,json;sys.path.insert(0,'+JSON.stringify(R+'/tools')+');import encrypt_love as e;print(e.encrypt_json(json.loads(sys.argv[1]),sys.argv[2]))';
 const enc=cp.execFileSync('python3',['-I','-c',py,JSON.stringify(MSGS),CODE],{cwd:R}).toString().trim();
 // no plaintext love text in sources or build (grep on a fixture note)
-const scan=['src/app.js','src/head.html','src/pics.js','src/love.enc.json','app.js','app.css','index.html','.build/index.html'];
+const scan=require('./appsrc').files().concat(['src/head.html','src/pics.js','src/love.enc.json','app.js','app.css','index.html','.build/index.html']);
 for(const f of scan){const s=fs.readFileSync(R+'/'+f,'utf8');if(s.includes('QXZ finish note'))iss.push('fixture plaintext in '+f);}
 const before=cp.execSync('git diff --name-only HEAD -- src/love.enc.json tools/encrypt_love.py',{cwd:R}).toString().trim();if(before)iss.push('love file or tool changed: '+before);
 const built=fs.readFileSync(R+'/.build/index.html','utf8');

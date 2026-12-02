@@ -7,7 +7,7 @@
 // (render() failed) as a runtime error – checked in a child process with a broken state.
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path'),cp=require('child_process');
 const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const R=path.resolve(__dirname,'..');const src=fs.readFileSync(R+'/src/app.js','utf8');
+const R=path.resolve(__dirname,'..');const src=require('./appsrc').text();/* A-096: the joined parts of src/app/ */
 const html=fs.readFileSync(R+'/.build/index.html','utf8').replace(/<link[^>]*>/g,'');
 const {longSim}=require('./fixtures/longsim.js');const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const rep=[];

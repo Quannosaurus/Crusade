@@ -1,6 +1,6 @@
 #!/bin/sh
 # Long runs (A-030b): tests marked "// @longrun" in line 2, not part of tests/run.sh because of their duration.
-# t49 longterm: 104 weeks × 5 profiles × 2 courses (about 10–20 min). Arguments go to every test,
+# t49 longterm: 104 weeks × 5 profiles × 2 courses (about 3–5 min). Arguments go to every test,
 # e.g. "sh tests/longterm.sh Runner" or "sh tests/longterm.sh --weeks=52".
 # Output and exit code like tests/run.sh: one line per test, then "<n> passed, <m> failed (<m>)".
 cd "$(dirname "$0")/.." || exit 2

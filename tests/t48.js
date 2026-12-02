@@ -137,7 +137,7 @@ const PLAINBAD=/crusade|Emperor|\boath\b|\bvow\b|Templar|heretic|battle|Battle d
  const ab=k.ABS.find(a=>/Rotation/.test(a.n));D.tab='train';k.render();if(/\(kickboxing\)/.test(z.$('#app').textContent))issue('N-10 Blitz group kickboxing');
  ERR.push(...z.errs);}
 // bandDrop note gone; doctrine and naming
-{const src=fs.readFileSync(R+'/src/app.js','utf8')+fs.readFileSync(R+'/.build/index.html','utf8');if(/Left out today/.test(src))issue('"Left out today" still in the sources');}
+{const src=require('./appsrc').text()+fs.readFileSync(R+'/.build/index.html','utf8');if(/Left out today/.test(src))issue('"Left out today" still in the sources');}
 // ---------- A-047 ----------
 // Tired today: Today follows the training page (a due Skill Trial waits on both), a picked Skill Trial stays allowed
 {const z=boot(),k=z.k,D=prof(z,2);let td=null,s='2026-10-05';

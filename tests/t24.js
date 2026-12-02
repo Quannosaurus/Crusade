@@ -26,7 +26,7 @@ const BANRX=BAN.map(b=>[b,new RegExp('(^|[^a-z0-9])'+b.replace(/[.*+?^${}()|[\]\
 let enc='';try{enc=JSON.stringify(JSON.parse(fs.readFileSync(R('src/love.enc.json'),'utf8')));}catch(e){}
 // A-065: every text file under src/ (themes, help texts, pictograms, icons as SVG …); binaries (fonts, PNG) are skipped.
 const srcFiles=(function walk(d){return fs.readdirSync(R(d),{withFileTypes:true}).flatMap(e=>{const p=d+'/'+e.name;return e.isDirectory()?walk(p):(/\.(png|woff2?|ico|jpe?g|gif|webp)$/i.test(e.name)?[]:[p]);});})('src').sort();
-['src/app.js','src/head.html','src/pics.js'].forEach(f=>{if(srcFiles.indexOf(f)<0)issue('src scan misses '+f);});
+require('./appsrc').files().concat(['src/head.html','src/pics.js']).forEach(f=>{if(srcFiles.indexOf(f)<0)issue('src scan misses '+f);});if(require('./appsrc').files().length<2)issue('src scan: the app parts are missing');
 const files=srcFiles.concat(['index.html','app.js','app.css','sw.js','manifest.webmanifest','.build/index.html']);
 files.forEach(f=>{if(!fs.existsSync(R(f))){issue('missing '+f);return;}let t=fs.readFileSync(R(f),'utf8');if(enc)t=t.split(enc).join('');
   BANRX.forEach(([b,rx])=>{const x=rx.exec(t);if(x){const m=x.index;issue(f+': forbidden term "'+b+'" near "'+t.slice(Math.max(0,m-30),m+30).replace(/\s+/g,' ')+'"');}});});
@@ -36,10 +36,10 @@ if(BAN.length<60)issue('ban list too short: '+BAN.length);
 const OLDX=['Band Pull-Aparts','Diamond Push-Ups','Pike Push-Ups','Reverse Hyperextension','Band row','Single-leg glute bridges','Reverse Butterfly','Chin-Ups','Push-Ups','Hollow Body Hold'];
 const OLDXRX=OLDX.map(b=>[b,new RegExp('"'+b.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')+'[|"]')]);
 files.forEach(f=>{if(!fs.existsSync(R(f)))return;let t=fs.readFileSync(R(f),'utf8');OLDXRX.forEach(([b,rx])=>{if(rx.test(t))issue(f+': old exercise name "'+b+'" (A-084)');});});
-{const src=fs.readFileSync(R('src/app.js'),'utf8'),i=src.indexOf('var MIGN=');if(i<0)issue('A-084: MIGN missing');else{const body=src.slice(i,src.indexOf(';',i));if((body.match(/\[\/\^/g)||[]).length!==OLDX.length)issue('A-084: MIGN does not hold one pattern per old name');}}
+{const src=require('./appsrc').text(),i=src.indexOf('var MIGN=');if(i<0)issue('A-084: MIGN missing');else{const body=src.slice(i,src.indexOf(';',i));if((body.match(/\[\/\^/g)||[]).length!==OLDX.length)issue('A-084: MIGN does not hold one pattern per old name');}}
 OLDN.forEach(n=>{if(BAN.indexOf(n)<0)issue('A-065: old name missing in BAN: '+n);});
 // A-065: migTitles keeps its recognition pattern without banned literals (character classes), and stays the only old-name matcher
-{const src=fs.readFileSync(R('src/app.js'),'utf8'),i=src.indexOf('function migTitles');if(i<0)issue('migTitles missing');
+{const src=require('./appsrc').text(),i=src.indexOf('function migTitles');if(i<0)issue('migTitles missing');
   else{const body=src.slice(i,src.indexOf('\nfunction ',i+10));if(!/Strength \[ABC\]/.test(body)||!/Home strength\(\?: \[AB\]\)\?/.test(body))issue('migTitles pattern changed – keep it in character classes');}}
 // CLAUDE.md carries the naming glossary and the rule
 const cm=fs.readFileSync(R('CLAUDE.md'),'utf8');if(!/## Naming/.test(cm))issue('CLAUDE.md: Naming glossary missing');

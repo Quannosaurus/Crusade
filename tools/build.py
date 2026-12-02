@@ -6,8 +6,11 @@ import json
 LM='var LOVEENC=null; /*@LOVEENC@*/'
 LE=B+'/love.enc.json'
 LJ='var LOVEENC='+(json.dumps(json.load(open(LE)),separators=(',',':')) if os.path.exists(LE) else 'null')+';'
+# A-096: the app logic lives in src/app/NN-name.js; the parts are joined in sorted order, byte for byte, into one script
+# (one function wrapper spans all parts: 00-storage.js opens it, 63-boot.js closes it), so CSP and offline use stay as they are.
+APP=''.join(open(f,encoding='utf-8',newline='').read() for f in sorted(glob.glob(B+'/app/*.js')))
 os.makedirs(O+'/fonts',exist_ok=True);os.makedirs(R+'/.build',exist_ok=True)
-single=open(B+'/head.html').read()+'\n<script>\n'+open(B+'/pics.js').read()+'\n'+open(B+'/app.js').read().replace(LM,LJ)+'\n</script>\n</body>\n</html>\n'
+single=open(B+'/head.html').read()+'\n<script>\n'+open(B+'/pics.js').read()+'\n'+APP.replace(LM,LJ)+'\n</script>\n</body>\n</html>\n'
 open(R+'/.build/index.html','w').write(single)
 h=open(B+'/head.html').read()
 css=re.search(r'<style>([\s\S]*?)</style>',h).group(1)
@@ -26,7 +29,7 @@ h=re.sub(r'<style>[\s\S]*?</style>','<link rel="stylesheet" href="app.css">',h)
 h=h.replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="%s">\n<meta name="referrer" content="no-referrer">\n<link rel="icon" type="image/svg+xml" href="icon.svg">\n<link rel="apple-touch-icon" href="icon-192.png">\n<link rel="manifest" href="manifest.webmanifest">'%csp,1)
 assert 'Content-Security-Policy' in h
 open(O+'/index.html','w').write(h+'\n<script src="app.js"></script>\n</body>\n</html>\n')
-js=open(B+'/pics.js').read()+'\n'+open(B+'/app.js').read().replace(LM,LJ)+'\nif("serviceWorker" in navigator&&window.top===window.self){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}\n'
+js=open(B+'/pics.js').read()+'\n'+APP.replace(LM,LJ)+'\nif("serviceWorker" in navigator&&window.top===window.self){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}\n'
 open(O+'/app.js','w').write(js)
 import hashlib
 ver=hashlib.sha256((h+js+fonts+css).encode()).hexdigest()[:8]
