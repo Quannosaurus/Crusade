@@ -20,6 +20,7 @@ A personal training app (calisthenics, gym, running, mobility, kickboxing days) 
 | `src/icons/`, `src/fonts/` | App icons, self-hosted fonts (OFL) |
 | `tools/build.py` | Builds the PWA into the **repo root** (`index.html`, `app.js`, `app.css`, `sw.js`, manifest, icons, fonts) and `.build/index.html` (single file for tests); every file list is sorted, so the build is byte-identical on macOS and Linux (A-048, `t61`) |
 | `tools/record-fixture.js` | Re-records `tests/fixtures/t31-nogoal.json` and prints the changed days per profile by kind (session type / exercises / order / estimate only); `--check` writes nothing. Only with a documented rule change (A-034) |
+| `tools/snapdiff.js` | Refactoring proof (A-099): builds a base commit and compares what both builds plan, see **Refactoring proof** |
 | `tests/` | Playwright/JSDOM tests, `tests/run.sh` runs all of them, `tests/README.md` lists every test and the retired numbers |
 | Repo root | **Generated** – never edit by hand, only via `tools/build.py` |
 
@@ -43,6 +44,22 @@ Tests: <Ergebnis, neue Tests>
 Offen/Risiken: <oder "keine">
 Vorschläge: <Folgeaufträge, oder "keine">
 ```
+
+## Refactoring proof (A-099)
+An order that restructures code without changing behaviour proves it: `node tools/snapdiff.js <commit before the order>` (after
+`python3 tools/build.py`; about 2 minutes) must end with `0 differences, 0 runtime errors` and no situation "that measures too
+little"; the report names the line. The tool builds the base commit in a temporary directory (`git archive`), simulates 3 profiles
+(Captain, Partner glutes, Runner) over 52 weeks with the base build and then builds in both versions, on 3 days each, every unit
+(KA KB KC HO HK CH SK DL TE, Express u/l/f) in the plain situation and 19 others – Never (with every form of two main exercises, so the catalogue
+stand-in fires), pain (knee/hip/ankle, shoulder, back + wrist), two gym profiles, home, Limited time, Field kit nothing / band +
+dumbbell, a combination, additions (also with pain and gym), Tired, Hold, focus legs/upper/full, Train together – plus
+`recAll`/`recTrain`/`weekPlan` over 14 days; it compares the JSON of each result (functions left out). Every situation must change
+≥ 30 % of its units against the plain one, else it would measure nothing. `--html <a> <b>` compares two builds, `--quick` takes one
+day, `--json <file>` writes every key with both hashes. A difference is never "fixed" by changing the tool: either the
+refactoring changed behaviour, or the order is a rule change and says so. `t99` checks the tool (same build twice = 0, three
+mutations seen). jsdom frees a closed window only once the event loop turns, so the tool waits a tick after each window
+and lets the JSDOM guard drop it (`release(w)` in `tests/domguard.js`); a test that opens hundreds of windows in one synchronous
+loop runs out of memory.
 
 ## Naming
 The app speaks its own language. **No terms from other training programmes, templates, brands or authors** in display texts

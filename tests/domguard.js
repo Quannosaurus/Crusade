@@ -21,4 +21,7 @@ jsdom.allow=fn=>{quiet++;try{return fn();}finally{quiet--;}};
 jsdom.expect=re=>exp.push(re);
 jsdom.expectRescue=()=>{resOK=true;};
 jsdom.runtimeErrors=()=>errs.slice();
+/* A-099: a caller that opens many windows one after another (tools/snapdiff.js) closes each and lets it go, so the guard does
+   not keep every window alive to the end; its runtime errors are already counted */
+jsdom.release=w=>{const i=wins.indexOf(w);if(i>=0)wins.splice(i,1);try{w.close();}catch(x){}};
 module.exports=jsdom;
