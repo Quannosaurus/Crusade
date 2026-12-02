@@ -4,12 +4,11 @@
 // runtime errors from click handlers are collected (0 expected).
 var RKL=[];/* A-057 f: rank line report */
 const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');const R=path.resolve(__dirname,'..');
-const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const html=fs.readFileSync(R+'/.build/index.html','utf8').replace(/<link[^>]*>/g,'');
+const TB=require('./boot');const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
+const html=TB.html();
 const P=[];const issue=m=>P.push(m);
-function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
-  w.addEventListener('error',e=>errs.push(e.message));if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));
-  w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);if(!(pre&&pre.theme))w.__kz.D().theme='templar';/* A-074: new installs start in Plain; this test checks templar words */const $=s=>w.document.querySelector(s);
+function boot(pre){const w=TB.window(html,CLK);const errs=TB.errs(w);if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));
+  TB.run(w,html);if(!(pre&&pre.theme))w.__kz.D().theme='templar';/* A-074: new installs start in Plain; this test checks templar words */const $=s=>w.document.querySelector(s);
   return {w,k:w.__kz,errs,$,$$:s=>[...w.document.querySelectorAll(s)],click:s=>{const e=typeof s==='string'?$(s):s;if(!e){issue('missing '+s);return;}e.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));},
     change:(s,v)=>{const e=$(s);if(!e){issue('missing '+s);return;}e.value=v;e.dispatchEvent(new w.Event('change',{bubbles:true}));}};}
 const TD='2026-11-16';

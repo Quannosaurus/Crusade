@@ -5,13 +5,12 @@
 // training week, no Strength C / hard run the day before kickboxing (Skill Trial there only as the fallback at 16 days), the week preview of the day before shows
 // every Skill Trial. Beginner: the trial tests an earlier stage (dead hang, then negative pull-ups in seconds) and shows its
 // last value instead of "0 reps"; values land in profile/tv. Old logs and backups load.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');const R=path.resolve(__dirname,'..');
+const TB=require('./boot');const fs=require('fs'),path=require('path');const R=path.resolve(__dirname,'..');
 const clock=require('./clock'),CLK='2026-12-14';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const html=fs.readFileSync(R+'/.build/index.html','utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const {sim,addD}=require('./fixtures/sim.js');const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
-  w.addEventListener('error',e=>errs.push(e.message));if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);
+function boot(pre){const w=TB.window(html,CLK);const errs=TB.errs(w);if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));TB.run(w,html);
   return {w,k:w.__kz,errs,$:s=>w.document.querySelector(s)};}
 const START='2026-09-21';
 const BEG={n:'Beginner',prof:{pull:0,dips:0,push:3,expl:0,mu:0,hsw:0,hsf:0,tuck:5,lsit:0,hang:12,pike:0},focus:'bal',emph:'bal',skills:{},kick:[]};

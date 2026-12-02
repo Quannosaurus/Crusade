@@ -7,12 +7,12 @@
 // the range; fewer than 2 known gaps keep the old rule (14 / 28 days); paused days count for no gap; "Next variation"
 // ends at "Full front lever" / "Full planche"; the "How it works" text describes the new rule and the plateau rule;
 // a 26-week Runner run of the t49 model (progress and standstill) gives no target under the range.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const html=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const {sim,addD}=require('./fixtures/sim.js');const {longSim}=require('./fixtures/longsim.js');const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,$:s=>w.document.querySelector(s)};}
+function boot(){const w=TB.window(html,CLK);TB.run(w,html);return {w,k:w.__kz,$:s=>w.document.querySelector(s)};}
 const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,start){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
   Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start,short:false,fav:(p.fav||[]).slice()});k.today(start);return D;}

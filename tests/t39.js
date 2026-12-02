@@ -4,14 +4,13 @@
 // storage gives an identical D.vr; the variant shown in a session is the same as before. Crafted keys (__proto__,
 // "g|__proto__", constructor, overlong, wrong prefix, markup) are refused, values stay 0–20, at most 300 keys, no
 // prototype pollution. Other composite-key fields (ex, pr, kitD, fav, log ex, days) keep their real keys. Old backups load.
-const {JSDOM}=require('./domguard');const fs=require('fs');
+const TB=require('./boot');const fs=require('fs');
 const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const html=fs.readFileSync(require('path').resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const P=[];const issue=m=>P.push(m);
-function boot(pre){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
-  w.addEventListener('error',e=>errs.push(e.message));if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));
+function boot(pre){const w=TB.window(html,CLK);const errs=TB.errs(w);if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));
   w.URL.createObjectURL=()=>'blob:x';w.URL.revokeObjectURL=()=>{};w.HTMLAnchorElement.prototype.click=function(){};
-  w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,errs,$:s=>w.document.querySelector(s),$$:s=>[...w.document.querySelectorAll(s)]};}
+  TB.run(w,html);return {w,k:w.__kz,errs,$:s=>w.document.querySelector(s),$$:s=>[...w.document.querySelectorAll(s)]};}
 const TD='2026-11-16';
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,q)=>(o[q]=x[q],o),{}):x);
 function base(k){const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,start:'2026-10-05',tab:'train'});k.today(TD);

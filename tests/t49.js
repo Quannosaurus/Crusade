@@ -24,9 +24,9 @@
 // the Home A/B parity is kept – ratio of the medians of 5 ≤ 2, A-038); the mixed course carries hard stones (mix): Tired and
 // Hold (strength, running, skills) ⅔ of the sets ± 1 and ≥ 45 min, hold running ⅔ km, no step back through hold or the
 // declared 14-day pause, an easier re-entry after it.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const html=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const {longSim,addD}=require('./fixtures/longsim.js');const PROF=require('./fixtures/profiles.json');
 const ACTIVE=['A-030b','A-037','A-038','A-039','A-041','A-042','A-043','A-044','A-051','A-057'];
 const STONE={mix:'A-057',wkh:'A-057',dur:'A-030b',under:'A-037',wk:'A-038',top:'A-039',lvl:'A-041',blk:'A-042',names:'A-043',run:'A-044',start:'A-051'};
@@ -34,7 +34,7 @@ const sharp=x=>ACTIVE.includes(STONE[x]);
 const ONLY=process.argv.slice(2).filter(a=>!a.startsWith('-'));const WEEKS=+(process.argv.find(a=>/^--weeks=/.test(a))||'--weeks=104').split('=')[1];
 const DAYS=WEEKS*7,START='2026-11-16',STR=['KA','KB','KC','CH','HO'];
 const P=[];const issue=m=>P.push(m);const out=[];
-function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz};}
+function boot(){const w=TB.window(html,CLK);TB.run(w,html);return {w,k:w.__kz};}
 const HOME={n:'Home',prof:{pull:6,dips:10,push:20,expl:2,mu:0,hsw:20,hsf:0,pike:6,tuck:15,lsit:5,hang:30},focus:'bal',emph:'upper',skills:{hs:true},kick:[],loc:'h'};
 const BEG={n:'Beginner',prof:null,startP:'s0',focus:'bal',emph:'glutes',skills:{},kick:[]};
 function setup(k,p){const D=k.D();if(p.startP)D.startP=p.startP;

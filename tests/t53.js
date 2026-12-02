@@ -4,11 +4,11 @@
 // 5 → 10 → 21 → 25 → 30 → 42 km, then time goals. Standstill without a goal gets the same answer as with a goal: checks are
 // strength logs (≤ 1 per training week), 3 without progress and ≥ 21 days → easy week (high load) or +2 sets for the
 // pattern, 6 and ≥ 42 days → swap; bodyweight at the top of its range, past-day logs and an active goal give none.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const html=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,d:w.document};}
+function boot(){const w=TB.window(html,CLK);TB.run(w,html);return {w,k:w.__kz,d:w.document};}
 const T0='2026-11-16';const J=x=>JSON.stringify(x);
 function setup(k){const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:'bal',emph:'',kickDays:[],logs:[],start:'2026-06-01',short:false,goal:null});k.today(T0);return D;}
 // 1 suggestions per goal
