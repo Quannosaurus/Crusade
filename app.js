@@ -4608,12 +4608,48 @@ document.addEventListener("copy",function(e){var t=e.target;if(t&&t.id==="bk"&&D
    returned true (finished early); "kr" = the step ends with keepRender(); "own" = the step finishes itself (render with a
    scroll, a hand-off, or nothing); "pre" = a storage card, tried before the tab links. Names that share a branch share one
    step function ac_<first name> with the branches in their old order; bodies are the old branches word for word. */
+function ac_impok(t,dy,a){if(a==="impok"||a==="impx"||a==="impdone"){impAct(a,t);return true;}}
+function ac_owopen(t,dy,a){if(a==="owopen"||a==="owpick"||a==="owshut"||a==="owx"||a==="owset"||a==="owsetrm"||a==="owrm"||a==="owrpe"||a==="owsave"||a==="owcancel"||a==="owtpl"||a==="owtdel"||a==="owpw"){owAct(a,t);return true;}}
+function ac_gyopen(t,dy,a){if(a==="gyopen"||a==="gysel"||a==="gyadd"||a==="gyren"||a==="gydel"||a==="gyeq"||a==="nothere"){gymAct2(a,t);return true;}}
 function ac_obnext(t,dy,a){if(a==="obnext"||a==="obback"){D._msg="";D.obStep=Math.max(0,Math.min(3,(D.obStep||0)+(a==="obnext"?1:-1)));save();render();window.scrollTo(0,0);var hd=document.getElementById("dlgt");if(hd)hd.focus({preventScroll:true});return true;}}
 function ac_tgshare(t,dy,a){if(a==="tgshare"||a==="tgjoin"||a==="tgx"||a==="tgread"||a==="tgstart"||a==="tgend"||a==="tgcopy"||a==="tgsend"){if(tgAct(a))save();render();return true;}}
 function ac_unlock(t,dy,a){if(a==="unlock"||a==="lovekey"){var ci=document.getElementById(a==="lovekey"?"love_code":t.dataset.pre+"_code"),pr=loveUnlock(ci?ci.value:"");if(a==="unlock")D.wantLove=true;keepRender();
     pr.then(function(ok){if(ok){D.theme="love";D.wantLove=false;D._toast=D.onb?"Secret theme unlocked. Hello, love.":"";save();}keepRender();});return true;}}
 function ac_favkeep(t,dy,a){if(a==="favkeep"||a==="favnot"){var fq=(D.favQ||[]).shift();if(a==="favkeep"&&fq){D.fav=D.fav||[];if(D.fav.indexOf(fq)<0)D.fav.push(fq);D._toast="★ "+fq+" joins your strength sessions.";}}}
+function ac_goalfoc(t,dy,a){if(a==="goalfoc"||a==="goalfh"){if(D.goal)D.goal.fh=1;if(a==="goalfoc")D.focus="run";}}
+function ac_imp(t,dy,a){if((a==="imp"||a==="obimp")&&((document.getElementById(a==="imp"?"bk":"obbk")||{}).value||"").length>MAXBK){D._msg="This backup is too large (over 10 MB). Nothing was changed.";}
+    else if(a==="imp"){if(restoreText(document.getElementById("bk").value,"mehr"))return true;D._msg="This text is not a valid backup.";}
+    else if(a==="obimp"){var ta=document.getElementById("obbk");if(ta&&restoreText(ta.value,"start"))return true;D._msg="This text is not a valid backup.";}}
 var ACT={
+  "rsok":["pre",function(t,dy,a){if(a==="rsok"&&RSP){applyState(RSP.b,RSP.where,rsToast(RSP.b),true);return true;}}],
+  "badfile":["pre",function(t,dy,a){if(a==="badfile"&&BAD){badFile();return true;}}],
+  "badfix":["pre",function(t,dy,a){if(a==="badfix"&&BAD){badFix();return true;}}],
+  "badnew":["pre",function(t,dy,a){if(a==="badnew"&&BAD){if(BAD.c){badKeep();BAD=null;D=fresh();save();}else BAD.c=1;render();return true;}}],
+  "rsno":["pre",function(t,dy,a){if(a==="rsno"){RSP=null;D._msg="Restore cancelled. Nothing was changed.";render();return true;}}],
+  "rsundo":["pre",function(t,dy,a){if(a==="rsundo"){if(!undoRestore()){D._msg="Nothing to undo.";render();}return true;}}],
+  "impok":["own",ac_impok],
+  "impx":["own",ac_impok],
+  "impdone":["own",ac_impok],
+  "owopen":["own",ac_owopen],
+  "owpick":["own",ac_owopen],
+  "owshut":["own",ac_owopen],
+  "owx":["own",ac_owopen],
+  "owset":["own",ac_owopen],
+  "owsetrm":["own",ac_owopen],
+  "owrm":["own",ac_owopen],
+  "owrpe":["own",ac_owopen],
+  "owsave":["own",ac_owopen],
+  "owcancel":["own",ac_owopen],
+  "owtpl":["own",ac_owopen],
+  "owtdel":["own",ac_owopen],
+  "owpw":["own",ac_owopen],
+  "gyopen":["own",ac_gyopen],
+  "gysel":["own",ac_gyopen],
+  "gyadd":["own",ac_gyopen],
+  "gyren":["own",ac_gyopen],
+  "gydel":["own",ac_gyopen],
+  "gyeq":["own",ac_gyopen],
+  "nothere":["own",ac_gyopen],
   "rpe":["sr",function(t,dy,a){dy.fin.rpe=+t.dataset.v;}],
   "onb":["sr",function(t,dy,a){askPersist();D.onb=true;D.tab=D.logs.length?"start":"guide";D.obStep=0;D.seenFocus=true;D.seenFav=true;if(!D.logs.length)D.start=TODAY;D._toast=W("ready");}],
   "reonb":["sr",function(t,dy,a){D.onb=false;D.obStep=0;}],
@@ -4697,47 +4733,40 @@ var ACT={
   "gpback":["sr",function(t,dy,a){D._gp={};}],
   "gpc":["sr",function(t,dy,a){var gc=+t.dataset.k;if(gc>=0&&gc<GOALG.length)D._gp={c:gc};}],
   "gpk":["sr",function(t,dy,a){var gk=t.dataset.k;if(D._gp&&own(GOALS,gk))D._gp={c:D._gp.c,k:gk,v:goalDef(gk)};}],
-  "gpsave":["sr",function(t,dy,a){gpSave();}]
-};
-document.addEventListener("click",function(e){
-  var t=e.target.closest("[data-a],[data-tab]"); if(!t||t.tagName==="SELECT"||t.tagName==="INPUT") return;
-  var dy,a=t.dataset.a;try{dy=day();}catch(x){dy={done:{},inp:{},skip:{},fin:{}};}
-  if(a==="rsok"&&RSP){applyState(RSP.b,RSP.where,rsToast(RSP.b),true);return;}
-  if(a==="badfile"&&BAD){badFile();return;}
-  if(a==="badfix"&&BAD){badFix();return;}
-  if(a==="badnew"&&BAD){if(BAD.c){badKeep();BAD=null;D=fresh();save();}else BAD.c=1;render();return;}
-  if(a==="rsno"){RSP=null;D._msg="Restore cancelled. Nothing was changed.";render();return;}
-  if(a==="rsundo"){if(!undoRestore()){D._msg="Nothing to undo.";render();}return;}
-  if(t.dataset.tab){TB=null;if(t.dataset.tab==="favs")D._favFrom=t.dataset.from||D.tab;D.tab=t.dataset.tab;D._del=null;D._kitAsk=false;D._gmsg="";D._rs=false;D._msg="";dy.fin={};save();render();window.scrollTo(0,0);var h2=app.querySelector("h2");if(h2&&t.closest(".nav,.bk,.big")){h2.tabIndex=-1;h2.focus({preventScroll:true});}return;}
-  if(a==="impok"||a==="impx"||a==="impdone"){impAct(a,t);return;}
-  if(a==="owopen"||a==="owpick"||a==="owshut"||a==="owx"||a==="owset"||a==="owsetrm"||a==="owrm"||a==="owrpe"||a==="owsave"||a==="owcancel"||a==="owtpl"||a==="owtdel"||a==="owpw"){owAct(a,t);return;}
-  if(a==="gyopen"||a==="gysel"||a==="gyadd"||a==="gyren"||a==="gydel"||a==="gyeq"||a==="nothere"){gymAct2(a,t);return;}
-  var f=own(ACT,a)?ACT[a]:null;
-  if(f){if(f[1](t,dy,a)||f[0]!=="sr")return;}
-  else if(a==="gadj"){D._gadj=!D._gadj;}
-  else if(a==="tvedit"){D._tvEdit=!D._tvEdit;}
-  else if(a==="goalfoc"||a==="goalfh"){if(D.goal)D.goal.fh=1;if(a==="goalfoc")D.focus="run";}
-  else if(a==="xrun"){dy.run="RE";dy.xr=true;dy.fin={};D.tab="run";save();render();window.scrollTo(0,0);return;}
-  else if(a==="blopen"){D._bl=!D._bl;D._blErr="";if(D.tab!=="verlauf"){D.tab="verlauf";D._bl=true;save();render();window.scrollTo(0,0);var bf=document.getElementById("blf");if(bf&&bf.scrollIntoView)bf.scrollIntoView();return;}}
-  else if(a==="blsave"){if(saveBacklog())return;}
-  else if(a==="edit"){D._edit=D._edit===+t.dataset.i?null:+t.dataset.i;D._del=null;}
-  else if(a==="editsave"){var ei=D._edit,L=D.logs[ei];if(L){var g=function(id){var e=document.getElementById(id);return e?e.value:null;};
+  "gpsave":["sr",function(t,dy,a){gpSave();}],
+  "gadj":["sr",function(t,dy,a){D._gadj=!D._gadj;}],
+  "tvedit":["sr",function(t,dy,a){D._tvEdit=!D._tvEdit;}],
+  "goalfoc":["sr",ac_goalfoc],
+  "goalfh":["sr",ac_goalfoc],
+  "xrun":["own",function(t,dy,a){dy.run="RE";dy.xr=true;dy.fin={};D.tab="run";save();render();window.scrollTo(0,0);return true;}],
+  "blopen":["sr",function(t,dy,a){D._bl=!D._bl;D._blErr="";if(D.tab!=="verlauf"){D.tab="verlauf";D._bl=true;save();render();window.scrollTo(0,0);var bf=document.getElementById("blf");if(bf&&bf.scrollIntoView)bf.scrollIntoView();return true;}}],
+  "blsave":["sr",function(t,dy,a){if(saveBacklog())return true;}],
+  "edit":["sr",function(t,dy,a){D._edit=D._edit===+t.dataset.i?null:+t.dataset.i;D._del=null;}],
+  "editsave":["sr",function(t,dy,a){var ei=D._edit,L=D.logs[ei];if(L){var g=function(id){var e=document.getElementById(id);return e?e.value:null;};
       var nd=g("e_d");if(/^\d{4}-\d{2}-\d{2}$/.test(nd)&&!isNaN(pd(nd))&&nd<=TODAY)L.d=nd;
       var nt=g("e_id");if(own(NAMES,nt)&&!(nt===L.id&&(nt==="OW"||nt==="EX"))){L.id=nt;L.t=NAMES[nt];if(nt!=="EX")delete L.xa;}
       var rp=+g("e_rpe");if([0,4,6,8,10].indexOf(rp)>=0){if(rp)L.rpe=rp;else delete L.rpe;}
       if(isRun(L)){var km=lim(g("e_km"),KMMAX),mn=lim(msIn(g("e_min"),g("e_sec")),MINMAX);L.km=km?Math.round(km*100)/100:0;L.min=mn?Math.round(mn*1000)/1000:0;}
       L.note=(g("e_note")||"").slice(0,300);
-      D.logs.sort(function(a,b){return a.d<b.d?-1:(a.d>b.d?1:0);});CWC.k=RHC.k=HSC.k=ODC.k=IDI.k=TDI.k="";lvClr();D._edit=null;D._toast="Entry updated.";}}
-  else if(a==="fitrm"){var FL=D.logs[D._edit];if(FL)["hr","hm","kc","asc","im","fi"].forEach(function(k){delete FL[k];});}
-  else if(a==="del"){var i=+t.dataset.i; if(D._del===i){D.logs.splice(i,1);CWC.k=RHC.k=HSC.k=ODC.k=IDI.k=TDI.k="";lvClr();D._del=null;} else D._del=i;}
-  else if(a==="exp"){D._bk=bkJSON();D._msg="Backup created. Copy it now and store it, e.g. in a note.";}
-  else if(a==="copy"){var tx=document.getElementById("bk").value;try{navigator.clipboard.writeText(tx).then(function(){if(D._bk&&tx===D._bk)markBk();D._msg="Copied.";render();},function(){D._msg="Copying is not allowed. Please select the text by hand.";render();});}catch(x){D._msg="Copying is not allowed. Please select the text by hand.";}}
-  else if((a==="imp"||a==="obimp")&&((document.getElementById(a==="imp"?"bk":"obbk")||{}).value||"").length>MAXBK){D._msg="This backup is too large (over 10 MB). Nothing was changed.";}
-  else if(a==="imp"){if(restoreText(document.getElementById("bk").value,"mehr"))return;D._msg="This text is not a valid backup.";}
-  else if(a==="bkfile"){saveBackupFile();return;}
-  else if(a==="obimp"){var ta=document.getElementById("obbk");if(ta&&restoreText(ta.value,"start"))return;D._msg="This text is not a valid backup.";}
-  else if(a==="reset"){if(D._rs){D=fresh();RSP=null;try{localStorage.removeItem(PREVK);localStorage.removeItem(BADK);}catch(x){}if(RSK){try{localStorage.removeItem(LOVEKK);}catch(x){}}RSK=false;}else{D._rs=true;RSK=false;}}
-  else if(a==="rsk"){RSK=t.dataset.k==="1";}
+      D.logs.sort(function(a,b){return a.d<b.d?-1:(a.d>b.d?1:0);});CWC.k=RHC.k=HSC.k=ODC.k=IDI.k=TDI.k="";lvClr();D._edit=null;D._toast="Entry updated.";}}],
+  "fitrm":["sr",function(t,dy,a){var FL=D.logs[D._edit];if(FL)["hr","hm","kc","asc","im","fi"].forEach(function(k){delete FL[k];});}],
+  "del":["sr",function(t,dy,a){var i=+t.dataset.i; if(D._del===i){D.logs.splice(i,1);CWC.k=RHC.k=HSC.k=ODC.k=IDI.k=TDI.k="";lvClr();D._del=null;} else D._del=i;}],
+  "exp":["sr",function(t,dy,a){D._bk=bkJSON();D._msg="Backup created. Copy it now and store it, e.g. in a note.";}],
+  "copy":["sr",function(t,dy,a){var tx=document.getElementById("bk").value;try{navigator.clipboard.writeText(tx).then(function(){if(D._bk&&tx===D._bk)markBk();D._msg="Copied.";render();},function(){D._msg="Copying is not allowed. Please select the text by hand.";render();});}catch(x){D._msg="Copying is not allowed. Please select the text by hand.";}}],
+  "imp":["sr",ac_imp],
+  "obimp":["sr",ac_imp],
+  "bkfile":["own",function(t,dy,a){saveBackupFile();return true;}],
+  "reset":["sr",function(t,dy,a){if(D._rs){D=fresh();RSP=null;try{localStorage.removeItem(PREVK);localStorage.removeItem(BADK);}catch(x){}if(RSK){try{localStorage.removeItem(LOVEKK);}catch(x){}}RSK=false;}else{D._rs=true;RSK=false;}}],
+  "rsk":["sr",function(t,dy,a){RSK=t.dataset.k==="1";}]
+};
+document.addEventListener("click",function(e){
+  var t=e.target.closest("[data-a],[data-tab]"); if(!t||t.tagName==="SELECT"||t.tagName==="INPUT") return;
+  var dy,a=t.dataset.a;try{dy=day();}catch(x){dy={done:{},inp:{},skip:{},fin:{}};}
+  var f=own(ACT,a)?ACT[a]:null;
+  /* the storage cards come before the tab links; their guards may let the tap go on */
+  if(f&&f[0]==="pre"&&f[1](t,dy,a))return;
+  if(t.dataset.tab){TB=null;if(t.dataset.tab==="favs")D._favFrom=t.dataset.from||D.tab;D.tab=t.dataset.tab;D._del=null;D._kitAsk=false;D._gmsg="";D._rs=false;D._msg="";dy.fin={};save();render();window.scrollTo(0,0);var h2=app.querySelector("h2");if(h2&&t.closest(".nav,.bk,.big")){h2.tabIndex=-1;h2.focus({preventScroll:true});}return;}
+  if(f&&f[0]!=="pre"&&(f[1](t,dy,a)||f[0]!=="sr"))return;
   save(); render();
 });
 /* A-029 (U8): a finished block closes and the next unfinished one opens. */

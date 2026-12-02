@@ -26,7 +26,7 @@ const M=[
     const self=r.diffs[0];rep.push('taps '+r.items.length+', same build: '+self.length+' differences');
     if(self.length)issue('same build twice: '+self.length+' differences, first '+self[0].key+' '+self[0].where.slice(0,160));
     if(r.items.length<50)issue('only '+r.items.length+' taps');
-    const hit=new Set(r.items.filter(t=>!String(t.res[0]).startsWith('miss')&&!t.res[2]).map(t=>t.name));
+    const hit=new Set(r.items.filter(t=>!t.res.miss&&!t.res.how).map(t=>t.name));
     ['xrun','fav','wkday','favkeep','favnot','harder','chg','skip','kit','exopen','fosel'].forEach(n=>{if(!hit.has(n))issue('action '+n+' not reached');});
     tags.forEach((tag,i)=>{const d=r.diffs[i+1];rep.push('mutation "'+tag+'": '+(d.length?'red ('+d.length+', first '+d[0].key+')':'GREEN'));
       if(!d.length)issue('mutation "'+tag+'" stays green');});}

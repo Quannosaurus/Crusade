@@ -23,6 +23,7 @@ const ti=src.indexOf('\nvar ACT={'),table=ti<0?'':src.slice(ti,src.indexOf('\n};
 const T=[...table.matchAll(/^  "([a-z0-9_]+)":\["([a-z]+)",/gm)];T.forEach(m=>{if(!['sr','kr','own','pre'].includes(m[2]))issue('table entry '+m[1]+' with an unknown finish "'+m[2]+'"');});
 const C=new Set([...set(click,/\ba==="([a-z0-9_]+)"/g),...T.map(m=>m[1])]),H=set(change,/q\.a==="([a-z0-9_]+)"/g),G=set(src,/data-a="([a-z0-9_]+)"/g);
 if(new Set(T.map(m=>m[1])).size!==T.length)issue('a name twice in the click table');
+if(/\ba==="/.test(click))issue('the click handler still dispatches on a==="…" outside the table');
 [...src.matchAll(/data-a="'\+([^']{0,80})\+'"/g)].forEach(m=>{const e=m[1];if(!(e in DYN)){issue('data-a set through an unlisted expression: '+e);return;}
   DYN[e].forEach(n=>{if(!src.includes('"'+n+'"'))issue('DYN name '+n+' not in the source');G.add(n);});});
 // rendered DOM: names and attribute sets

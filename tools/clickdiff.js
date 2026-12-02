@@ -118,36 +118,38 @@ async function crawl(B,states,log){const items=[],grp=new Map();/* counters per 
         for(const i of pick){const it={st:S.n,pg:q.pg,path:q.path,i,sig,name:g.name,key:[S.n,q.pg.n,q.path.map(p=>p.sig).join('>'),sig,i===g.idx[0]?'first':'last'].join(' § ')};
           it.found=fd=>{if(q.d>=(S.depth||B.depth||DEPTH)-1)return;let fresh=false;fd.forEach(e=>{const s=sigOf(e);if(!seen.has(s)){seen.add(s);fresh=true;}});
             if(fresh)queue.push({pg:q.pg,path:q.path.concat([{i,sig}]),d:q.d+1});};
-          it.res=await tap(B,S,it);delete it.found;items.push(it);}}}
+          it.res=pack(await tap(B,S,it));delete it.found;items.push(it);}}}
     if(log)log('clickdiff: state '+S.n+' – '+items.filter(t=>t.st===S.n).length+' taps');}
   return items;}
 
+/* a tap result kept small: hashes of both snapshots, how it was fired, the first runtime error, missing element */
+function pack(r){const miss=String(r[0]).startsWith('miss');let err='';if(!miss)try{err=(JSON.parse(r[0]).errs||[])[0]||'';}catch(e){}
+  return {h:r.slice(0,2).map(x=>H(x||'')).join(),how:r[2]||'',miss,err};}
 function lineDiff(a,b){if(a===b)return null;let i=0;while(i<a.length&&a[i]===b[i])i++;return '…'+a.slice(Math.max(0,i-60),i+60).replace(/\s+/g,' ')+'… ≠ …'+b.slice(Math.max(0,i-60),i+60).replace(/\s+/g,' ')+'…';}
 function handlerNames(js){const ci=js.indexOf('document.addEventListener("click",function(e){'),chi=js.indexOf('document.addEventListener("change",function(e){');
   const click=js.slice(ci,js.indexOf('document.addEventListener("input"',ci)),change=js.slice(chi,js.indexOf('});',chi));
   const out=new Set();[...click.matchAll(/\ba==="([a-z0-9_]+)"/g)].forEach(m=>out.add(m[1]));[...change.matchAll(/q\.a==="([a-z0-9_]+)"/g)].forEach(m=>out.add(m[1]));
   /* A-103: the click table – one key per action */
-  const ti=js.indexOf('var ACT={');if(ti>=0){const tb=js.slice(ti,js.indexOf('\n};',ti));[...tb.matchAll(/^\s*"?([a-z0-9_]+)"?:\s*\{?/gm)].forEach(m=>out.add(m[1]));}
+  const ti=js.indexOf('var ACT={');if(ti>=0){const tb=js.slice(ti,js.indexOf('\n};',ti));[...tb.matchAll(/^  "([a-z0-9_]+)":\[/gm)].forEach(m=>out.add(m[1]));}
   return out;}
 
 /* compare a list of taps (crawled on A) with build B */
-async function replay(B,states,items){const SB=new Map(states.map(S=>[S.n,S]));const diffs=[];
-  for(const it of items){const r=await tap(B,SB.get(it.st),it);const ha=it.res.map(H).join(),hb=r.map(H).join();
-    if(ha!==hb){let where='';for(let j=0;j<2&&!where;j++)where=lineDiff(it.res[j]||'',r[j]||'')||'';diffs.push({key:it.key,where});}}
+async function replay(B,states,items,A){const SB=new Map(states.map(S=>[S.n,S]));const diffs=[];
+  for(const it of items){const r=await tap(B,SB.get(it.st),it),p=pack(r);
+    if(p.h!==it.res.h||p.how!==it.res.how){let where='';
+      if(A&&diffs.length<10){const ra=await tap(A,SB.get(it.st),it);for(let j=0;j<2&&!where;j++)where=lineDiff(ra[j]||'',r[j]||'')||'';}
+      diffs.push({key:it.key,where});}}
   return diffs;}
 /* one crawl on A, then every file of Bs (t100: the build itself and its mutants) */
 async function runMany(fileA,filesB,o){o=o||{};const A=load(fileA);A.depth=o.depth;A.per=o.per;const states=await makeStates(A,o);const items=await crawl(A,states,o.log);
-  const out=[];for(const f of filesB)out.push(await replay(load(f),states,items));return {items,diffs:out};}
+  const out=[];for(const f of filesB)out.push(await replay(load(f),states,items,A));return {items,diffs:out};}
 async function run(fileA,fileB,o){o=o||{};const t0=Date.now();const A=load(fileA),B=load(fileB);const log=o.log;A.depth=o.depth;
   const states=await makeStates(A,o);const items=await crawl(A,states,log);
-  const SB=new Map(states.map(S=>[S.n,S]));let diffs=[];
-  for(const it of items){const r=await tap(B,SB.get(it.st),it);const ha=it.res.map(H).join(),hb=r.map(H).join();
-    if(ha!==hb){let where='';for(let j=0;j<2&&!where;j++)where=lineDiff(it.res[j]||'',r[j]||'')||'';diffs.push({key:it.key,where});}
-    it.rb=r;}
-  const errs=items.filter(it=>{try{return JSON.parse(it.res[0]).errs.length;}catch(e){return false;}}).map(it=>it.key+' : '+JSON.parse(it.res[0]).errs[0]);
-  const hit=new Set(items.filter(it=>!String(it.res[0]).startsWith('miss')&&!it.res[2]).map(it=>it.name));
+  const diffs=await replay(B,states,items,A);
+  const errs=items.filter(it=>it.res.err).map(it=>it.key+' : '+it.res.err);
+  const hit=new Set(items.filter(it=>!it.res.miss&&!it.res.how).map(it=>it.name));
   const names=handlerNames(B.js),miss=[...names].filter(n=>!hit.has(n)).sort();
-  const dead=items.filter(it=>String(it.res[0]).startsWith('miss')).map(it=>it.key);
+  const dead=items.filter(it=>it.res.miss).map(it=>it.key);
   return {n:items.length,diffs,errs,names:names.size,hit:[...names].filter(n=>hit.has(n)).length,miss,dead,ms:Date.now()-t0,items};}
 
 function report(r,log){log=log||console.log;
