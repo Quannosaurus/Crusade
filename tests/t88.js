@@ -133,7 +133,7 @@ const MUT=[
   ['back to plan keeps Express','else if(a==="exend"){delete dy.ex;D._exAsk=false;}','else if(a==="exend"){D._exAsk=false;}','c','C'],
   ['patterns outside the area','EXP={u:[["ph","rh"],["pv","rv"]]','EXP={u:[["ph","rh"],["sq","rv"]]','b','A'],
   ['deload steps up','if(dl&&it.k)it.exdl=1;','','e','E'],
-  ['week preview ignores Express','JSON.stringify(D.opt),dy.ready||0,dy.ex||""].join("|");}','JSON.stringify(D.opt),dy.ready||0].join("|");}','e','D'],
+  ['week preview ignores Express','JSON.stringify(D.opt),dy.ready||0,dy.ex||"",dy.fo||""].join("|");}','JSON.stringify(D.opt),dy.ready||0,dy.fo||""].join("|");}','e','D'],/* A-088: wkKey also carries the focus choice */
 ];
 MUT.forEach(([n,a,b,u,sec])=>{const m=HTML0.split(a).join(b);if(m===HTML0){issue('mutation "'+n+'": code not found');return;}
   let r;try{r=run(m,sec);}catch(e){r=['crash '+e.message];}if(!r.some(x=>x.startsWith(u+':')||x.startsWith('crash')))issue('mutation "'+n+'" stays green');else rep.push('mutation "'+n+'": red');});

@@ -56,9 +56,12 @@ function mixChk(k,ev,m){const D=k.D(),X=m.mx;if(ev.type==='session'&&STR.include
     if(ev.i<PZ0&&!td&&!hd&&!D.short&&!k.dlWk(ev.d,c)){const a=X.pre[ev.id]=X.pre[ev.id]||[];a.push(w1);if(a.length>4)a.shift();}/* the last 4 normal sessions of each unit before the pause */
     if(ev.i>=PZ1){X.reN++;if(!X.re){let hi=0;ev.s.blocks.forEach(b=>{if(b.warm||b.cool||!b.rounds)return;if(k.rounds(b,c,ev.id)>b.rounds[0]+(b.accP?1:0))hi++;});X.re={d:ev.d,id:ev.id,w:w1,low:!!(k.cbInfo(ev.d)||{}).low,hi};}}
     if(ev.i>=PZ1&&ev.i<PZ1+7&&(ev.id==='CH'||ev.id==='TE'))X.bad.push(ev.d+' '+ev.id+' within 7 days after the pause');
-    if((td||hd)&&!k.dlWk(ev.d,c)&&!k.gTaper(ev.d)){const r0=dy.ready,h0=Object.assign({},D.hold);delete dy.ready;D.hold.str=false;let w0;try{w0=wset(k,k.S(ev.id,k.ctx(ev.d)),k.ctx(ev.d),ev.id);}finally{if(r0!=null)dy.ready=r0;Object.assign(D.hold,h0);}
+    if((td||hd)&&!k.dlWk(ev.d,c)&&!k.gTaper(ev.d)){const r0=dy.ready,h0=Object.assign({},D.hold);delete dy.ready;D.hold.str=false;let w0,pz=null;try{w0=wset(k,k.S(ev.id,k.ctx(ev.d)),k.ctx(ev.d),ev.id);pz=k.plNoGoal();}finally{if(r0!=null)dy.ready=r0;Object.assign(D.hold,h0);}
       const T=Math.round(w0*2/3);X.n++;X.ratio.push(w0?w1/w0:1);
-      if(w1<T-1||(w1>T+1&&ev.s.min>47))X.bad.push(ev.d+' '+ev.id+(td?' tired':' hold')+': '+w1+' of '+w0+' sets (target '+T+' ± 1, '+ev.s.min+' min)');
+      /* A-088: Hold switches the plateau boost off (A-045, plNoGoal() null), so with a plateau measure "s" (+2 band) active in
+         the reference without Hold the session Hold cuts from is smaller – up to 3 sets under the reference's ⅔ are noted */
+      if(hd&&!td&&pz&&pz.pm==='s'&&w1<T-1&&w1>=T-4){X.plz=(X.plz||0)+1;}
+      else if(w1<T-1||(w1>T+1&&ev.s.min>47))X.bad.push(ev.d+' '+ev.id+(td?' tired':' hold')+': '+w1+' of '+w0+' sets (target '+T+' ± 1, '+ev.s.min+' min)');
       if(!D.short&&ev.s.min<45)X.bad.push(ev.d+' '+ev.id+(td?' tired':' hold')+': '+ev.s.min+' min < 45');}
   }
   if(ev.type==='session'&&D.hold.sk)ev.s.blocks.forEach(b=>{if((b.skill||b.hsb)&&!b.hold)X.bad.push(ev.d+' '+ev.id+': skill block "'+b.name+'" not on hold');else if(b.skill||b.hsb)X.sk++;});
@@ -138,7 +141,7 @@ PROF.concat([BEG,HOME]).filter(p=>!ONLY.length||ONLY.some(o=>p.n.toLowerCase().i
       lvNeed?stone('lvl',lvOk,lvTxt):'lvl info ('+lvTxt+')',stone('blk',blkOk,blkTxt),
       p.loc==='h'?stone('wkh',wkOk&&m.sigA===m.sigB,'home week preview with an unchanged plan (same unit and day type every day) '+m.wk12.toFixed(1)+' ms → '+m.wkEnd.toFixed(1)+' ms, × '+rat.toFixed(2)+' (≤ 2, median of 5)'+(m.sigA===m.sigB?'':' · plans differ: '+m.sigA+' | '+m.sigB)):stone('wk',wkOk,'week preview of the final day '+m.wk12.toFixed(1)+' ms with the last 12 weeks → '+m.wkEnd.toFixed(1)+' ms with '+WEEKS+' weeks of history, × '+rat.toFixed(2)+' · info: weeks 12–15 '+m.wkW12.toFixed(1)+' ms, weeks '+(WEEKS-3)+'–'+WEEKS+' '+m.wkW104.toFixed(1)+' ms')];
     if(course==='mix'&&DAYS>PZ1+21){const X=m.mx,med=a=>a&&a.length?a.slice().sort((x,y)=>x-y)[Math.floor(a.length/2)]:0,pre=X.re?(med(X.pre[X.re.id])||med([].concat(...Object.values(X.pre)))):0,reOk=!!X.re&&X.re.low&&!X.re.hi,mr=a=>a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2):'–';
-      res.push(stone('mix',!X.bad.length&&reOk&&X.n>=10&&X.run.length>0&&X.sk>0,X.n+' tired/hold sessions, sets ratio mean '+mr(X.ratio)+' · hold running ratio '+mr(X.run)+' ('+X.run.length+' runs: '+X.rs.slice(0,6).join(', ')+') · skill blocks on hold '+X.sk+' · re-entry '+(X.re?X.re.d+' '+X.re.id+' '+X.re.w+' sets ('+pre+' before), comeback '+X.re.low+', circuits over the low count '+X.re.hi:'none')+(X.bad.length?' · '+X.bad.length+' issues, e.g. '+X.bad.slice(0,process.env.KZ_ALL?99:3).join('; '):'')));}
+      res.push(stone('mix',!X.bad.length&&reOk&&X.n>=10&&X.run.length>0&&X.sk>0,X.n+' tired/hold sessions'+(X.plz?' ('+X.plz+' hold against a plateau-boosted reference)':'')+', sets ratio mean '+mr(X.ratio)+' · hold running ratio '+mr(X.run)+' ('+X.run.length+' runs: '+X.rs.slice(0,6).join(', ')+') · skill blocks on hold '+X.sk+' · re-entry '+(X.re?X.re.d+' '+X.re.id+' '+X.re.w+' sets ('+pre+' before), comeback '+X.re.low+', circuits over the low count '+X.re.hi:'none')+(X.bad.length?' · '+X.bad.length+' issues, e.g. '+X.bad.slice(0,process.env.KZ_ALL?99:3).join('; '):'')));}
     res.forEach(r=>{if(/ FAIL /.test(r))issue(tag+': '+r);});
     out.push('### '+tag+' ('+((Date.now()-a)/1000).toFixed(0)+' s, '+m.logs+' entries)');res.forEach(r=>out.push('  '+r));
     out.push('  sets/week per quarter '+fmtQ(m.sets,x=>Math.round(x/13))+' · level '+m.lvl+' · highest rank week '+(m.rankWk||'–')+' · runKm '+m.runKm+' · intervals '+m.runI);});});

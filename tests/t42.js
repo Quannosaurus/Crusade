@@ -89,7 +89,7 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
   Object.keys(lhs).forEach(w=>{const a=lhs[w],kc=a.filter(x=>x.id==='KC');if(!kc.length||wk[w]&&wk[w].dl)return;const top=kc.reduce((m,x)=>x.n>m.n?x:m,kc[0]);
     a.filter(x=>x.id!=='KC').forEach(x=>{if(x.n<=top.n)return;const i=day(top.d);const at=['legs','hinge'].some(q=>{let h=0;D.logs.forEach(l=>{const y=day(l.d);if(y>i-7&&y<=i&&l.vs&&!l.bl)h+=l.vs[q];});return h>=tolOf(q)-1;});
       /* A-053: the 90 min ceiling ranks above the leg-day floor (D1): a Strength C at 90 min that cannot take more is noted */
-      if(at||top.m>=90||top.full){held++;rep.push('  note: week '+(+w+1)+' Strength C '+top.n+' < '+x.id+' '+x.n+' leg sets, held by '+(at?'the band tolerance':'the 90 min ceiling'+(top.m<90?' (no leg set fits, '+top.m+' min)':'')));}else issue(p.n+' week '+(+w+1)+': Strength C '+top.n+' leg sets < '+x.id+' '+x.n);});});
+      if(at||top.m>=90||top.full){held++;rep.push('  note: week '+(+w+1)+' Strength C '+top.n+' < '+x.id+' '+x.n+' leg sets, held by '+(at?'the band tolerance':'the 90 min ceiling'+(top.m<90?' (no leg set fits, '+top.m+' min)':'')));}else issue(p.n+' week '+(+w+1)+': Strength C '+top.n+' leg sets < '+x.id+' '+x.n+(process.env.DBG?' '+JSON.stringify(a):''));});});
   rep.push('  band swaps '+nsw+' (max '+maxsw+' per session)'+(held?' · Strength C held by the tolerance in '+held+' week(s)':''));
   tw.forEach(w=>{const x=wk[w];if(x.legs+x.hinge<10)issue(p.n+' week '+(+w+1)+': legs + hinge '+(x.legs+x.hinge)+' (< 10)');
     if(p.focus!=='run'&&x.lg<2)issue(p.n+' week '+(+w+1)+': only '+x.lg+' leg session(s)');});
@@ -181,12 +181,17 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
 // 8 A-093 (F-2): Partner (Legs & glutes, favourites Barbell hip thrust + Cable kickbacks) and Beginner ("Just starting") of the
 // A-087 probe over 48 weeks (shared run tests/fixtures/peaks.js, studio): every 7-day sum of the logged sets ≤ the limit of
 // the control station (core = upper limit, emphasis/goal + 2, others + 4, measured at plan time), over it only with a floor
-// note of a session in the window (60 min, 2 sets – checked to be true –, legs + hinge 10, leg session 6)
+// note of a session in the window (60 min, 2 sets – checked to be true –, legs + hinge 10, leg session 6; A-088: band floor and
+// favourite); A-088 (D-10): every favourite is in every planned strength unit with ≥ 2 sets, never left out for a peak
 {const PK=require('./fixtures/peaks.js');['Partner','Beginner'].forEach(n=>{const {k,errs}=boot(),r=PK.run(k,PK.PROF[n],'2026-08-10',336),pk=PK.peaks(r,'2026-08-10');
   const over=pk.filter(x=>!x.floor.length),noted=pk.filter(x=>x.floor.length);
   over.forEach(x=>issue('A-093 '+n+' '+x.d+': '+x.q+' '+x.sum+' sets in 7 days > '+x.lim+' ('+x.parts+')'));
   noted.forEach(x=>rep.push('  note: A-093 '+n+' '+x.d+' '+x.q+' '+x.sum+'/'+x.lim+', floor: '+x.floor.join('; ')));
-  rep.push('A-093 '+n+' (48 weeks, A-087 profile): '+r.ses.length+' sessions, peaks over the limit '+over.length+', with a floor note '+noted.length);
+  rep.push('A-093 '+n+' (48 weeks, A-087 profile): '+r.ses.length+' sessions, peaks over the limit '+over.length+', with a floor note '+noted.length+' ('+['favourite','band floor','60 min','2 sets','legs + hinge 10','leg session 6'].map(f=>f+' '+noted.filter(x=>x.floor.some(y=>y.endsWith(f))).length).join(', ')+')');
+  /* A-088 (D-10): every favourite is in every session where it was planned (the strength units of the favourites), with ≥ 2 sets */
+  const fo=r.ses.filter(e=>e.fav&&e.fav.length);fo.slice(0,5).forEach(e=>issue('A-088 '+n+' '+e.d+' '+e.id+': favourite '+e.fav.join(', ')));
+  const pl=r.ses.filter(e=>PK.STRU.includes(e.id)&&!e.flags),miss=pl.filter(e=>(r.D.fav||[]).some(f=>!e.favs.includes(f)));
+  if((r.D.fav||[]).length){rep.push('A-088 '+n+': favourites in '+(pl.length-miss.length)+' of '+pl.length+' planned strength units with ≥ 2 sets, left out for a peak '+fo.length);miss.slice(0,5).forEach(e=>issue('A-088 '+n+' '+e.d+' '+e.id+': a favourite is missing ('+e.favs.join(', ')+')'));}
   if(errs.length)issue('A-093 '+n+' JS errors '+errs.join('; '));});}
 
 console.log('--- 48 weeks per profile (peak = most sets in 7 days, avg = per training week; H hinge / L legs / P pull / D push / C core) ---');rep.forEach(r=>console.log(r));
