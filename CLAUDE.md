@@ -21,6 +21,7 @@ A personal training app (calisthenics, gym, running, mobility, kickboxing days) 
 | `tools/build.py` | Builds the PWA into the **repo root** (`index.html`, `app.js`, `app.css`, `sw.js`, manifest, icons, fonts) and `.build/index.html` (single file for tests); every file list is sorted, so the build is byte-identical on macOS and Linux (A-048, `t61`) |
 | `tools/record-fixture.js` | Re-records `tests/fixtures/t31-nogoal.json` and prints the changed days per profile by kind (session type / exercises / order / estimate only); `--check` writes nothing. Only with a documented rule change (A-034) |
 | `tools/snapdiff.js` | Refactoring proof (A-099): builds a base commit and compares what both builds plan, see **Refactoring proof** |
+| `tools/clickdiff.js` | Click proof (A-103): builds a base commit and compares what every tap does in both builds, see **Refactoring proof** |
 | `tests/` | Playwright/JSDOM tests, `tests/run.sh` runs all of them, `tests/README.md` lists every test and the retired numbers |
 | Repo root | **Generated** – never edit by hand, only via `tools/build.py` |
 
@@ -57,7 +58,7 @@ dumbbell, a combination, additions (also with pain and gym), Tired, Hold, focus 
 ≥ 30 % of its units against the plain one, else it would measure nothing. `--html <a> <b>` compares two builds, `--quick` takes one
 day, `--json <file>` writes every key with both hashes. A difference is never "fixed" by changing the tool: either the
 refactoring changed behaviour, or the order is a rule change and says so. `t99` checks the tool (same build twice = 0, three
-mutations seen). jsdom frees a closed window only once the event loop turns, so the tool waits a tick after each window
+mutations seen). **Click proof (A-103):** an order that changes the event handlers also runs `node tools/clickdiff.js <commit before the order>` (about 6 minutes): it must end with `0 differences` and name the actions not reached (now `isoup`, `nxv`: they show only at the top of a hold or bodyweight range). The tool crawls on the base build – 11 states (fresh onboarding, Captain and Partner after 52 weeks, gym profiles, pause with a stored secret-theme key, pain on a kickboxing day, an open import preview, Train together, two damaged storages), every tab, the training page per unit, cards and dialogs up to 4 taps deep, the first and the last element of each kind (action + `data-k`/`-v`/`-m`/value; the Captain's variants share his counter) – and replays every tap on the working build: a fresh window, the page set up, the tap (inputs and selects get a change), a second tap when the element is still there; it compares all of localStorage, the body HTML and class, the focused element, the scroll calls and the runtime errors after each tap. Dates are frozen at the test day. `--only <states>`, `--weeks n`, `--quick`, `--html <a> <b>`. `t100` checks the tool (same build = 0, four mutations seen). jsdom frees a closed window only once the event loop turns, so the tool waits a tick after each window
 and lets the JSDOM guard drop it (`release(w)` in `tests/domguard.js`); a test that opens hundreds of windows in one synchronous
 loop runs out of memory.
 

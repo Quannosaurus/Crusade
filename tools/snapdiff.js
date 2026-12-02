@@ -122,7 +122,7 @@ function report(r,log){log=log||console.log;
   r.diffs.slice(0,10).forEach(d=>log(' - '+d.key+'  '+d.where));
   return r.diffs.length===0&&r.errs===0&&r.thin.length===0;}
 
-module.exports={run,report,makeStates,snap,compare,coverage,firstDiff,SIT,UNITS,END,PROFILES};
+module.exports={run,report,makeStates,snap,compare,coverage,firstDiff,buildCommit,newestSrc,SIT,UNITS,END,PROFILES};
 
 if(require.main===module){const args=process.argv.slice(2);const o={};let files=null,commit=null;
   for(let i=0;i<args.length;i++){const a=args[i];if(a==='--quick')o.quick=true;else if(a==='--weeks')o.weeks=+args[++i];else if(a==='--json')o.json=args[++i];
