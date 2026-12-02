@@ -13,15 +13,15 @@
 //     import (14 days stay); the test hook does not exist on the live site; a backup text over 10 MB is refused; the kept
 //     damaged text goes after 30 days.
 // 11 mutations must turn red.
-const {JSDOM,expectRescue}=require('./domguard');const fs=require('fs'),path=require('path');
-const clock=require('./clock'),TD='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const HTML=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const {expectRescue}=require('./domguard');const fs=require('fs'),path=require('path');
+const TB=require('./boot');const clock=require('./clock'),TD='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
+const HTML=TB.html();
 const P=[];const issue=m=>P.push(m);const rep=[];
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
-function boot(html,ls,o){o=o||{};const dom=new JSDOM(html||HTML,{runScripts:'outside-only',url:o.url||'https://x.test/'});const w=dom.window;
-  if(ls)Object.keys(ls).forEach(q=>w.localStorage.setItem(q,ls[q]));if(o.pre)o.pre(w);
-  clock.jsdom(w,TD);w.scrollTo=()=>{};w.URL.createObjectURL=()=>'blob:x';w.URL.revokeObjectURL=()=>{};
-  w.eval((html||HTML).match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,d:w.document,app:w.document.getElementById('app')};}
+function boot(html,ls,o){o=o||{};const w=TB.window(html||HTML,TD,{url:o.url||'https://x.test/',ls});
+  if(o.pre)o.pre(w);
+  w.URL.createObjectURL=()=>'blob:x';w.URL.revokeObjectURL=()=>{};
+  TB.run(w,html||HTML);return {w,k:w.__kz,d:w.document,app:w.document.getElementById('app')};}
 const KEY='kz_app_v3',BADK='kz_app_v3_bad';
 function good(n){const logs=[];for(let i=0;i<(n||6);i++)logs.push({d:addD(TD,-2*(n||6)+2*i),id:i%2?'KA':'RE',t:i%2?'Pull & push':'Easy run',rpe:6,km:i%2?undefined:5,min:i%2?70:30,note:''});
   return {v:3,onb:true,start:'2026-10-05',theme:'plain',profile:{pull:8,dips:10,push:20,expl:0,negmu:0,mu:0,hang:30,tuck:10,lsit:0,hollow:30,hsw:20,hsf:0,pike:5},focus:'bal',loc:'g',kickDays:[],

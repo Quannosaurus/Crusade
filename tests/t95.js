@@ -14,13 +14,13 @@
 // i) layout: without the link the input row holds exactly the kg field and the set fields; 390 px has no overflow
 //    with and without per-set fields (Playwright)
 // Mutations listed at the end must each turn their section red.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-11-23';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const FILE=path.resolve(__dirname,'../.build/index.html');
 const HTML0=fs.readFileSync(FILE,'utf8').replace(/<link[^>]*>/g,'');
 const P=[];const issue=m=>P.push(m);const rep=[];const TD='2026-11-23';const KG='Machine chest fly',BAR='Barbell deadlift';
-function boot(html){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
-  w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);const k=w.__kz,D=k.D();
+function boot(html){const w=TB.window(html,CLK,{siv:1});
+  TB.run(w,html);const k=w.__kz,D=k.D();
   Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',logs:[],ex:{},pr:{},start:'2026-09-21',fav:[KG,BAR],never:[],kickDays:[],focus:'bal',emph:'balanced',theme:'plain'});
   Object.keys(D.home).forEach(q=>D.home[q]=true);k.today(TD);return {w,k,d:w.document,D};}
 const btn=(d,a,f)=>[...d.querySelectorAll('[data-a="'+a+'"]')].find(f||(()=>true));

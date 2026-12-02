@@ -15,10 +15,10 @@
 //    a studio without only the back extension greys the glute-ham raise and no other new form.
 // g) the pain regions hit through the app's central check painOK (one region switched on at a time).
 // One mutation per point must turn it red.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');const sim=require('./fixtures/sim.js');
+const TB=require('./boot');const fs=require('fs'),path=require('path');const sim=require('./fixtures/sim.js');
 const TBL=require('./fixtures/pattern-table.js');const OLD313=require('./fixtures/catalogue-313.json');
 const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const HTML0=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const HTML0=TB.html();
 const P=[];const issue=m=>P.push(m);const rep=[];const TD='2026-12-01';
 // name, key#variant, pattern, picker group, studio gear (gymReq joined by ' '), weight type (k kg, b bodyweight, s seconds,
 // sk seconds with kg), bar lift, pain regions (w wrist, s shoulder, e elbow, k knee, b lower back, a ankle, h hip)
@@ -55,8 +55,8 @@ const NEW=[
   ['Kettlebell clean and press','z_kcp#0','push','Push','kb','k',0,'s'],
   ['Turkish get-up','z_tgu#0','core','Core','db/kb','k',0,'s']];
 const CATN=313+NEW.length,NOGEAR=NEW.filter(x=>!x[4]).map(x=>x[0]);
-function boot(html){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
-  w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);const k=w.__kz,D=k.D();
+function boot(html){const w=TB.window(html,CLK,{siv:1});
+  TB.run(w,html);const k=w.__kz,D=k.D();
   Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',kickDays:[],focus:'bal',never:[],fav:[],logs:[],ex:{},pr:{}});
   Object.keys(D.home).forEach(q=>D.home[q]=true);k.today(TD);return {w,k,d:w.document,D};}
 const btn=(d,a,f)=>[...d.querySelectorAll('[data-a="'+a+'"]')].find(f||(()=>true));

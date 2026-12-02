@@ -13,13 +13,13 @@
 // f) no compensation: tomorrow's planned sets after an Express today are not above tomorrow's sets with nothing today
 // g) theme names: Templar "Deep strike · 30 min", Plain "Express · 30 min"; no Train together share button
 // At least 8 mutations must turn it red.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
-const clock=require('./clock'),CLK='2026-11-25';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const HTML0=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const fs=require('fs'),path=require('path');
+const TB=require('./boot');const clock=require('./clock'),CLK='2026-11-25';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
+const HTML0=TB.html();
 const P=[];const issue=m=>P.push(m);const rep=[];const TD='2026-11-25';
 const PAT={u:['push','pull','core',''],l:['legs','hinge','core',''],f:['legs','hinge','push','pull','core','']};
-const WINS=[];function boot(html,o){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);WINS.push(w);while(WINS.length>4){try{WINS.shift().close();}catch(e){}}w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
-  w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);const k=w.__kz,D=k.D();
+const WINS=[];function boot(html,o){const w=TB.window(html,CLK,{siv:1});WINS.push(w);while(WINS.length>4){try{WINS.shift().close();}catch(e){}}
+  TB.run(w,html);const k=w.__kz,D=k.D();
   Object.assign(D,{onb:true,seenFocus:true,seenFav:true,loc:'g',logs:[],start:'2026-09-21',kickDays:[3],theme:'plain'},o||{});k.today(TD);k.updNames();return {w,k,d:w.document,D};}
 // six weeks of history so the plan has strength, runs and rest days
 function hist(){const L=[];for(let d=new Date(2026,9,5);d<new Date(2026,10,25);d.setDate(d.getDate()+1)){const s=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),wd=d.getDay();

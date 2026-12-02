@@ -16,13 +16,13 @@
 //     later is migrated on its own.
 // Mutations must turn red: compact block in the old order, shoulder block in the old order, entries not told apart by their
 // session, the lost store not rebuilt.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
-const clock=require('./clock'),TD='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const HTML=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const fs=require('fs'),path=require('path');
+const TB=require('./boot');const clock=require('./clock'),TD='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
+const HTML=TB.html();
 const {longSim}=require('./fixtures/longsim.js');
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(html,ls){const dom=new JSDOM(html||HTML,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;if(ls)Object.keys(ls).forEach(q=>w.localStorage.setItem(q,ls[q]));
-  clock.jsdom(w,TD);w.scrollTo=()=>{};w.eval((html||HTML).match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,d:w.document};}
+function boot(html,ls){const w=TB.window(html||HTML,TD,{ls});
+  TB.run(w,html||HTML);return {w,k:w.__kz,d:w.document};}
 const BS='Barbell back squat',BSS='Dumbbell Bulgarian split squat',LP='Leg press',PS='Assisted pistol squat';
 const BAND='Band external rotation',SLD='Side-lying dumbbell external rotation',SLN='Side-lying external rotation, no weight',CAB='Cable external rotation';
 const TIERS=[{pull:0,dips:0,push:5,expl:0,mu:0,hsw:0,hsf:0,pike:0,tuck:5,lsit:0,hang:15},{pull:6,dips:10,push:20,expl:2,mu:0,hsw:20,hsf:0,pike:6,tuck:15,lsit:5,hang:30},

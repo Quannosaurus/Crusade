@@ -16,15 +16,15 @@
 //    "Back to plan" restores the plan; log and backup: fo in the KA/KB/KC entry, a build without the A-088 block drops
 //    only fo and keeps the entry.
 // Mutations must turn red (section 6).
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
-const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const HTML=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const fs=require('fs'),path=require('path');
+const TB=require('./boot');const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
+const HTML=TB.html();
 const PK=require('./fixtures/peaks.js');const {longSim,addD}=require('./fixtures/longsim.js');
 const P=[];const issue=m=>P.push(m);const rep=[];
 const WINS=[];
-function boot(html){const dom=new JSDOM(html||HTML,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);WINS.push(w);while(WINS.length>3){try{WINS.shift().close();}catch(e){}}
-  w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};const errs=[];w.addEventListener('error',e=>errs.push(e.message));
-  w.eval((html||HTML).match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,d:w.document,errs};}
+function boot(html){const w=TB.window(html||HTML,CLK,{siv:1});WINS.push(w);while(WINS.length>3){try{WINS.shift().close();}catch(e){}}
+  const errs=TB.errs(w);
+  TB.run(w,html||HTML);return {w,k:w.__kz,d:w.document,errs};}
 const START='2026-08-10',DAYS=112,HIST=28;
 const OFF=h=>h.replace('FOC=foCur(id);','FOC="";').replace('var i80w="",i8=i80(s,h,kickT,cb,mS);if(i8){','var i80w="",i8=0;if(i8){').replace('||chGap(s,h)>=16||i80Pend(s,h))?','||chGap(s,h)>=16)?');
 const vis=(k,it)=>!it.gone&&k.curVar(it,k.LOC())>=0;

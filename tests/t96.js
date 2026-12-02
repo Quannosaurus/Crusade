@@ -12,13 +12,12 @@
 // adds nothing twice, pkLim core = upper limit. Mutations must turn red: "fill step off", "peakGuard skips favourites",
 // "fixed load items not counted", "core limit + 4 instead of the upper limit", A-088 (D-10) "favourite leaves" (a favourite is
 // never left out for a peak and keeps ≥ 2 sets; the notes "band floor" (D-09) and "favourite" count as floors).
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');
+const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
-const HTML=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const HTML=TB.html();
 const PK=require('./fixtures/peaks.js');
 const P=[];const issue=m=>P.push(m);const rep=[];
-function boot(html){const dom=new JSDOM(html||HTML,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;clock.jsdom(w,CLK);w.scrollTo=()=>{};const errs=[];
-  w.addEventListener('error',e=>errs.push(e.message));w.eval((html||HTML).match(/<script>([\s\S]*)<\/script>/)[1]);return {w,k:w.__kz,errs};}
+function boot(html){const w=TB.window(html||HTML,CLK);const errs=TB.errs(w);TB.run(w,html||HTML);return {w,k:w.__kz,errs};}
 const START='2026-08-10',DAYS=112,HIST=28;
 /* the measurement of one profile: sessions out of 60–90 (after the history) and peaks over the limit without a floor note */
 function measure(k,p,days){const r=PK.run(k,p,START,days||DAYS),bad=[],notes=[];

@@ -7,9 +7,10 @@
 //    group), a band limit (upper limit of the other patterns 14 → 13), a recommender rule (no easy day after
 //    a hard run)
 // c) a mutation whose anchor is missing counts as an issue (the build changed, the test must follow)
+const TB=require('./boot');
 const fs=require('fs'),path=require('path');
 const SD=require('../tools/snapdiff.js');
-const html=fs.readFileSync(path.join(__dirname,'..','.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const html=TB.html();
 const P=[];const issue=m=>P.push(m);
 const opt={days:1};
 (async()=>{

@@ -23,14 +23,14 @@
 //    the marker is gone; a regular test ends it too; the goal check of a pull-up goal waits, other goals do not; the log
 //    field gw survives the backup, an old build (A-092 block cut out) drops only it
 // At least 10 mutations must turn it red.
-const {JSDOM}=require('./domguard');const fs=require('fs'),path=require('path');const sim=require('./fixtures/sim.js');
-const HTML0=fs.readFileSync(path.resolve(__dirname,'../.build/index.html'),'utf8').replace(/<link[^>]*>/g,'');
+const TB=require('./boot');
+const fs=require('fs'),path=require('path');const sim=require('./fixtures/sim.js');
+const HTML0=TB.html();
 const rep=[];const TD='2026-12-01',ST='2026-10-01';
 // fixed clock through tests/clock.js (A-085): k.today and Date on the test day in every boot, so no run depends on the real date
 const clock=require('./clock');
-function boot(html,ls,opt){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
-  clock.jsdom(w,TD);
-  if(ls)w.localStorage.setItem('kz_app_v3',ls);w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);const k=w.__kz,D=k.D();
+function boot(html,ls,opt){const w=TB.window(html,TD,{siv:1,ls:ls?{kz_app_v3:ls}:null});
+  TB.run(w,html);const k=w.__kz,D=k.D();
   if(!ls){Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',kickDays:[],focus:'bal',never:[],fav:[],logs:[],ex:{},start:ST},opt||{});Object.keys(D.home).forEach(q=>D.home[q]=true);}
   k.today(TD);return {w,k,d:w.document,D};}
 const lack=(k,o)=>k.gymLack(o).length>0;
