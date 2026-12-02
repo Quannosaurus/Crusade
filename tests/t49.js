@@ -46,26 +46,29 @@ function setup(k,p){const D=k.D();if(p.startP)D.startP=p.startP;
 function mixDay(k,i,s){const D=k.D();D.opt.ready=true;const dy=k.day();if(i%9===4)dy.ready=3;else delete dy.ready;D.short=i%11===3;
   const wk=Math.floor(i/7);D.hold.str=D.hold.run=D.hold.sk=wk>=40&&wk<46;if(wk===46&&i%7===0)D.holdR=s;if(i===420)D.pause={from:s,to:addD(s,13),why:'ill'};if(i===434&&D.pause)k.pauseEnd(s);}/* A-057 b: the pause ends like in the app (pauseEnd records it in pauseH) */
 /* A-057 b: hard check stones of the mixed course. Tired and Hold: about ⅔ of the working sets of the normal session of the
-   same day (T = round(⅔ · normal), ± 1; above T + 1 only where the 45 min floor stopped the cut), never under 45 min (not
+   same day and state without the cut (A-097: k.noCut; T = round(⅔ · that session), ± 1; T + 2 is noted – round granularity;
+   above that only where the 45 min floor stopped the cut), never under 45 min (not
    with Limited time; the normal session keeps skill hold, as the app designs it); hold running about ⅔ of the planned km; skill blocks marked hold; no step back and no lower weight
    through Hold or the pause; after the 14-day pause an easier re-entry (comeback: fewer sets than before, no trial/test
    for 7 days, no hard run for 3 days). */
 const PZ0=420,PZ1=434,TRN=l=>l.id!=='MO'&&l.id!=='OA';
 function wset(k,S,c,id){const D=k.D();let n=0;S.blocks.forEach(b=>{if(b.warm||b.cool||(D.short&&b.p>1))return;b.items.forEach(it=>{if(!it.k||it.f||it.iso||it.test||k.curVar(it,k.LOC())<0)return;n+=k.setsOf(it,b,c,id);});});return n;}
-function mixChk(k,ev,m){const D=k.D(),X=m.mx;if(ev.type==='session'&&STR.includes(ev.id)){const c=k.ctx(ev.d),dy=k.day(),td=dy.ready===3,hd=D.hold.str,w1=wset(k,ev.s,c,ev.id);
+function mixChk(k,ev,m){const D=k.D(),X=m.mx;if(ev.type==='session'&&ev.i>=PZ1)X.reA=(X.reA||0)+1;/* A-097: every training session after the pause counts for the re-entry (the app counts the Skill session too) */
+  if(ev.type==='session'&&STR.includes(ev.id)){const c=k.ctx(ev.d),dy=k.day(),td=dy.ready===3,hd=D.hold.str,w1=wset(k,ev.s,c,ev.id);
     if(ev.i<PZ0&&!td&&!hd&&!D.short&&!k.dlWk(ev.d,c)){const a=X.pre[ev.id]=X.pre[ev.id]||[];a.push(w1);if(a.length>4)a.shift();}/* the last 4 normal sessions of each unit before the pause */
     if(ev.i>=PZ1){X.reN++;if(!X.re){let hi=0;ev.s.blocks.forEach(b=>{if(b.warm||b.cool||!b.rounds)return;if(k.rounds(b,c,ev.id)>b.rounds[0]+(b.accP?1:0))hi++;});X.re={d:ev.d,id:ev.id,w:w1,low:!!(k.cbInfo(ev.d)||{}).low,hi};}}
     if(ev.i>=PZ1&&ev.i<PZ1+7&&(ev.id==='CH'||ev.id==='TE'))X.bad.push(ev.d+' '+ev.id+' within 7 days after the pause');
-    if((td||hd)&&!k.dlWk(ev.d,c)&&!k.gTaper(ev.d)){const r0=dy.ready,h0=Object.assign({},D.hold);delete dy.ready;D.hold.str=false;let w0,pz=null;try{w0=wset(k,k.S(ev.id,k.ctx(ev.d)),k.ctx(ev.d),ev.id);pz=k.plNoGoal();}finally{if(r0!=null)dy.ready=r0;Object.assign(D.hold,h0);}
+    if((td||hd)&&!k.dlWk(ev.d,c)&&!k.gTaper(ev.d)){/* A-097: the reference is the session the cut starts from – the same day and state (Tired/Hold stay on), only the cut switched off (k.noCut) */
+      let w0;try{k.noCut(true);w0=wset(k,k.S(ev.id,k.ctx(ev.d)),k.ctx(ev.d),ev.id);}finally{k.noCut(false);}
       const T=Math.round(w0*2/3);X.n++;X.ratio.push(w0?w1/w0:1);
-      /* A-088: Hold switches the plateau boost off (A-045, plNoGoal() null), so with a plateau measure "s" (+2 band) active in
-         the reference without Hold the session Hold cuts from is smaller – up to 3 sets under the reference's ⅔ are noted */
-      if(hd&&!td&&pz&&pz.pm==='s'&&w1<T-1&&w1>=T-4){X.plz=(X.plz||0)+1;}
+      /* T ± 1; exactly T + 2 is noted, not failed: the cut goes in whole circuit rounds, and a round that would land under
+         T − 1 is not taken (tiredCut), so a session can stop two sets over the target */
+      if(w1===T+2&&ev.s.min>47){X.grn=(X.grn||0)+1;}
       else if(w1<T-1||(w1>T+1&&ev.s.min>47))X.bad.push(ev.d+' '+ev.id+(td?' tired':' hold')+': '+w1+' of '+w0+' sets (target '+T+' ± 1, '+ev.s.min+' min)');
       if(!D.short&&ev.s.min<45)X.bad.push(ev.d+' '+ev.id+(td?' tired':' hold')+': '+ev.s.min+' min < 45');}
   }
   if(ev.type==='session'&&D.hold.sk)ev.s.blocks.forEach(b=>{if((b.skill||b.hsb)&&!b.hold)X.bad.push(ev.d+' '+ev.id+': skill block "'+b.name+'" not on hold');else if(b.skill||b.hsb)X.sk++;});
-  if(ev.type==='target'&&ev.i>=PZ1&&X.reN>=1&&X.reN<=2&&ev.st&&!ev.g.rng){const {g,st}=ev;if((g.w||0)>(st.w||0)||(g.r||0)>(st.r||0)&&!(st.w>0&&(g.w||0)<st.w))X.bad.push(ev.d+' '+ev.name+': re-entry session '+X.reN+' raises the target ('+st.r+'×'+(st.w||0)+' → '+g.r+'×'+(g.w||0)+')');}
+  if(ev.type==='target'&&ev.i>=PZ1&&X.reA>=1&&X.reA<=2&&ev.st&&!ev.g.rng){const {g,st}=ev;if((g.w||0)>(st.w||0)||(g.r||0)>(st.r||0)&&!(st.w>0&&(g.w||0)<st.w))X.bad.push(ev.d+' '+ev.name+': re-entry session '+X.reA+' raises the target ('+st.r+'×'+(st.w||0)+' → '+g.r+'×'+(g.w||0)+')');}
   if(ev.type==='target'&&(D.hold.str||(ev.i>=PZ0&&ev.i<PZ1+21))){const {g,st}=ev;
     if(g.back)X.bad.push(ev.d+' '+ev.name+': step back '+(D.hold.str?'in hold':'after the pause')+' ('+g.note+')');
     else if(st&&st.w>0&&g.w!=null&&g.w<st.w&&!g.reset)X.bad.push(ev.d+' '+ev.name+': '+g.w+' kg < '+st.w+' kg '+(D.hold.str?'in hold':'after the pause'));}
@@ -116,7 +119,7 @@ const fmtQ=(a,f)=>Array.from({length:Math.ceil(DAYS/91)},(_,i)=>f(a[i]||0)).join
 function stone(x,ok,val){const st=ok?'ok':(sharp(x)?'FAIL':'open');return x+' '+st+' ('+val+')';}
 const t0=Date.now();
 PROF.concat([BEG,HOME]).filter(p=>!ONLY.length||ONLY.some(o=>p.n.toLowerCase().includes(o.toLowerCase()))).forEach(p=>{
-  (p.n==='Home'?['mix']:p.n==='Captain'?['prog','still','mix']:['prog','still']).forEach(course=>{const a=Date.now(),m=one(p,course),tag=p.n+' · '+({prog:'progress',still:'standstill',mix:'mixed'})[course];
+  (p.n==='Home'?['mix']:['prog','still','mix']).forEach(course=>{const a=Date.now(),m=one(p,course),tag=p.n+' · '+({prog:'progress',still:'standstill',mix:'mixed'})[course];
     const nq=m.names.slice(1).map(x=>x?x.neu:0);const NB=m.blkN,bk=Object.keys(NB).map(Number).sort((a,b)=>a-b),shr=(b,c,f)=>{const S=NB[b];return S&&NB[c]&&S.size?[...S].filter(n=>f(NB[c].has(n))).length/S.size:null;};
     const avg=a=>{a=a.filter(x=>x!=null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:0;},nPrev=avg(bk.map(b=>shr(b,b-1,h=>!h))),nRep3=avg(bk.map(b=>shr(b,b-3,h=>h))),nPh=avg(bk.map(b=>shr(b,b-2,h=>!h)));
     /* thresholds: with rotation same-phase 11–21 %, without rotation 2–5 % (A-054 calibration) */
@@ -140,8 +143,11 @@ PROF.concat([BEG,HOME]).filter(p=>!ONLY.length||ONLY.some(o=>p.n.toLowerCase().i
       course==='prog'?stone('start',!m.wUnder.length,m.wUnder.length+' of '+m.wN+' weighted exercises under their start weight by a lower target that was no reaction to the logged values · '+m.wRs+' under start only through stall resets or a value under the range (P-5)'+(m.wUnder.length?', e.g. '+m.wUnder.slice(0,3).join('; '):'')):'start info ('+m.wUnder.length+' of '+m.wN+' under start)',
       lvNeed?stone('lvl',lvOk,lvTxt):'lvl info ('+lvTxt+')',stone('blk',blkOk,blkTxt),
       p.loc==='h'?stone('wkh',wkOk&&m.sigA===m.sigB,'home week preview with an unchanged plan (same unit and day type every day) '+m.wk12.toFixed(1)+' ms → '+m.wkEnd.toFixed(1)+' ms, × '+rat.toFixed(2)+' (≤ 2, median of 5)'+(m.sigA===m.sigB?'':' · plans differ: '+m.sigA+' | '+m.sigB)):stone('wk',wkOk,'week preview of the final day '+m.wk12.toFixed(1)+' ms with the last 12 weeks → '+m.wkEnd.toFixed(1)+' ms with '+WEEKS+' weeks of history, × '+rat.toFixed(2)+' · info: weeks 12–15 '+m.wkW12.toFixed(1)+' ms, weeks '+(WEEKS-3)+'–'+WEEKS+' '+m.wkW104.toFixed(1)+' ms')];
+    /* A-097: every profile runs the mixed course; Captain and Home carry all its stones, the others the Tired/Hold cut, the 45 min
+       floor and the rules around the pause (their own courses already carry the general stones) */
+    const full=p.n==='Captain'||p.n==='Home';if(course==='mix'&&!full)res.length=0;
     if(course==='mix'&&DAYS>PZ1+21){const X=m.mx,med=a=>a&&a.length?a.slice().sort((x,y)=>x-y)[Math.floor(a.length/2)]:0,pre=X.re?(med(X.pre[X.re.id])||med([].concat(...Object.values(X.pre)))):0,reOk=!!X.re&&X.re.low&&!X.re.hi,mr=a=>a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2):'–';
-      res.push(stone('mix',!X.bad.length&&reOk&&X.n>=10&&X.run.length>0&&X.sk>0,X.n+' tired/hold sessions'+(X.plz?' ('+X.plz+' hold against a plateau-boosted reference)':'')+', sets ratio mean '+mr(X.ratio)+' · hold running ratio '+mr(X.run)+' ('+X.run.length+' runs: '+X.rs.slice(0,6).join(', ')+') · skill blocks on hold '+X.sk+' · re-entry '+(X.re?X.re.d+' '+X.re.id+' '+X.re.w+' sets ('+pre+' before), comeback '+X.re.low+', circuits over the low count '+X.re.hi:'none')+(X.bad.length?' · '+X.bad.length+' issues, e.g. '+X.bad.slice(0,process.env.KZ_ALL?99:3).join('; '):'')));}
+      res.push(stone('mix',!X.bad.length&&X.n>=10&&(!full||(reOk&&X.run.length>0&&X.sk>0)),X.n+' tired/hold sessions'+(X.grn?' ('+X.grn+' two sets over the target: round granularity)':'')+', sets ratio mean '+mr(X.ratio)+' · hold running ratio '+mr(X.run)+' ('+X.run.length+' runs: '+X.rs.slice(0,6).join(', ')+') · skill blocks on hold '+X.sk+' · re-entry '+(X.re?X.re.d+' '+X.re.id+' '+X.re.w+' sets ('+pre+' before), comeback '+X.re.low+', circuits over the low count '+X.re.hi:'none')+(X.bad.length?' · '+X.bad.length+' issues, e.g. '+X.bad.slice(0,process.env.KZ_ALL?99:3).join('; '):'')));}
     res.forEach(r=>{if(/ FAIL /.test(r))issue(tag+': '+r);});
     out.push('### '+tag+' ('+((Date.now()-a)/1000).toFixed(0)+' s, '+m.logs+' entries)');res.forEach(r=>out.push('  '+r));
     out.push('  sets/week per quarter '+fmtQ(m.sets,x=>Math.round(x/13))+' · level '+m.lvl+' · highest rank week '+(m.rankWk||'–')+' · runKm '+m.runKm+' · intervals '+m.runI);});});

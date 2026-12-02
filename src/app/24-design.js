@@ -25,7 +25,9 @@ function shortLegs(s,c){var lb=s.blocks.filter(function(b){return b.legs;})[0];i
    takes about a third of the session's working sets away. A taper session keeps its taper. */
 function design(s,id,c){if((rdDay()!==3&&!holdOn("str"))||!BANDIDS[id])return design0(s,id,c);
   RD2=true;try{s=design0(s,id,c);s.blocks.forEach(function(b){if(b.rounds&&b.tr==null&&!b.warm&&!b.cool)b.tr=rounds(b,c,id);});}finally{RD2=false;}
-  if(!s.taper&&tiredCut(s,c,id,function(){return estMin(s,c,id);}))s.min=estMin(s,c,id);return s;}
+  if(!NOCUT&&!s.taper&&tiredCut(s,c,id,function(){return estMin(s,c,id);}))s.min=estMin(s,c,id);return s;}
+/* A-097: test switch (only through the test hook): the session a Tired or Hold day is cut from, without the cut */
+var NOCUT=false;
 function design0(s,id,c){s.ab=absFor(id);
   function blk(f){return s.blocks.filter(f)[0];}
   function est(){return estMin(s,c,id);}
