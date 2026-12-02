@@ -50,7 +50,7 @@ function load(){var raw=null,v=null;
     var o=JSON.parse(localStorage.getItem("kz_app_v2"))||JSON.parse(localStorage.getItem("kz_app_v1"));
     if(o&&o.profile){var f=fresh();["profile","logs","start","runKm","home","loc","mlen","abs"].forEach(function(k){if(o[k]!=null)f[k]=o[k];});f.onb=true;f.theme="templar";return f;}
   }catch(e){}
-  if(v!=null&&v!==false&&v!==0&&v!=="")BAD={raw:raw,v:null};/* something is stored, but it is no state */
+  if(v&&typeof v==="object"&&Object.keys(v).length)BAD={raw:raw,v:null};/* data is stored, but it is no state (an empty object or a bare value counts as nothing) */
   return fresh();}
 /* a start step that fails on the stored state (migrations) puts it aside the same way instead of leaving an empty page */
 function bootBad(){if(!BAD){var raw=null,v=null;try{raw=localStorage.getItem(KEY);v=JSON.parse(raw);}catch(x){}BAD={raw:raw,v:v&&typeof v==="object"?v:null};}D=fresh();}

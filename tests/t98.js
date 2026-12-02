@@ -7,7 +7,8 @@
 //     restoring a backup works from that page and keeps the damaged text too.
 // (c) A stored state with a shape the app cannot run on (entries no list, profile no object, …): the same page with
 //     "Repair and continue" (everything readable is kept); a start step that throws ends on this page, not on an empty one.
-// (d) Healthy states never see the page: fresh, a minimal old state, missing optional fields, a v2 state, "null".
+// (d) Healthy states never see the page: fresh, a minimal old state, missing optional fields, a v2 state, "null", an empty
+//     object, a bare value. An object with data but without a profile is damaged data (kept, not overwritten).
 // (e) Rules no test held before: esc() masks the apostrophe; day progress older than 14 days is dropped on start and on
 //     import (14 days stay); the test hook does not exist on the live site; a backup text over 10 MB is refused; the kept
 //     damaged text goes after 30 days.
@@ -98,9 +99,10 @@ function healthy(html){const out=[];const run=(lab,ls,n)=>{let x;try{x=boot(html
   run('empty storage',null,0);run('full state',{[KEY]:JSON.stringify(good(6))},6);
   run('minimal old state',{[KEY]:JSON.stringify({profile:{pull:5},logs:[{d:'2026-11-20',id:'KA',t:'Strength A'}],onb:true,start:'2026-10-05'})},1);
   run('optional fields null',{[KEY]:JSON.stringify(Object.assign(good(4),{days:null,ex:null,pr:null,vr:null}))},4);
-  run('text null',{[KEY]:'null'},0);run('v2 state only',{kz_app_v2:JSON.stringify({profile:{pull:5},logs:[{d:'2026-11-20',id:'KA',t:'x'}]})},1);
+  run('text null',{[KEY]:'null'},0);run('empty object',{[KEY]:'{}'},0);run('bare value',{[KEY]:'"x"'},0);run('v2 state only',{kz_app_v2:JSON.stringify({profile:{pull:5},logs:[{d:'2026-11-20',id:'KA',t:'x'}]})},1);
   return out;}
-{const f=healthy();f.forEach(m=>issue('(d) '+m));rep.push('(d) healthy states: '+(f.length?f.length+' issue(s)':'6 states start normally'));}
+{const f=healthy();f.forEach(m=>issue('(d) '+m));{const x=boot(null,{[KEY]:'{"logs":[{"d":"2026-11-20","id":"KA"}]}'});if(!x.app.hasAttribute('data-bad'))issue('(d) entries without a profile: no damaged-data page');}
+  rep.push('(d) healthy states: '+(f.length?f.length+' issue(s)':'8 states start normally'));}
 
 /* (e) rules without a test until now */
 function rules(html){const out=[];
