@@ -114,13 +114,29 @@ var MIGN=[[/^Band Pull-[A]parts$/,"Band pull-aparts"],[/^Diamond Push-[U]ps$/,"D
   [/^Reverse [H]yperextension$/,"Reverse hyperextension"],[/^Band ro[w]$/,"Band rows"],[/^Single-leg glute bridge[s]$/,"Single-leg glute bridge"],
   [/^Reverse [B]utterfly$/,"Reverse fly machine"],[/^Chin-[U]ps$/,"Chin-ups"],[/^Push-[U]ps$/,"Push-ups"],[/^Hollow [B]ody [H]old$/,"Hollow body hold"]];
 var MIGS=MIGN.map(function(x){return [new RegExp("(^|, )"+x[0].source.slice(1,-1)+"(?= \\d)","g"),x[1]];});
-function load(){
+/* A-095 (finding H-1 of the code review A-091): storage robustness.
+   BAD: the stored state could not be read (damaged text, or a shape the app cannot run on). The app then shows the page
+   badPage() and writes nothing: the stored text stays exactly as it is until the user repairs it, restores a backup or
+   starts again; on that step the damaged text moves to BADK (kept 30 days).
+   SAVEF: the last save() failed (storage full or blocked); a note with the backup button stands on every page until a save works. */
+var BAD=null,BADK="kz_app_v3_bad",SAVEF=false;
+function shapeOK(v){var o=function(x){return x==null||(typeof x==="object"&&!Array.isArray(x));};
+  return !!v&&typeof v==="object"&&!Array.isArray(v)&&!!v.profile&&typeof v.profile==="object"&&!Array.isArray(v.profile)&&
+    (v.logs==null||(Array.isArray(v.logs)&&v.logs.every(function(l){return !!l&&typeof l==="object";})))&&o(v.days)&&o(v.ex)&&o(v.pr)&&o(v.vr);}
+function load(){var raw=null,v=null;
+  try{raw=localStorage.getItem(KEY);}catch(e){memOnly=true;return fresh();}
+  try{v=raw==null?null:JSON.parse(raw);}catch(e){BAD={raw:raw,v:null};return fresh();}
+  if(v&&v.profile){if(!shapeOK(v)){BAD={raw:raw,v:v};return fresh();}
+    if(v.theme==null)v.theme="templar";/* A-078: a stored state from before Plain keeps templar */if(!Array.isArray(v.kickDays)){v.kickDays=(v.kickDay==null||v.kickDay===2)?[2,5]:(v.kickDay>=0?[v.kickDay]:[]);delete v.kickDay;}return v;}
   try{
-    var v=JSON.parse(localStorage.getItem(KEY));if(v&&v.profile){if(v.theme==null)v.theme="templar";/* A-078: a stored state from before Plain keeps templar */if(!Array.isArray(v.kickDays)){v.kickDays=(v.kickDay==null||v.kickDay===2)?[2,5]:(v.kickDay>=0?[v.kickDay]:[]);delete v.kickDay;}return v;}
     var o=JSON.parse(localStorage.getItem("kz_app_v2"))||JSON.parse(localStorage.getItem("kz_app_v1"));
     if(o&&o.profile){var f=fresh();["profile","logs","start","runKm","home","loc","mlen","abs"].forEach(function(k){if(o[k]!=null)f[k]=o[k];});f.onb=true;f.theme="templar";return f;}
-  }catch(e){memOnly=true;}
+  }catch(e){}
+  if(v!=null&&v!==false&&v!==0&&v!=="")BAD={raw:raw,v:null};/* something is stored, but it is no state */
   return fresh();}
+/* a start step that fails on the stored state (migrations) puts it aside the same way instead of leaving an empty page */
+function bootBad(){if(!BAD){var raw=null,v=null;try{raw=localStorage.getItem(KEY);v=JSON.parse(raw);}catch(x){}BAD={raw:raw,v:v&&typeof v==="object"?v:null};}D=fresh();}
+function badKeep(){if(!BAD||typeof BAD.raw!=="string")return false;try{localStorage.setItem(BADK,JSON.stringify({at:Date.now(),raw:BAD.raw}));return true;}catch(x){return false;}}
 var D=load();
 (function(){try{var q=new URLSearchParams(location.search).get("theme");if(q&&!D.onb&&!D.logs.length&&/^[a-z]+$/.test(q))D.pendingTheme=q;}catch(x){}})();
 (function(){delete D.loveOK;var f=fresh();if(D.skills==null&&D.onb)D.skills={hs:true,mu:true,ls:true,fl:false,pl:false};Object.keys(f).forEach(function(k){if(D[k]==null){D[k]=f[k];if(k==="focus")D.seenFocus=false;}});Object.keys(f.profile).forEach(function(k){if(D.profile[k]==null)D.profile[k]=f.profile[k];});Object.keys(f.skills).forEach(function(k){if(D.skills[k]==null)D.skills[k]=f.skills[k];});})();
@@ -128,13 +144,17 @@ var D=load();
 var MIGK={c_sq:{k:"l_sq",n:["Barbell back squat","Dumbbell Bulgarian split squat","Leg press","Assisted pistol squat"],alt:[1,0,2,3],std:{KC:1}},
   sh_er:{k:"s_er",n:["Band external rotation","Side-lying dumbbell external rotation","Side-lying external rotation, no weight","Cable external rotation"],alt:[3,0,1],std:{HO:1}}},
   MIGKX=/^(mx_|fav_)?(c_sq|sh_er)#(\d+)$/;
-(function(){if(migTitles(D.logs))save();})();
-(function(){if(migNames(D))save();})();
-(function(){if(migKeys(D))save();})();
+(function(){try{if(migTitles(D.logs))save();}catch(e){bootBad();}})();
+(function(){try{if(migNames(D))save();}catch(e){bootBad();}})();
+(function(){try{if(migKeys(D))save();}catch(e){bootBad();}})();
+(function(){try{var p=JSON.parse(localStorage.getItem(BADK));if(p&&!(typeof p.at==="number"&&Date.now()-p.at<30*864e5))localStorage.removeItem(BADK);}catch(x){try{localStorage.removeItem(BADK);}catch(y){}}})();
 (function(){try{if(localStorage.getItem(PREVK)&&!prevSt())localStorage.removeItem(PREVK);}catch(x){}})();
 (function(){var cut=addD(TODAY,-14);Object.keys(D.days||{}).forEach(function(k){if(k<cut)delete D.days[k];});})();
 var holdSave=false;
-function save(){if(holdSave)return;try{localStorage.setItem(KEY,JSON.stringify(D));}catch(e){memOnly=true;}}
+function save(){if(holdSave||BAD)return;try{localStorage.setItem(KEY,JSON.stringify(D));SAVEF=false;memOnly=false;}catch(e){SAVEF=true;}svMark();}
+/* A-095: the note of a failed save, on every page (render0) and at once on the open page (svMark) */
+function svHTML(){return SAVEF||memOnly?'<div class="warn" id="svwarn" role="alert">Not saved on this device: the storage is full or blocked. Your latest changes live only in this open page. <button type="button" class="b" data-a="bkfile">Save backup file</button></div>':"";}
+function svMark(){try{var a=document.getElementById("app"),w=document.getElementById("svwarn"),on=SAVEF||memOnly;if(on&&!w&&a&&a.firstChild&&!rendering)a.insertAdjacentHTML("afterbegin",svHTML());else if(!on&&w)w.parentNode.removeChild(w);}catch(x){}}
 function day(s){s=s||TODAY;if(!D.days[s])D.days[s]={done:{},inp:{},skip:{},pick:null,run:null,fin:{},noKick:false};var d=D.days[s];d.skip=d.skip||{};return d;}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
 function num(v){var x=parseFloat(String(v==null?"":v).replace(",","."));return isNaN(x)?null:x;}
@@ -264,7 +284,7 @@ function keepPrev(o){try{var c={};Object.keys(o).forEach(function(k){if(k.charAt
 function prevSt(){try{var p=JSON.parse(localStorage.getItem(PREVK));if(p&&typeof p.at==="number"&&p.s&&typeof p.s==="object"&&p.s.profile&&Array.isArray(p.s.logs)&&Date.now()-p.at<864e5&&Date.now()>=p.at)return p;}catch(x){}return null;}
 function applyState(b,where,toast,prev){var old=D;RSP=null;holdSave=true;D=b;D.tab=where||"start";D._toast=toast;
   try{render0();}catch(e){rendering=false;holdSave=false;D=old;D._msg="This backup could not be shown, so nothing was changed.";render();return true;}
-  holdSave=false;if(prev)keepPrev(old);else{try{localStorage.removeItem(PREVK);}catch(x){}}save();window.scrollTo(0,0);return true;}
+  holdSave=false;if(BAD){badKeep();BAD=null;prev=false;app.removeAttribute("data-bad");}/* A-095: leaving the damaged-data page; the damaged text is kept apart */if(prev)keepPrev(old);else{try{localStorage.removeItem(PREVK);}catch(x){}}save();window.scrollTo(0,0);return true;}
 function undoRestore(){var p=prevSt();if(!p)return false;var b=p.s;b.onb=true;applyState(b,"mehr","Restore undone. Your earlier data is back.",false);return true;}
 function askPersist(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(function(p){if(!p)navigator.storage.persist();});}catch(x){}}
 function fmtKg(w){return String(w);}
@@ -3327,7 +3347,7 @@ function vStart(){
   if(D.favQ&&D.favQ.length){var fq=D.favQ[0];h+='<div class="favask" role="group" aria-label="Keep as favourite"><p>You added <b>'+esc(fq)+'</b> today. Keep it as a favourite? Then it joins every strength session.</p><div class="row"><button type="button" class="b red" data-a="favkeep">★ Keep as favourite</button><button type="button" class="b" data-a="favnot">No, today only</button></div></div>';}
   if(!D.seenFav&&D.logs.length) h+='<button type="button" class="warn wbtn" data-tab="favs" data-from="start">New: pick a strength emphasis (legs & glutes, glutes, upper body, core) and star your favourite exercises →</button>';
   else if(!D.seenFocus) h+='<button type="button" class="warn wbtn" data-tab="mehr">New: choose your doctrine. Focus on running, strength or balanced, plus your skills →</button>';
-  if(memOnly) h+='<div class="warn">This browser does not allow saving here. Use the backup under More.</div>';
+
   var bd=bkDue();
   if(bd) h+='<button type="button" class="bkrem" data-a="bkfile" id="bkrem"><b>'+esc(W("bkrem"))+'</b><span class="muted">'+(bd.none?'No backup yet · '+bd.n+' entries live only on this device.':'Last backup '+(bd.d===0?'today':(bd.d===1?'yesterday':bd.d+' days ago'))+(bd.n?' · '+bd.n+' new entr'+(bd.n===1?'y':'ies'):'')+'.')+' Tap to save a backup file.</span></button>';
   function big(tab,title,sub){var rec=r.btn===tab&&!dn[tab],nid=tab=="train"&&r.id!=="RS"?trainId(dy).id:r.id;
@@ -4255,7 +4275,18 @@ function vMehr(){
     bkHTML()+
     resetHTML()+'</div>';
 }
-function render(){try{app.removeAttribute("data-rescue");render0();}catch(e){rendering=false;rescue(e);}}
+function render(){if(BAD&&!RSP){badPage();return;}try{app.removeAttribute("data-rescue");app.removeAttribute("data-bad");render0();}catch(e){rendering=false;rescue(e);}}
+/* A-095: the stored state could not be read. Nothing is written while this page stands (save() is quiet). */
+function badPage(){try{app.setAttribute("data-bad","1");app.removeAttribute("data-rescue");document.body.className="";document.getElementById("nav").innerHTML="";}catch(x){}
+  var n=typeof BAD.raw==="string"?BAD.raw.length:0;
+  app.innerHTML='<div class="card"><div class="sec"><h2>Saved data is damaged</h2><p class="muted">The data stored on this device could not be read ('+n+' characters). Nothing has been changed or overwritten. Save the damaged data as a file first, then choose how to go on.</p>'+
+    (D._msg?'<p class="warn">'+esc(D._msg)+'</p>':'')+'<div class="row"><button type="button" class="b red" data-a="badfile">Save the damaged data as a file</button></div></div>'+
+    (BAD.v?'<div class="sec"><h3>Repair</h3><p class="muted">Keeps everything that can still be read and drops the rest.</p><button type="button" class="b" data-a="badfix">Repair and continue</button></div>':'')+
+    '<div class="sec"><h3>Restore a backup</h3><div class="row"><label class="b filebtn2" for="bkin">Restore from file</label><input type="file" id="bkin" class="vh" accept=".json,application/json" data-a="bkin"></div></div>'+
+    '<div class="sec"><h3>Start again</h3><button type="button" class="b" data-a="badnew">'+(BAD.c?'Really start with empty data':'Start with empty data')+'</button><p class="muted">The damaged data stays on this device for 30 days.</p></div></div>';}
+function badFile(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([String(BAD.raw)],{type:"text/plain"}));a.download="crusade-damaged-"+TODAY+".txt";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);
+  D._msg="Damaged data saved to your downloads.";render();}
+function badFix(){var b=null;try{b=cleanImport(BAD.v);}catch(x){}if(!b){D._msg="Nothing could be read from this data.";render();return;}b.onb=true;applyState(b,"start","Repaired: "+b.logs.length+" "+(b.logs.length===1?"entry":"entries")+" kept.",false);}
 function render0(){
   updNames(); applyTheme(); setTimeout(wake,0);
   var c=ctx(TODAY),d=new Date();
@@ -4265,7 +4296,7 @@ function render0(){
   document.body.className=D.onb?(["train","morgen","run","kick","other"].indexOf(D.tab)>=0?"train":""):"ob";if(D.onb&&(iv||(D.tab==="train"&&setLogged())))document.body.classList.add("tmr");
   if(!D.onb) document.getElementById("subline").textContent=W("sub");
   rendering=true;
-  app.innerHTML=rsHTML()+(D.onb?(({start:vStart,morgen:vMorgen,train:vTrain,run:vRun,kick:vKick,other:vOther,imp:vImp,own:vOwn,guide:vGuide,verlauf:vVerlauf,stand:vStand,mehr:vMehr,favs:vFavs}[D.tab]||vStart)()):vOnb());
+  app.innerHTML=svHTML()+rsHTML()+(D.onb?(({start:vStart,morgen:vMorgen,train:vTrain,run:vRun,kick:vKick,other:vOther,imp:vImp,own:vOwn,guide:vGuide,verlauf:vVerlauf,stand:vStand,mehr:vMehr,favs:vFavs}[D.tab]||vStart)()):vOnb());
   rendering=false;
 }
 
@@ -4578,6 +4609,9 @@ document.addEventListener("click",function(e){
   var t=e.target.closest("[data-a],[data-tab]"); if(!t||t.tagName==="SELECT"||t.tagName==="INPUT") return;
   var dy,a=t.dataset.a;try{dy=day();}catch(x){dy={done:{},inp:{},skip:{},fin:{}};}
   if(a==="rsok"&&RSP){applyState(RSP.b,RSP.where,rsToast(RSP.b),true);return;}
+  if(a==="badfile"&&BAD){badFile();return;}
+  if(a==="badfix"&&BAD){badFix();return;}
+  if(a==="badnew"&&BAD){if(BAD.c){badKeep();BAD=null;D=fresh();save();}else BAD.c=1;render();return;}
   if(a==="rsno"){RSP=null;D._msg="Restore cancelled. Nothing was changed.";render();return;}
   if(a==="rsundo"){if(!undoRestore()){D._msg="Nothing to undo.";render();}return;}
   if(t.dataset.tab){TB=null;if(t.dataset.tab==="favs")D._favFrom=t.dataset.from||D.tab;D.tab=t.dataset.tab;D._del=null;D._kitAsk=false;D._gmsg="";D._rs=false;D._msg="";dy.fin={};save();render();window.scrollTo(0,0);var h2=app.querySelector("h2");if(h2&&t.closest(".nav,.bk,.big")){h2.tabIndex=-1;h2.focus({preventScroll:true});}return;}
@@ -4681,7 +4715,7 @@ document.addEventListener("click",function(e){
   else if(a==="imp"){if(restoreText(document.getElementById("bk").value,"mehr"))return;D._msg="This text is not a valid backup.";}
   else if(a==="bkfile"){saveBackupFile();return;}
   else if(a==="obimp"){var ta=document.getElementById("obbk");if(ta&&restoreText(ta.value,"start"))return;D._msg="This text is not a valid backup.";}
-  else if(a==="reset"){if(D._rs){D=fresh();RSP=null;try{localStorage.removeItem(PREVK);}catch(x){}if(RSK){try{localStorage.removeItem(LOVEKK);}catch(x){}}RSK=false;}else{D._rs=true;RSK=false;}}
+  else if(a==="reset"){if(D._rs){D=fresh();RSP=null;try{localStorage.removeItem(PREVK);localStorage.removeItem(BADK);}catch(x){}if(RSK){try{localStorage.removeItem(LOVEKK);}catch(x){}}RSK=false;}else{D._rs=true;RSK=false;}}
   else if(a==="rsk"){RSK=t.dataset.k==="1";}
   save(); render();
 });
@@ -4782,7 +4816,7 @@ document.getElementById("tstop").addEventListener("click",function(){stop();cloc
 render();
 /* A-054 (N-12): the test hook only outside the live site (file:, localhost, *.test) */
 var TESTENV=(function(){try{var h=location.hostname||"";return location.protocol==="file:"||h==="localhost"||h==="127.0.0.1"||/\.test$/.test(h);}catch(e){return false;}})();
-if(TESTENV)window.__kz={isTrain:isTrain,i80Pend:i80Pend,foWarn:foWarn,foId:foId,foDay:foDay,foCur:foCur,foCls:foCls,foApply:foApply,foLegNeed:foLegNeed,i80:i80,FOV:FOV,legAhead:legAhead,weekPlan:weekPlan,grpLast:grpLast,isFavIt:isFavIt,vHot:vHot,baseFill:baseFill,fillSteps:fillSteps,gymReq:gymReq,gymOK:gymOK,gymLack:gymLack,gymAct:gymAct,gymMiss:gymMiss,gymKey:gymKey,gymApply:gymApply,gymTest:gymTest,gymTestT:gymTestT,gymTestAll:gymTestAll,gymOpen:gymOpen,gymCatch:gymCatch,tFam:tFam,gymFz:gymFz,gymTok:gymTok,GYMEQ:GYMEQ,GYMQ:GYMQ,gymMore:gymMore,gymChip:gymChip,gymNH:gymNH,S0:S0,migNames:migNames,migKeys:migKeys,migName:migName,HOW84:HOW84,HOW89:HOW89,GYMX3:GYMX3,painRx:painRx,CAT89:CAT89,howto:howto,GYMX2:GYMX2,CATPLAN:CATPLAN,fitParse:fitParse,fitCrc:fitCrc,zipFit:zipFit,impUI:function(v){if(v!==undefined)IMP=v;return IMP;},impKind:impKind,impName:impName,effPace:effPace,easyPace:easyPace,tempoTxt:tempoTxt,barEx:barEx,barW:barW,harderVar:harderVar,owSave:owSave,owNew:owNew,owRow:owRow,owParse:owParse,tgReg:tgReg,tgUI:function(v){if(v!==undefined)TGU=v;return TGU;},tgMake:tgMake,tgParse:tgParse,tgS:tgS,tgShow:tgShow,tgHTML:tgHTML,tgAct:tgAct,tgKey:tgKey,tgDay:tgDay,tgClean:tgClean,tgLock:tgLock,TGIDL:TGIDL,favGroups:favGroups,favGrp:favGrp,FAVG:FAVG,migTitles:migTitles,updNames:updNames,WKS:WKS,parseBk:parseBk,lbKey:lbKey,planDedup:planDedup,dupWhy:dupWhy,sesHas:sesHas,pkLim:pkLim,funOf:funOf,bandLo:bandLo,runPm:runPm,runCheck:runCheck,riForm0:riForm0,hsStage:hsStage,isoQ:isoQ,HSB:HSB,hardTile:hardTile,warmNv:warmNv,warmRep:warmRep,WALT:WALT,KITS:KITS,perNow:perNow,transWk:transWk,patGrp:patGrp,dlDay:dlDay,TH:TH,THEMES:THEMES,honTiers:honTiers,rankLabel:rankLabel,rankExt:rankExt,RKSTEP:RKSTEP,yearRev:yearRev,perMonths:perMonths,pickNR:pickNR,TXX:TXX,hold:holdOn,holdHTML:holdHTML,runPh:runPh,riForm:riForm,easyKm:easyKm,longCap:longCap,paceHint:paceHint,runBase:runBase,ROT:ROT,ROTK:ROTK,rotApply:rotApply,PATK:PATK,P:P,blkNo:blkNo,accOf:accOf,accNow:accNow,accWord:accWord,accApply:accApply,ACCK:ACCK,ACCW:ACCW,lvUp:lvUp,lvLo:lvLo,lvTxt:lvTxt,lvNext:lvNext,bStand:bStand,pStand:pStand,LVQ:LVQ,LVN:LVN,lvScan:lvScan,goalNextOf:goalNextOf,plNoGoal:plNoGoal,gUp:gUp,GCHAIN:GCHAIN,goalNextHTML:goalNextHTML,ladTake:ladTake,ladNext:ladNext,topTwice:topTwice,wOn:wOn,ORD:ORD,LADN:LADN,restoreText:restoreText,rsp:function(){return RSP;},cycWk:cycWk,dLabY:dLabY,LOGMAX:LOGMAX,rhythm:rhythm,backSteps:backSteps,patDates:patDates,gapDays:gapDays,patKey:patKey,shortN:shortN,FOREARM:FOREARM,trainId:trainId,tiredSets:tiredSets,tired3:tired3,applyState:applyState,plAge:plAge,dlWk:dlWk,begRun:begRun,chGap:chGap,goalIsCheck:goalIsCheck,KMPOST:KMPOST,ADDB:ADDB,logVs:logVs,FOC:FOC,vUnits:vUnits,avail:avail,LEGK:LEGK,PATN:PATN,painApply:painApply,painOK:painOK,painU:painU,goalBlocked:goalBlocked,goalDay:goalDay,absFor:absFor,mSections:mSections,coolItems:coolItems,PAINRX:PAINRX,ABS:ABS,prevSt:prevSt,PREVK:PREVK,own:own,dOK:dOK,lim:lim,pauseOn:pauseOn,pausedDay:pausedDay,pauseEnd:pauseEnd,pauseTick:pauseTick,cbInfo:cbInfo,painRun:painRun,painHit:painHit,PAINN:PAINN,REHAB:REHAB,streaks:streaks,bandCaps:bandCaps,bandFit:bandFit,itPat:itPat,volSets:volSets,vs7:vs7,vBand:vBand,volBias:volBias,plBoost:plBoost,goalPat:goalPat,platHTML:platHTML,kgStep:kgStep,nextVar:nextVar,patLast:patLast,runPlan:runPlan,hard3OK:hard3OK,longMode:longMode,kmStat:kmStat,weekKm:weekKm,hardRunL:hardRunL,runInfo:runInfo,logMin:logMin,logLoad:logLoad,weekLoad:weekLoad,loadStat:loadStat,restDue:restDue,easyNext:easyNext,easyOpen:easyOpen,trialItems:trialItems,lastTv:lastTv,gTaper:gTaper,gTrend:gTrend,goalTick:goalTick,setsOf:setsOf,design:design,GOALS:GOALS,goalCur:goalCur,goalDef:goalDef,goalPos:goalPos,goalLine:goalLine,goalCheck:goalCheck,setGoal:setGoal,saveRun:saveRun,xpTotal:xpTotal,favCatalog:favCatalog,blDays:blDays,ADDBI:ADDBI,loveFinIdx:loveFinIdx,patLast:patLast,kitOn:kitOn,kitGroup:kitGroup,kitReq:kitReq,kitCan:kitCan,KPOOL:KPOOL,LOC:LOC,cleanImport:cleanImport,weekPlan:weekPlan,WK:WK,termNote:termNote,weekHTML:weekHTML,blockSec:blockSec,bkJSON:bkJSON,bkDue:bkDue,MAXBK:MAXBK,tb:function(){return TB;},honours:function(){return honours();},estMin:estMin,wuSets:wuSets,legDay:legDay,DURMAX:DURMAX,legSets:legSets,legLog:legLog,hist:hist,today:function(s){if(s)TODAY=s;return TODAY;},day:day,saveTrain:saveTrain,recAll:recAll,recTrain:recTrain,S:S,NAMES:NAMES,D:function(){return D;},setD:function(x){D=x;},parseTrack:parseTrack,target:target,GYM:GYM,HOME:HOME,lvl:lvl,ctx:ctx,isoP:isoP,render:render,startRest:startRest,isKick:isKick,skillPlan:skillPlan,runRec:runRec,rounds:rounds,curVar:curVar,morning:morning,mSections:mSections,COOLS:COOLS,MMOD:MMOD,restore:function(t,w){var r=restoreText(t,w);if(r&&RSP)applyState(RSP.b,RSP.where,rsToast(RSP.b),true);return r;},love:{derive:loveDerive,open:loveOpen,pick:lovePick,unlock:loveUnlock,day:loveDay,on:loveOn,LV:LV,KK:LOVEKK,MIN:LOVEMIN}};
+if(TESTENV)window.__kz={isTrain:isTrain,i80Pend:i80Pend,foWarn:foWarn,foId:foId,foDay:foDay,foCur:foCur,foCls:foCls,foApply:foApply,foLegNeed:foLegNeed,i80:i80,FOV:FOV,legAhead:legAhead,weekPlan:weekPlan,grpLast:grpLast,isFavIt:isFavIt,vHot:vHot,baseFill:baseFill,fillSteps:fillSteps,gymReq:gymReq,gymOK:gymOK,gymLack:gymLack,gymAct:gymAct,gymMiss:gymMiss,gymKey:gymKey,gymApply:gymApply,gymTest:gymTest,gymTestT:gymTestT,gymTestAll:gymTestAll,gymOpen:gymOpen,gymCatch:gymCatch,tFam:tFam,gymFz:gymFz,gymTok:gymTok,GYMEQ:GYMEQ,GYMQ:GYMQ,gymMore:gymMore,gymChip:gymChip,gymNH:gymNH,S0:S0,migNames:migNames,migKeys:migKeys,esc:esc,save:save,bad:function(){return BAD?{n:typeof BAD.raw==="string"?BAD.raw.length:0,v:!!BAD.v}:null;},saveFail:function(){return SAVEF;},migName:migName,HOW84:HOW84,HOW89:HOW89,GYMX3:GYMX3,painRx:painRx,CAT89:CAT89,howto:howto,GYMX2:GYMX2,CATPLAN:CATPLAN,fitParse:fitParse,fitCrc:fitCrc,zipFit:zipFit,impUI:function(v){if(v!==undefined)IMP=v;return IMP;},impKind:impKind,impName:impName,effPace:effPace,easyPace:easyPace,tempoTxt:tempoTxt,barEx:barEx,barW:barW,harderVar:harderVar,owSave:owSave,owNew:owNew,owRow:owRow,owParse:owParse,tgReg:tgReg,tgUI:function(v){if(v!==undefined)TGU=v;return TGU;},tgMake:tgMake,tgParse:tgParse,tgS:tgS,tgShow:tgShow,tgHTML:tgHTML,tgAct:tgAct,tgKey:tgKey,tgDay:tgDay,tgClean:tgClean,tgLock:tgLock,TGIDL:TGIDL,favGroups:favGroups,favGrp:favGrp,FAVG:FAVG,migTitles:migTitles,updNames:updNames,WKS:WKS,parseBk:parseBk,lbKey:lbKey,planDedup:planDedup,dupWhy:dupWhy,sesHas:sesHas,pkLim:pkLim,funOf:funOf,bandLo:bandLo,runPm:runPm,runCheck:runCheck,riForm0:riForm0,hsStage:hsStage,isoQ:isoQ,HSB:HSB,hardTile:hardTile,warmNv:warmNv,warmRep:warmRep,WALT:WALT,KITS:KITS,perNow:perNow,transWk:transWk,patGrp:patGrp,dlDay:dlDay,TH:TH,THEMES:THEMES,honTiers:honTiers,rankLabel:rankLabel,rankExt:rankExt,RKSTEP:RKSTEP,yearRev:yearRev,perMonths:perMonths,pickNR:pickNR,TXX:TXX,hold:holdOn,holdHTML:holdHTML,runPh:runPh,riForm:riForm,easyKm:easyKm,longCap:longCap,paceHint:paceHint,runBase:runBase,ROT:ROT,ROTK:ROTK,rotApply:rotApply,PATK:PATK,P:P,blkNo:blkNo,accOf:accOf,accNow:accNow,accWord:accWord,accApply:accApply,ACCK:ACCK,ACCW:ACCW,lvUp:lvUp,lvLo:lvLo,lvTxt:lvTxt,lvNext:lvNext,bStand:bStand,pStand:pStand,LVQ:LVQ,LVN:LVN,lvScan:lvScan,goalNextOf:goalNextOf,plNoGoal:plNoGoal,gUp:gUp,GCHAIN:GCHAIN,goalNextHTML:goalNextHTML,ladTake:ladTake,ladNext:ladNext,topTwice:topTwice,wOn:wOn,ORD:ORD,LADN:LADN,restoreText:restoreText,rsp:function(){return RSP;},cycWk:cycWk,dLabY:dLabY,LOGMAX:LOGMAX,rhythm:rhythm,backSteps:backSteps,patDates:patDates,gapDays:gapDays,patKey:patKey,shortN:shortN,FOREARM:FOREARM,trainId:trainId,tiredSets:tiredSets,tired3:tired3,applyState:applyState,plAge:plAge,dlWk:dlWk,begRun:begRun,chGap:chGap,goalIsCheck:goalIsCheck,KMPOST:KMPOST,ADDB:ADDB,logVs:logVs,FOC:FOC,vUnits:vUnits,avail:avail,LEGK:LEGK,PATN:PATN,painApply:painApply,painOK:painOK,painU:painU,goalBlocked:goalBlocked,goalDay:goalDay,absFor:absFor,mSections:mSections,coolItems:coolItems,PAINRX:PAINRX,ABS:ABS,prevSt:prevSt,PREVK:PREVK,own:own,dOK:dOK,lim:lim,pauseOn:pauseOn,pausedDay:pausedDay,pauseEnd:pauseEnd,pauseTick:pauseTick,cbInfo:cbInfo,painRun:painRun,painHit:painHit,PAINN:PAINN,REHAB:REHAB,streaks:streaks,bandCaps:bandCaps,bandFit:bandFit,itPat:itPat,volSets:volSets,vs7:vs7,vBand:vBand,volBias:volBias,plBoost:plBoost,goalPat:goalPat,platHTML:platHTML,kgStep:kgStep,nextVar:nextVar,patLast:patLast,runPlan:runPlan,hard3OK:hard3OK,longMode:longMode,kmStat:kmStat,weekKm:weekKm,hardRunL:hardRunL,runInfo:runInfo,logMin:logMin,logLoad:logLoad,weekLoad:weekLoad,loadStat:loadStat,restDue:restDue,easyNext:easyNext,easyOpen:easyOpen,trialItems:trialItems,lastTv:lastTv,gTaper:gTaper,gTrend:gTrend,goalTick:goalTick,setsOf:setsOf,design:design,GOALS:GOALS,goalCur:goalCur,goalDef:goalDef,goalPos:goalPos,goalLine:goalLine,goalCheck:goalCheck,setGoal:setGoal,saveRun:saveRun,xpTotal:xpTotal,favCatalog:favCatalog,blDays:blDays,ADDBI:ADDBI,loveFinIdx:loveFinIdx,patLast:patLast,kitOn:kitOn,kitGroup:kitGroup,kitReq:kitReq,kitCan:kitCan,KPOOL:KPOOL,LOC:LOC,cleanImport:cleanImport,weekPlan:weekPlan,WK:WK,termNote:termNote,weekHTML:weekHTML,blockSec:blockSec,bkJSON:bkJSON,bkDue:bkDue,MAXBK:MAXBK,tb:function(){return TB;},honours:function(){return honours();},estMin:estMin,wuSets:wuSets,legDay:legDay,DURMAX:DURMAX,legSets:legSets,legLog:legLog,hist:hist,today:function(s){if(s)TODAY=s;return TODAY;},day:day,saveTrain:saveTrain,recAll:recAll,recTrain:recTrain,S:S,NAMES:NAMES,D:function(){return D;},setD:function(x){D=x;},parseTrack:parseTrack,target:target,GYM:GYM,HOME:HOME,lvl:lvl,ctx:ctx,isoP:isoP,render:render,startRest:startRest,isKick:isKick,skillPlan:skillPlan,runRec:runRec,rounds:rounds,curVar:curVar,morning:morning,mSections:mSections,COOLS:COOLS,MMOD:MMOD,restore:function(t,w){var r=restoreText(t,w);if(r&&RSP)applyState(RSP.b,RSP.where,rsToast(RSP.b),true);return r;},love:{derive:loveDerive,open:loveOpen,pick:lovePick,unlock:loveUnlock,day:loveDay,on:loveOn,LV:LV,KK:LOVEKK,MIN:LOVEMIN}};
 })();
 
 if("serviceWorker" in navigator&&window.top===window.self){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}

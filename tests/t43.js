@@ -98,7 +98,9 @@ const polluted=w=>({}).polluted!==undefined||({}).x!==undefined||w.eval('({}).po
  if(x.errs.length)issue('JS errors (2): '+x.errs.join('; '));}
 
 // 3 damaged saved state starts; Backup and Reset reachable
-{const okMore=(x,nm)=>{const D=x.k.D();try{D.tab='mehr';}catch(e){}x.k.render();if(!x.$('[data-a=bkfile]')||!x.$('[data-a=reset]')||!x.$('#bkin'))issue(nm+': Backup/Reset not reachable');
+{const okMore=(x,nm)=>{const D=x.k.D();try{D.tab='mehr';}catch(e){}x.k.render();/* A-095: a state the app cannot run on shows the damaged-data page (save as file, restore, start again) instead of the rescue page */
+   if(x.$('#app').hasAttribute('data-bad')){if(!x.$('[data-a=badfile]')||!x.$('[data-a=badnew]')||!x.$('#bkin'))issue(nm+': damaged-data page without save/restore/start again');}
+   else if(!x.$('[data-a=bkfile]')||!x.$('[data-a=reset]')||!x.$('#bkin'))issue(nm+': Backup/Reset not reachable');
    if(x.errs.length)issue(nm+': JS errors '+x.errs.join('; '));};
  BAD.forEach(nm=>{const s=boot({v:3,onb:true,profile:{pull:5},logs:logs(2),theme:nm,tab:'start',days:{}});
    if(s.$('body').getAttribute('data-theme')!=='templar')issue('stored theme '+nm+': not templar');
@@ -107,7 +109,7 @@ const polluted=w=>({}).polluted!==undefined||({}).x!==undefined||w.eval('({}).po
   ['ex null',{v:3,onb:true,profile:{pull:5},logs:logs(2),ex:null,pr:5,days:{}}],['goal junk',{v:3,onb:true,profile:{pull:5},logs:logs(2),goal:{k:'constructor'},days:{}}]].forEach(([nm,st])=>okMore(boot(st),nm));
  const raw=boot('{"v":3,"onb":true,"profile":{"pull":5},"logs":[],"theme":"__proto__","days":{"2026-11-16":{"run":"constructor"}}}');okMore(raw,'raw __proto__ theme');
  // reset from the rescue page gives a fresh state
- const r=boot({v:3,onb:true,profile:{pull:5},logs:[null],days:{}});r.$('[data-a=reset]')&&r.$('[data-a=reset]').click();r.$('[data-a=reset]')&&r.$('[data-a=reset]').click();
+ const r=boot({v:3,onb:true,profile:{pull:5},logs:[null],days:{}});if(!r.$('#app').hasAttribute('data-bad'))issue('entries with an empty slot: no damaged-data page');r.$('[data-a=badnew]')&&r.$('[data-a=badnew]').click();r.$('[data-a=badnew]')&&r.$('[data-a=badnew]').click();
  if(r.k.D().onb!==false||r.k.D().logs.length!==0)issue('reset from damaged state did not reset');
  BAD.concat(['nosuchtheme']).forEach(nm=>{const f=boot(null,'https://x.test/?theme='+encodeURIComponent(nm));
    if(f.$('body').getAttribute('data-theme')!=='plain')issue('?theme='+nm+': not the fresh default (plain)');if(f.k.D().theme!=='plain')issue('?theme='+nm+': stored theme '+f.k.D().theme);
