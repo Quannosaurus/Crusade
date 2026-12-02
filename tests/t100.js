@@ -15,9 +15,9 @@ const FILE=path.resolve(__dirname,'../.build/index.html');const html=fs.readFile
 // [tag, code, mutated code]
 const M=[
   ['missing save (extra easy run)','dy.run="RE";dy.xr=true;dy.fin={};D.tab="run";save();render();','dy.run="RE";dy.xr=true;dy.fin={};D.tab="run";render();'],
-  ['render instead of keepRender (week strip)','WK.sel=WK.sel===wi?-1:wi;keepRender();return;}','WK.sel=WK.sel===wi?-1:wi;render();return;}'],
+  ['render instead of keepRender (week strip)','WK.sel=WK.sel===wi?-1:wi;keepRender();return true;}','WK.sel=WK.sel===wi?-1:wi;render();return true;}'],
   ['shared name, branches swapped (favkeep / favnot)','if(a==="favkeep"&&fq)','if(a==="favnot"&&fq)'],
-  ['removed return (first tap asks)','if(D._hvc!==hk){D._hvc=hk;keepRender();return;}','if(D._hvc!==hk){D._hvc=hk;keepRender();}']];
+  ['removed return (first tap asks)','if(D._hvc!==hk){D._hvc=hk;keepRender();return true;}','if(D._hvc!==hk){D._hvc=hk;keepRender();}']];
 (async()=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'t100-'));const files=[FILE];const tags=[];
   M.forEach(([tag,a,b],i)=>{const h=TB.mutate(html,a,b);if(h===null){issue('mutation "'+tag+'": code not found');return;}

@@ -17,7 +17,12 @@ const ci=src.indexOf('document.addEventListener("click",function(e){'),chi=src.i
 const click=src.slice(ci,src.indexOf('document.addEventListener("input"',ci)),change=src.slice(chi,src.indexOf('\nvar actx=null',chi));
 if(ci<0||chi<0)issue('handlers not found');
 const set=(b,re)=>new Set([...b.matchAll(re)].map(m=>m[1]));
-const C=set(click,/\ba==="([a-z0-9_]+)"/g),H=set(change,/q\.a==="([a-z0-9_]+)"/g),G=set(src,/data-a="([a-z0-9_]+)"/g);
+/* A-103: the click actions stand in the table ACT ("name":[finish, step], one entry per line); names still written as a==="…"
+   in the handler count too */
+const ti=src.indexOf('\nvar ACT={'),table=ti<0?'':src.slice(ti,src.indexOf('\n};',ti));if(ti<0)issue('click table ACT not found');
+const T=[...table.matchAll(/^  "([a-z0-9_]+)":\["([a-z]+)",/gm)];T.forEach(m=>{if(!['sr','kr','own','pre'].includes(m[2]))issue('table entry '+m[1]+' with an unknown finish "'+m[2]+'"');});
+const C=new Set([...set(click,/\ba==="([a-z0-9_]+)"/g),...T.map(m=>m[1])]),H=set(change,/q\.a==="([a-z0-9_]+)"/g),G=set(src,/data-a="([a-z0-9_]+)"/g);
+if(new Set(T.map(m=>m[1])).size!==T.length)issue('a name twice in the click table');
 [...src.matchAll(/data-a="'\+([^']{0,80})\+'"/g)].forEach(m=>{const e=m[1];if(!(e in DYN)){issue('data-a set through an unlisted expression: '+e);return;}
   DYN[e].forEach(n=>{if(!src.includes('"'+n+'"'))issue('DYN name '+n+' not in the source');G.add(n);});});
 // rendered DOM: names and attribute sets

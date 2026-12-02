@@ -130,7 +130,7 @@ const MUT=[
   ['Tired shortens Express','function exFit(s,c,a,pool,used,loc0){','function exFit(s,c,a,pool,used,loc0){if(rdDay()===3){s.blocks.forEach(function(b){if(b.exb)b.items=b.items.slice(0,1);});return;}','c','C'],
   ['compensation on later days','  if(b.tr!=null) return b.tr;','  if(b.tr!=null) return b.tr;if(D.logs.some(function(l){return l.id==="EX";}))return b.rounds[1]+1;','f','F'],
   ['theme name missing','NAMES.EX=W("exp")+" · 30 min"','NAMES.EX="Express · 30 min"','g','G'],
-  ['back to plan keeps Express','else if(a==="exend"){delete dy.ex;D._exAsk=false;}','else if(a==="exend"){D._exAsk=false;}','c','C'],
+  ['back to plan keeps Express','"exend":["sr",function(t,dy,a){delete dy.ex;D._exAsk=false;}','"exend":["sr",function(t,dy,a){D._exAsk=false;}','c','C'],
   ['patterns outside the area','EXP={u:[["ph","rh"],["pv","rv"]]','EXP={u:[["ph","rh"],["sq","rv"]]','b','A'],
   ['deload steps up','if(dl&&it.k)it.exdl=1;','','e','E'],
   ['week preview ignores Express','JSON.stringify(D.opt),dy.ready||0,dy.ex||"",dy.fo||""].join("|");}','JSON.stringify(D.opt),dy.ready||0,dy.fo||""].join("|");}','e','D'],/* A-088: wkKey also carries the focus choice */

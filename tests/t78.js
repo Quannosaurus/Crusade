@@ -40,7 +40,7 @@ function run(html){const bad=[];
   return bad;}
 run(HTML0).forEach(issue);
 const MUT=[['a','"f:Transition on a Smith machine, low bar, feet on floor":[1,0,2,3],','"f:Transition on a Smith machine, low bar, feet on floor":[1,0,3,2],','a'],
-  ['b','if(D._hvc!==hk){D._hvc=hk;keepRender();return;}','','b'],
+  ['b','if(D._hvc!==hk){D._hvc=hk;keepRender();return true;}','','b'],
   ['c','return a.indexOf(j)>=0&&(!it.swa||it.swa.indexOf(j)>=0);','return a.indexOf(j)>=0;','c'],
   ['d','var HLAD={c_pu:[3,2,0,1],','var HLAD={c_pu:[3,2,1,0],','d']];
 MUT.forEach(([n,a,b,u])=>{const m=HTML0.split(a).join(b);if(m===HTML0){issue('mutation '+n+': code not found');return;}

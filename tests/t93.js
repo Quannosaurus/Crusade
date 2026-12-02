@@ -162,7 +162,7 @@ const M=[
   ['trial gap broken','||chGap(s,h)>=16||i80Pend(s,h))?','||chGap(s,h)>=16)?',()=>sec4(HTML_M).length],
   ['no leg day in trial weeks','var i80w="",i8=i80(s,h,kickT,cb,mS);if(i8){','var i80w="",i8=0;if(i8){',()=>sec4(HTML_M).length],
   ['choice not in wkKey','dy.ex||"",dy.fo||""].join("|");}','dy.ex||""].join("|");}',()=>sec5(HTML_M).length],
-  ['Back to plan keeps the focus','else if(a==="foend"){delete dy.fo;','else if(a==="foend"){',()=>sec5(HTML_M).length]];
+  ['Back to plan keeps the focus','"foend":["sr",function(t,dy,a){delete dy.fo;','"foend":["sr",function(t,dy,a){',()=>sec5(HTML_M).length]];
 let HTML_M='';
 M.forEach(([tag,a,b,f])=>{if(!HTML.includes(a)){issue('mutation '+tag+': code not found');return;}HTML_M=HTML.replace(a,b);let red=0;try{red=f();}catch(e){red=1;}
   rep.push('mutation "'+tag+'": '+(red?'red':'GREEN'));if(!red)issue('mutation "'+tag+'" stays green');});
