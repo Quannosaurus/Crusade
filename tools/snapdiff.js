@@ -22,6 +22,7 @@ const END='2026-12-01';/* last simulated day; the compared days follow it */
 const PROFILES=['Captain','Partner glutes','Runner'];
 const UNITS=['KA','KB','KC','HO','HK','CH','SK','DL','TE','EX:u','EX:l','EX:f'];
 const STRU=['KA','KB','KC','HO','HK','CH'];/* strength units: where Tired, Hold, additions and gym profiles act */
+const TGIDS=['KA','KB','KC','HO','CH','SK'],TGU=TGIDS.map(u=>'TG:'+u);
 const MINCHG=0.3;
 /* situations: name → {set(k,D,dy,ctx), units (default UNITS)}; ctx.tg = together codes of the other profile per unit */
 const SIT={
@@ -49,7 +50,27 @@ const SIT={
   focus_upper:{set(k,D,dy){D.loc='g';dy.fo='u';},units:['KA','KB','KC']},
   focus_full:{set(k,D,dy){D.loc='g';dy.fo='f';},units:['KA','KB','KC']},
   together:{set(k,D,dy,x){D.opt.tg=true;},units:['TG:KA','TG:KC','TG:CH']},
+  /* A-104: situations in which each replacement search fires often (marks(): ≥ 100 units per search) */
+  never_wide:{set(k,D,dy,TD){D.never=neverList(k,TD,STRU,4,2);}},
+  never_kit:{set(k,D,dy,TD){dy.kit=true;D.kit=[];D.never=neverList(k,TD,STRU,3,0);}},
+  never_home:{set(k,D,dy,TD){D.loc='h';Object.keys(D.home).forEach(q=>D.home[q]=false);D.never=neverList(k,TD,STRU,4,0);}},
+  gym_bare:{set(k,D){D.gyms=[{n:'Bare room',m:['pu','dip','ring','cab','smi','lp','mac','bb','ben','db','kb','lm','tb','bex','box']}];D.gymSel=0;}},
+  gym_bar_only:{set(k,D){D.gyms=[{n:'Bar park',m:['dip','ring','cab','smi','lp','mac','bb','ben','db','kb','lm','tb','bex','box']}];D.gymSel=0;D.never=['Push-ups','Bodyweight squats'];}},
+  pain_all:{set(k,D){D.pain={k:true,h:true,a:true,s:true,e:true,w:true,b:true};}},
+  pain_kit:{set(k,D,dy){dy.kit=true;D.kit=[];D.pain={k:true,s:true,w:true};}},
+  pain_home:{set(k,D){D.loc='h';Object.keys(D.home).forEach(q=>D.home[q]=false);D.pain={s:true,e:true,b:true};}},
+  additions_pain:{set(k,D,dy){dy.add=['Dips','Barbell back squat','Leg extension','Pull-ups','Romanian deadlift','Bench press'];D.pain={k:true,s:true,b:true,e:true};},units:STRU},
+  additions_gym:{set(k,D,dy){dy.add=['Cable curls','Dips','Leg press','Bench press','Machine chest fly','Pull-ups'];D.gyms=[{n:'Bare room',m:['pu','dip','ring','cab','smi','lp','mac','bb','ben','db','kb']}];D.gymSel=0;},units:STRU},
+  kit_pain_never:{set(k,D,dy,TD){dy.kit=true;D.kit=[];D.pain={k:true,s:true,w:true,b:true};D.never=neverList(k,TD,STRU,3,0);}},
+  gym_bare_pain:{set(k,D){D.gyms=[{n:'Bare room',m:['pu','dip','ring','cab','smi','lp','mac','bb','ben','db','kb','lm','tb','bex','box']}];D.gymSel=0;D.pain={k:true,s:true,w:true,e:true};}},
+  together_kit_pain:{set(k,D,dy){D.opt.tg=true;dy.kit=true;D.kit=[];D.pain={s:true,w:true};},units:TGU},
+  together_home_pain:{set(k,D,dy,x){D.opt.tg=true;D.loc='h';D.pain={s:true,k:true};},units:TGU},
+  together_bare_never:{set(k,D,dy,TD){D.opt.tg=true;D.loc='h';Object.keys(D.home).forEach(q=>D.home[q]=false);D.skills={hs:false,mu:false,ls:false,fl:false,pl:false};D.never=['Push-ups','Bodyweight squats','Pike push-ups'];},units:TGU},
 };
+/* every form of the first n main exercises of each unit as the state stands, plus the first w warm-up names */
+function neverList(k,TD,ids,n,w){const L=[];ids.forEach(id=>{const s=k.S(id,k.ctx(TD));let c=0;s.blocks.forEach(b=>{if(b.cool)return;
+    if(b.warm){b.items.slice(0,w).forEach(it=>(it.opts||[]).forEach(o=>L.push(o.n)));return;}
+    b.items.forEach(it=>{if(c>=n||it.f||it.test||it.iso||!it.opts)return;c++;it.opts.forEach(o=>L.push(o.n));});});});return Array.from(new Set(L));}
 
 const bootHtml=file=>fs.readFileSync(file,'utf8').replace(/<link[^>]*>/g,'');
 function boot(html,TD,ls){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;
@@ -75,8 +96,8 @@ async function snap(html,states,opt){opt=opt||{};const days=opt.days||3,sits=opt
     const other=states[(si+1)%states.length];
     for(let off=1;off<=days;off++){const TD=addD(END,off);
       /* together codes, made by the other profile in this build on this day */
-      let codes={};if(sits.includes('together')){const {k,dom}=boot(html,TD,other.raw);k.D().opt.tg=true;
-        ['KA','KC','CH'].forEach(u=>{try{k.day().pick=u;const s=k.S(u,k.ctx(TD));codes[u]=k.tgMake(u,s).code;}catch(e){codes[u]=null;}});free(dom);await tick();}
+      let codes={};if(sits.some(n=>/^together/.test(n))){const {k,dom}=boot(html,TD,other.raw);k.D().opt.tg=true;
+        TGIDS.forEach(u=>{try{k.day().pick=u;const s=k.S(u,k.ctx(TD));codes[u]=k.tgMake(u,s).code;}catch(e){codes[u]=null;}});free(dom);await tick();}
       for(const sn of sits){const sit=SIT[sn];const {k,dom}=boot(html,TD,st.raw);const D=k.D(),dy=k.day();
         try{sit.set(k,D,dy,TD);}catch(e){out.set(st.n+'|'+sn+'|'+TD+'|set','ERR '+e.message);errs++;}
         (sit.units||UNITS).forEach(u=>put(st.n+'|'+sn+'|'+TD+'|'+u,()=>{
@@ -104,6 +125,17 @@ function compare(A,B){const diffs=[];let n=0;A.forEach((va,key)=>{n++;const vb=B
 function coverage(A){const res={};A.forEach((v,key)=>{const [st,sn,d,u]=key.split('|');if(sn==='base'||sn==='rec'||u==='set')return;
     const bu=u.startsWith('TG:')?u.slice(3):u;const b=A.get(st+'|base|'+d+'|'+bu);const r=res[sn]=res[sn]||[0,0];r[1]++;if(b!==v)r[0]++;});return res;}
 
+/* A-104: how often does each replacement search really replace? units (and items) per mark: never nx, pain px, gym gyx, Field kit
+   kx alone, together tgx, plan duplicate ddx, additions with px/gyx; ":cat" = a catalogue exercise, ":pool" = the Field kit pool,
+   ":warm" = a warm-up/cool-down stand-in. A search that fires in under MINREP units is not measured well enough. */
+const MINREP=100;
+function marks(A){const res={};const hit=(u,m)=>{u[m]=(u[m]||0)+1;};
+  A.forEach((v,key)=>{if(v[0]!=='{'||key.split('|')[1]==='rec')return;let s;try{s=JSON.parse(v);}catch(e){return;}if(!s||!Array.isArray(s.blocks))return;const u={};
+    s.blocks.forEach(b=>(b.items||[]).forEach(it=>{if(!it)return;const w=b.warm||b.cool,src=w?':warm':it.kx?':pool':':cat';
+      if(it.add){if(it.px)hit(u,'add-pain'+(it.opts&&it.opts.some(o=>o.n===it.px)?':form':':cat'));if(it.gyx)hit(u,'add-gym'+(it.opts&&it.opts.some(o=>o.n===it.gyx)?':form':it.kx?':pool':':cat'));if(it.pgone||it.gyg)hit(u,'add-gone');return;}
+      if(it.nx)hit(u,'never'+src);if(it.px)hit(u,'pain'+src);if(it.gyx)hit(u,'gym'+src);if(it.tgx)hit(u,'together'+(it.kx||/^mx_/.test(it.k||'')?':pool':':cat'));if(it.ddx)hit(u,'dedup:cat');
+      if(it.kx&&!it.nx&&!it.px&&!it.gyx&&!it.tgx)hit(u,'kit:pool');}));
+    Object.keys(u).forEach(m=>{const r=res[m]=res[m]||[0,0];r[0]++;r[1]+=u[m];});});return res;}
 function buildCommit(commit){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'snapdiff-'));
   cp.execSync('git archive '+JSON.stringify(commit)+' | tar -x -C '+JSON.stringify(dir),{cwd:R,stdio:['ignore','ignore','inherit'],shell:'/bin/sh'});
   cp.execSync('python3 tools/build.py',{cwd:dir,stdio:['ignore','ignore','inherit']});return {dir,file:path.join(dir,'.build/index.html')};}
@@ -113,16 +145,17 @@ async function run(fileA,fileB,o){o=o||{};const t0=Date.now();const hA=bootHtml(
   const states=await makeStates(hA,o.weeks||52,o.profiles);const opt={days:o.quick?1:3,sits:o.sits,noRec:o.noRec};
   const a=await snap(hA,states,opt),b=await snap(hB,states,opt);const c=compare(a.out,b.out),cov=coverage(a.out);
   const thin=Object.keys(cov).filter(s=>cov[s][0]/cov[s][1]<MINCHG);
-  return {n:c.n,diffs:c.diffs,errs:a.errs+b.errs,cov,thin,ms:Date.now()-t0,A:a.out,B:b.out};}
+  return {n:c.n,diffs:c.diffs,errs:a.errs+b.errs,cov,thin,marks:marks(a.out),ms:Date.now()-t0,A:a.out,B:b.out};}
 
 function report(r,log){log=log||console.log;
   log('snapdiff: '+r.n+' comparisons, '+r.diffs.length+' differences, '+r.errs+' runtime errors');
   log('situations (units changed against the plain situation): '+Object.keys(r.cov).map(s=>s+' '+r.cov[s][0]+'/'+r.cov[s][1]).join(' · '));
+  if(r.marks)log('replacements, units (items): '+Object.keys(r.marks).sort().map(m=>m+' '+r.marks[m][0]+' ('+r.marks[m][1]+')').join(' · '));
   if(r.thin.length)log('situations that measure too little (< '+Math.round(MINCHG*100)+' %): '+r.thin.join(', '));
   r.diffs.slice(0,10).forEach(d=>log(' - '+d.key+'  '+d.where));
   return r.diffs.length===0&&r.errs===0&&r.thin.length===0;}
 
-module.exports={run,report,makeStates,snap,compare,coverage,firstDiff,buildCommit,newestSrc,SIT,UNITS,END,PROFILES};
+module.exports={run,report,makeStates,snap,compare,coverage,marks,MINREP,firstDiff,buildCommit,newestSrc,SIT,UNITS,END,PROFILES};
 
 if(require.main===module){const args=process.argv.slice(2);const o={};let files=null,commit=null;
   for(let i=0;i<args.length;i++){const a=args[i];if(a==='--quick')o.quick=true;else if(a==='--weeks')o.weeks=+args[++i];else if(a==='--json')o.json=args[++i];
