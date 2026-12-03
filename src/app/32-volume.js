@@ -346,25 +346,40 @@ function legAhead(){var P=weekPlan(),out=[];for(var k=1;k<P.length&&k<=6;k++){va
 /* A-093: the 7-day peak counts every logged set of the last 6 days, also of sessions outside the band design (Skill session) */
 function pgU(t){var u={};VPAT.forEach(function(q){u[q]=t[q];});D.logs.forEach(function(l){if(STR[l.id]||!l.vs||l.bl)return;var x=diff(l.d,TODAY);if(x<1||x>6)return;var w=logVs(l);VPAT.forEach(function(q){u[q]+=w[q]||0;});});return u;}
 function pkLim(p){var hot=vHot(p),hi=vBand(p)[1]-(hot&&accNow()==="vol"?2:0);return p==="core"?hi:hi+(hot?2:4);}
-function peakGuard(s,c,id,cap,est){var u=pgU(cap._u),loc=LOC(),lg0=legSets(s,c,id),ch=false,lo=D.short?0:bfLo();
-  /* A-093 (F-2): every pattern has its peak, emphasis/goal patterns first; favourites and fixed load items (EMOM, base
-     blocks: they count in volSets, never cut) take part. s.pkx[p] names the floor that stopped a peak (60 min, 2 sets,
-     legs + hinge 10, leg session 6, band floor) – the only accepted reason for a peak over the limit. */
-  var hotP=VPAT.filter(function(p){return vHot(p);}).concat(VPAT.filter(function(p){return !vHot(p);}));
-  var vis=function(it){return !it.gone&&curVar(it,loc)>=0;},why="";
-  var lb=s.blocks.filter(function(b){return b.lowb;})[0];
-  function okFl0(v,v0){if(VPAT.some(function(q){return v[q]<v0[q]&&u[q]+v[q]<bandLo(q,accNow())&&v[q]<Math.round(bandLo(q,accNow())/cap._n[q]);})){why="band floor";return false;}
-    if(u.legs+u.hinge+v.legs+v.hinge<10&&v.legs+v.hinge<v0.legs+v0.hinge){why="legs + hinge 10";return false;}return true;}
-  /* a session that has to stay a leg session keeps it with a leg exercise of the emphasis list (legs with room) instead of the hinge work */
-  var legAdd=null;
-  function okFloors(v,v0){legAdd=null;if(!okFl0(v,v0))return false;if(!legKeep(id,lg0)||legSets(s,c,id)>=6)return true;
-    why="leg session 6";if(!lb||!lb.more)return false;var need=6-legSets(s,c,id),r=rounds(lb,c,id),j=-1;if(need>Math.min(r,4))return false;var n=Math.max(2,need);
+/* A-106: peakGuard in named steps. What the steps share travels in one object G: the session and its frame (s, c, id, cap, est),
+   the sets of the last 6 days (u), the place (loc), the leg sets at the start (lg0), the time floor (lo), the patterns in their
+   order (hotP), the emphasis block (lb), the look-ahead (AH), the leg day's ceiling (kcc) and what the steps write: why (the floor
+   that stopped a step), legAdd (the undo of the leg exercise okFloors brought), stuck (patterns that could not come down) and ch.
+   Order and conditions are the old ones: per pattern over its peak pgBlitz (core), pgCands, pgItems (a set less, swap, leave
+   out), pgRound, pgAnchor, pgFavSet; pgTry runs one step with its floors (pgOkFloors, pgOkFl0) and the refill (pgRefill with
+   pgRefillSteps, kept by pgFits); pgAhead builds the look-ahead, pgOver says whether a pattern is over. */
+function pgVis(it,loc){return !it.gone&&curVar(it,loc)>=0;}
+function pgOkFl0(G,v,v0){var u=G.u,cap=G.cap;if(VPAT.some(function(q){return v[q]<v0[q]&&u[q]+v[q]<bandLo(q,accNow())&&v[q]<Math.round(bandLo(q,accNow())/cap._n[q]);})){G.why="band floor";return false;}
+    if(u.legs+u.hinge+v.legs+v.hinge<10&&v.legs+v.hinge<v0.legs+v0.hinge){G.why="legs + hinge 10";return false;}return true;}
+/* a session that has to stay a leg session keeps it with a leg exercise of the emphasis list (legs with room) instead of the hinge work */
+function pgOkFloors(G,v,v0){var s=G.s,c=G.c,id=G.id,u=G.u,loc=G.loc,lb=G.lb;G.legAdd=null;if(!pgOkFl0(G,v,v0))return false;if(!legKeep(id,G.lg0)||legSets(s,c,id)>=6)return true;
+    G.why="leg session 6";if(!lb||!lb.more)return false;var need=6-legSets(s,c,id),r=rounds(lb,c,id),j=-1;if(need>Math.min(r,4))return false;var n=Math.max(2,need);
     lb.more.some(function(m,q){if(itPat(m)==="legs"&&curVar(m,loc)>=0&&!sesHas(s,m)&&u.legs+v.legs+n<=(vHot("legs")?pkLim("legs"):vBand("legs")[1])){j=q;return true;}});if(j<0)return false;
-    var m=lb.more.splice(j,1)[0],t0=m.ts;m.ts=Math.min(r,n);lb.items.push(m);legAdd=function(){lb.items.pop();if(t0==null)delete m.ts;else m.ts=t0;lb.more.splice(j,0,m);};
-    if(legSets(s,c,id)<6||!okFl0(volSets(s,c,id),v0)){legAdd();legAdd=null;return false;}return true;}
-  function fits(v,v0){return VPAT.every(function(q){return v[q]<=v0[q]||u[q]+v[q]<=pkLim(q);});}
-  /* fill the time with work of patterns that have room; each step kept only if it stays ≤ 90 min and inside the peak */
-  function refill(){var steps=[
+    var m=lb.more.splice(j,1)[0],t0=m.ts;m.ts=Math.min(r,n);lb.items.push(m);G.legAdd=function(){lb.items.pop();if(t0==null)delete m.ts;else m.ts=t0;lb.more.splice(j,0,m);};
+    if(legSets(s,c,id)<6||!pgOkFl0(G,volSets(s,c,id),v0)){G.legAdd();G.legAdd=null;return false;}return true;}
+/* look ahead (A-061, I-49): every leg session of the week plan k days on (k = 1–6) keeps its floor of legs and hinge –
+     KCRES 4 sets, + 2 for a leg goal, at most what it plans of that pattern – inside the 7 days that will end on it:
+     logs 1 … 6−k days old + today + that floor. No planned leg session in reach: no reserve. The week preview keeps the
+     old fixed look-ahead (legPlan(), a leg day 2 days on). */
+function pgAhead(G){var s=G.s;var AH=s._lka||(WK.sim&&legPlan()?[{k:2,vs:null}]:[]),ub=[];for(var x0=0;x0<6;x0++)ub.push(vsZero());
+  D.logs.forEach(function(l){if(!(STR[l.id]||l.vs)||l.bl)return;var x=diff(l.d,TODAY);if(x<1||x>5)return;var w=logVs(l);if(w)VPAT.forEach(function(q){ub[x][q]+=w[q]||0;});});
+  var flr=function(q){return KCRES+(goalPat()===q?2:0);};
+  AH.forEach(function(a){a.u=vsZero();for(var x=1;x<=6-a.k;x++)VPAT.forEach(function(q){a.u[q]+=ub[x][q];});a.r=function(q){return a.vs?Math.min(flr(q),a.vs[q]||0):flr(q);};});
+  return AH;}
+/* A-093: the reserve of the planned sessions holds for every pattern (sessions of the week plan with their planned sets); the
+     fixed look-ahead of the week preview and the cap + 2 stay with the emphasis/goal legs and hinge */
+function pgOver(G,q,v){var u=G.u,cap=G.cap,AH=G.AH;if(u[q]+v[q]>pkLim(q))return true;var lh=vHot(q)&&(q==="legs"||q==="hinge");if(lh&&v[q]>cap[q]+2)return true;
+    return AH.some(function(a){if(!a.vs&&!lh)return false;var r=0;AH.forEach(function(b){if(b.k<=a.k&&(b.vs||lh))r+=b.r(q);});return a.r(q)>0&&a.u[q]+v[q]+r>pkLim(q);});}
+/* A-093: what the refill brings keeps a session after Legs & full body (KC) under the leg day's legs + hinge (kcCeil, A-032) */
+function pgFits(G,v,v0){var kcc=G.kcc;return VPAT.every(function(q){return v[q]<=v0[q]||!pgOver(G,q,v);})&&(!kcc||v.legs+v.hinge<=Math.max(kcc,v0.legs+v0.hinge));}
+/* fill the time with work of patterns that have room; each step kept only if it stays ≤ 90 min and inside the peak */
+function pgRefillSteps(G){var s=G.s,c=G.c,id=G.id,cap=G.cap,est=G.est,u=G.u,loc=G.loc,lo=G.lo,lb=G.lb,vis=G.vis;
+  return [
       function(){if(s.ab&&s.ab.mini&&(id!=="CH"||!D.skills.mu)){var a={r:s.ab.rounds,m:s.ab.mini};s.ab.rounds=8;s.ab.mini=false;return function(){s.ab.rounds=a.r;s.ab.mini=a.m;};}},
       function(){var b=s.blocks.filter(function(x){if(!x.rounds||x.lowb||x.warm||x.cool||x.acc||x.gx||x.skill||x.trial||x.mu||x.hsb||x.lng||x.add)return false;var r=rounds(x,c,id);if(r>=3)return false;var v=volSets(s,c,id);
         return x.items.filter(vis).every(function(it){var p=itPat(it);return !p||v[p]+1<=Math.max(cap[p],0)||(!vHot(p)&&u[p]+v[p]+1<=vBand(p)[1]);});})[0];if(!b)return;var r0=b.rounds,t0=b.tr,r=rounds(b,c,id)+1;b.rounds=[r,r];delete b.tr;return function(){b.rounds=r0;if(t0!=null)b.tr=t0;};},
@@ -380,60 +395,69 @@ function peakGuard(s,c,id,cap,est){var u=pgU(cap._u),loc=LOC(),lg0=legSets(s,c,i
       function(){var b=s.blocks.filter(function(x){return (x.acc||x.sh)&&x.rounds&&rounds(x,c,id)<3&&x.items.filter(vis).length&&x.items.filter(vis).every(function(it){return !itPat(it);});})[0];if(!b)return;
         var r0=b.rounds,t0=b.tr,r=rounds(b,c,id)+1;b.rounds=[r,r];delete b.tr;return function(){b.rounds=r0;if(t0!=null)b.tr=t0;};},
       function(){var b=s.blocks.filter(function(x){return x.fav&&x.more&&x.more.length&&x.items.length<6;})[0];if(!b)return;var v=volSets(s,c,id),j=-1;b.more.some(function(m,q){var p=itPat(m);if(!sesHas(s,m)&&(!p||u[p]+v[p]+3<=(vHot(p)?pkLim(p):vBand(p)[1]))){j=q;return true;}});if(j<0)return;
-        var m=b.more.splice(j,1)[0];b.items.push(m);return function(){b.items.pop();b.more.splice(j,0,m);};}].concat(LOC()==="g"?fillSteps(s,c,id,cap):[]);/* A-093: then the base fill */
-    for(var g=0;g<6&&est()<lo;g++){var any=false;for(var j=0;j<steps.length&&est()<lo;j++){var vb=volSets(s,c,id),un=steps[j]();if(!un)continue;if(est()>DURMAX||!fits(volSets(s,c,id),vb))un();else any=true;}if(!any)break;}
+        var m=b.more.splice(j,1)[0];b.items.push(m);return function(){b.items.pop();b.more.splice(j,0,m);};}].concat(LOC()==="g"?fillSteps(s,c,id,cap):[]);/* A-093: then the base fill */}
+function pgRefill(G){var s=G.s,c=G.c,id=G.id,est=G.est,lo=G.lo,steps=pgRefillSteps(G);
+    for(var g=0;g<6&&est()<lo;g++){var any=false;for(var j=0;j<steps.length&&est()<lo;j++){var vb=volSets(s,c,id),un=steps[j]();if(!un)continue;if(est()>DURMAX||!pgFits(G,volSets(s,c,id),vb))un();else any=true;}if(!any)break;}
     return est()>=lo;}
-  /* look ahead (A-061, I-49): every leg session of the week plan k days on (k = 1–6) keeps its floor of legs and hinge –
-     KCRES 4 sets, + 2 for a leg goal, at most what it plans of that pattern – inside the 7 days that will end on it:
-     logs 1 … 6−k days old + today + that floor. No planned leg session in reach: no reserve. The week preview keeps the
-     old fixed look-ahead (legPlan(), a leg day 2 days on). */
-  var AH=s._lka||(WK.sim&&legPlan()?[{k:2,vs:null}]:[]),ub=[];for(var x0=0;x0<6;x0++)ub.push(vsZero());
-  D.logs.forEach(function(l){if(!(STR[l.id]||l.vs)||l.bl)return;var x=diff(l.d,TODAY);if(x<1||x>5)return;var w=logVs(l);if(w)VPAT.forEach(function(q){ub[x][q]+=w[q]||0;});});
-  var flr=function(q){return KCRES+(goalPat()===q?2:0);};
-  AH.forEach(function(a){a.u=vsZero();for(var x=1;x<=6-a.k;x++)VPAT.forEach(function(q){a.u[q]+=ub[x][q];});a.r=function(q){return a.vs?Math.min(flr(q),a.vs[q]||0):flr(q);};});
-  /* A-093: the reserve of the planned sessions holds for every pattern (sessions of the week plan with their planned sets); the
-     fixed look-ahead of the week preview and the cap + 2 stay with the emphasis/goal legs and hinge */
-  function over(q,v){if(u[q]+v[q]>pkLim(q))return true;var lh=vHot(q)&&(q==="legs"||q==="hinge");if(lh&&v[q]>cap[q]+2)return true;
-    return AH.some(function(a){if(!a.vs&&!lh)return false;var r=0;AH.forEach(function(b){if(b.k<=a.k&&(b.vs||lh))r+=b.r(q);});return a.r(q)>0&&a.u[q]+v[q]+r>pkLim(q);});}
-  /* A-093: what the refill brings keeps a session after Legs & full body (KC) under the leg day's legs + hinge (kcCeil, A-032) */
-  var kcc=kcCeil(id);
-  fits=function(v,v0){return VPAT.every(function(q){return v[q]<=v0[q]||!over(q,v);})&&(!kcc||v.legs+v.hinge<=Math.max(kcc,v0.legs+v0.hinge));};
-  var stuck={};
-  for(var g=0;g<40;g++){var v=volSets(s,c,id),p=hotP.filter(function(q){return !stuck[q]&&over(q,v);})[0];if(!p)break;why="";
-    var tryIt=function(apply,undo){var v0=volSets(s,c,id),e0=est();apply();var v1=volSets(s,c,id);if(!okFloors(v1,v0)){undo();return false;}var la=legAdd;
-      if(est()>DURMAX||((est()<lo&&est()<e0)&&!refill())){why=est()>DURMAX?"90 min":"60 min";if(la)la();undo();return false;}return true;};
-    var done=false;
-    /* A-093: core first gives its Core Blitz: full → compact → none */
-    if(p==="core"&&s.ab){var ab0=s.ab,ar=ab0.rounds,am=ab0.mini;done=tryIt(function(){if(am)s.ab=null;else{ab0.rounds=4;ab0.mini=true;}},function(){s.ab=ab0;ab0.rounds=ar;ab0.mini=am;});}
-    /* the companions of p, emphasis block first, then single exercises of the other blocks (circuits keep their rounds) */
+/* one step of the peak: applied, then the floors and the time frame decide; undone when one of them breaks */
+function pgTry(G,apply,undo){var s=G.s,c=G.c,id=G.id,est=G.est,lo=G.lo;var v0=volSets(s,c,id),e0=est();apply();var v1=volSets(s,c,id);if(!pgOkFloors(G,v1,v0)){undo();return false;}var la=G.legAdd;
+      if(est()>DURMAX||((est()<lo&&est()<e0)&&!pgRefill(G))){G.why=est()>DURMAX?"90 min":"60 min";if(la)la();undo();return false;}return true;}
+/* A-093: core first gives its Core Blitz: full → compact → none */
+function pgBlitz(G){var s=G.s;var ab0=s.ab,ar=ab0.rounds,am=ab0.mini;return pgTry(G,function(){if(am)s.ab=null;else{ab0.rounds=4;ab0.mini=true;}},function(){s.ab=ab0;ab0.rounds=ar;ab0.mini=am;});}
+/* the companions of p, emphasis block first, then single exercises of the other blocks (circuits keep their rounds) */
+function pgCands(G,p){var s=G.s,c=G.c,id=G.id,cap=G.cap,est=G.est,u=G.u,loc=G.loc,lo=G.lo,lb=G.lb,vis=G.vis;
     var C=[];s.blocks.forEach(function(b,bi){if(b.warm||b.cool||b.add||b.trial||b.gx||b.skill||b.mu||b.hsb||b.lng||(D.short&&b.p>1))return;var cir=b.rounds&&!b.lowb,fv=-1;b.items.forEach(function(x,q){if(fv<0&&vis(x))fv=q;});
       /* A-093: favourites give sets too (floor 2), last; in their own block they may take turns: swap or leave out for a day with room */
       b.items.forEach(function(it,ii){var fv0=isFavIt(it);if(!vis(it)||itPat(it)!==p||(it.anc&&!it.gan)||it.gx||it.add||it.f||it.iso||it.test)return;if(cir&&!b.fav&&!b.acc&&(ii===fv||BASEK.test(it.k||"")||b.items.filter(vis).length<3))return;C.push({b:b,it:it,pr:fv0?3:(b.lowb?0:(cir?2:1)),i:bi,cir:cir&&!b.fav,fav:fv0});});});
     C.sort(function(a,b){return a.pr-b.pr||setsOf(b.it,b.b,c,id)-setsOf(a.it,a.b,c,id)||b.i-a.i;});
-    /* A-088 (D-10): favourites never leave: the other exercises and circuits of p give first, a favourite only gives sets down
+    return C;}
+/* A-088 (D-10): favourites never leave: the other exercises and circuits of p give first, a favourite only gives sets down
        to 2 (after the anchor's extra set); if that is not enough the peak stays with the note "favourite" */
-    for(var j=0;j<C.length&&!done;j++){var x=C[j],n0=setsOf(x.it,x.b,c,id),t0=x.it.ts;if(x.fav)continue;
+function pgItems(G,p,v,C){var s=G.s,c=G.c,id=G.id,cap=G.cap,est=G.est,u=G.u,loc=G.loc,lo=G.lo,lb=G.lb,vis=G.vis;
+    for(var j=0;j<C.length;j++){var x=C[j],n0=setsOf(x.it,x.b,c,id),t0=x.it.ts;if(x.fav)continue;
       /* 1 one set less (floor 2) */
-      if(!x.cir&&n0>2&&tryIt(function(){x.it.ts=n0-1;},function(){if(t0==null)delete x.it.ts;else x.it.ts=t0;})){done=true;break;}
+      if(!x.cir&&n0>2&&pgTry(G,function(){x.it.ts=n0-1;},function(){if(t0==null)delete x.it.ts;else x.it.ts=t0;}))return true;
       /* 2 swap for an emphasis exercise of a pattern with room, else a pattern-free one */
       if((x.b.lowb&&!x.fav||x.b.fav)&&x.b.more){var nx=null;/* a favourite swaps only for another favourite (they take turns) */[1,0].some(function(pp){return x.b.more.some(function(m){var q=itPat(m);if(curVar(m,loc)>=0&&!sesHas(s,m,x.it)&&(pp?(q&&q!==p&&u[q]+v[q]+n0<=(vHot(q)?pkLim(q):vBand(q)[1])):!q)){nx=m;return true;}});});
-        if(nx){var its0=x.b.items,more0=x.b.more,tn=nx.ts;if(tryIt(function(){nx.ts=n0;x.b.items=its0.map(function(it){return it===x.it?nx:it;});x.b.more=more0.filter(function(m){return m!==nx;}).concat([x.it]);nx.sw=1;nx.sx=x.it.opts[curVar(x.it,loc)].n;nx.sxr="w";},
-          function(){x.b.items=its0;x.b.more=more0;if(tn==null)delete nx.ts;else nx.ts=tn;delete nx.sw;delete nx.sx;delete nx.sxr;})){done=true;break;}}}
+        if(nx){var its0=x.b.items,more0=x.b.more,tn=nx.ts;if(pgTry(G,function(){nx.ts=n0;x.b.items=its0.map(function(it){return it===x.it?nx:it;});x.b.more=more0.filter(function(m){return m!==nx;}).concat([x.it]);nx.sw=1;nx.sx=x.it.opts[curVar(x.it,loc)].n;nx.sxr="w";},
+          function(){x.b.items=its0;x.b.more=more0;if(tn==null)delete nx.ts;else nx.ts=tn;delete nx.sw;delete nx.sx;delete nx.sxr;}))return true;}}
       /* 3 it goes (the block keeps another exercise) */
-      if((x.b.items.filter(vis).length>=2||(x.fav&&x.b.fav))&&!grpLast(s,x.it)&&tryIt(function(){x.it.gone=1;x.it.pkd=1;},function(){delete x.it.gone;delete x.it.pkd;})){done=true;break;}}
-    /* A-093: a circuit that holds p gives a round (floor 2) when its items could not give */
-    if(!done)s.blocks.some(function(b){if(!b.rounds||b.lowb||b.fav||b.warm||b.cool||b.add||b.trial||b.gx||b.skill||b.mu||b.hsb||b.lng||(D.short&&b.p>1))return false;
+      if((x.b.items.filter(vis).length>=2||(x.fav&&x.b.fav))&&!grpLast(s,x.it)&&pgTry(G,function(){x.it.gone=1;x.it.pkd=1;},function(){delete x.it.gone;delete x.it.pkd;}))return true;}
+    return false;}
+/* A-093: a circuit that holds p gives a round (floor 2) when its items could not give */
+function pgRound(G,p){var s=G.s,c=G.c,id=G.id,cap=G.cap,est=G.est,u=G.u,loc=G.loc,lo=G.lo,lb=G.lb,vis=G.vis;
+    return s.blocks.some(function(b){if(!b.rounds||b.lowb||b.fav||b.warm||b.cool||b.add||b.trial||b.gx||b.skill||b.mu||b.hsb||b.lng||(D.short&&b.p>1))return false;
       if(!b.items.some(function(it){return vis(it)&&itPat(it)===p;}))return false;var r=rounds(b,c,id),t0=b.tr;if(r<=2)return false;
-      return (done=tryIt(function(){b.tr=r-1;},function(){if(t0==null)delete b.tr;else b.tr=t0;}));});
-    /* last: the emphasis anchor stays, but gives an extra set back (never under 3; the goal anchor is never cut) */
-    if(!done&&lb){var an=lb.items.filter(function(it){return vis(it)&&it.anc&&!it.gan&&!it.gx&&itPat(it)===p&&setsOf(it,lb,c,id)>3;})[0];
-      if(an){var x={it:an},a0=an.ts,na=setsOf(an,lb,c,id),v0=volSets(s,c,id),e0=est();an.ts=na-1;var okA=okFloors(volSets(s,c,id),v0),la=legAdd;if(!okA||((est()<lo&&est()<e0)&&!refill())){if(okA&&la)la();if(a0==null)delete an.ts;else an.ts=a0;}else done=true;}}
-    if(!done)C.some(function(x){if(!x.fav||x.cir)return false;var n0=setsOf(x.it,x.b,c,id),t0=x.it.ts,f0=x.it.pkf;if(n0<=2)return false;
-      return (done=tryIt(function(){x.it.ts=n0-1;x.it.pkf=1;},function(){if(t0==null)delete x.it.ts;else x.it.ts=t0;if(f0)x.it.pkf=f0;else delete x.it.pkf;}));});
-    if(!done&&!why&&s.blocks.some(function(b){return b.items.some(function(it){return vis(it)&&isFavIt(it)&&itPat(it)===p;});}))why="favourite";
-    if(!done){stuck[p]=why||"2 sets";continue;}ch=true;}
-  var sk=Object.keys(stuck).filter(function(q){return over(q,volSets(s,c,id));});if(sk.length){s.pkx={};sk.forEach(function(q){s.pkx[q]=stuck[q];});}else delete s.pkx;
-  return ch;}
+      return pgTry(G,function(){b.tr=r-1;},function(){if(t0==null)delete b.tr;else b.tr=t0;});});}
+/* last: the emphasis anchor stays, but gives an extra set back (never under 3; the goal anchor is never cut) */
+function pgAnchor(G,p){var s=G.s,c=G.c,id=G.id,cap=G.cap,est=G.est,u=G.u,loc=G.loc,lo=G.lo,lb=G.lb,vis=G.vis;
+    var an=lb.items.filter(function(it){return vis(it)&&it.anc&&!it.gan&&!it.gx&&itPat(it)===p&&setsOf(it,lb,c,id)>3;})[0];
+      if(an){var x={it:an},a0=an.ts,na=setsOf(an,lb,c,id),v0=volSets(s,c,id),e0=est();an.ts=na-1;var okA=pgOkFloors(G,volSets(s,c,id),v0),la=G.legAdd;if(!okA||((est()<lo&&est()<e0)&&!pgRefill(G))){if(okA&&la)la();if(a0==null)delete an.ts;else an.ts=a0;}else return true;}
+    return false;}
+/* a favourite gives sets down to 2 (it.pkf), after everything else */
+function pgFavSet(G,C){var s=G.s,c=G.c,id=G.id;
+    return C.some(function(x){if(!x.fav||x.cir)return false;var n0=setsOf(x.it,x.b,c,id),t0=x.it.ts,f0=x.it.pkf;if(n0<=2)return false;
+      return pgTry(G,function(){x.it.ts=n0-1;x.it.pkf=1;},function(){if(t0==null)delete x.it.ts;else x.it.ts=t0;if(f0)x.it.pkf=f0;else delete x.it.pkf;});});}
+function peakGuard(s,c,id,cap,est){var loc=LOC(),G={s:s,c:c,id:id,cap:cap,est:est,u:pgU(cap._u),loc:loc,lg0:legSets(s,c,id),ch:false,lo:D.short?0:bfLo(),why:"",legAdd:null,stuck:{}};
+  /* A-093 (F-2): every pattern has its peak, emphasis/goal patterns first; favourites and fixed load items (EMOM, base
+     blocks: they count in volSets, never cut) take part. s.pkx[p] names the floor that stopped a peak (60 min, 2 sets,
+     legs + hinge 10, leg session 6, band floor) – the only accepted reason for a peak over the limit. */
+  G.hotP=VPAT.filter(function(p){return vHot(p);}).concat(VPAT.filter(function(p){return !vHot(p);}));
+  G.vis=function(it){return pgVis(it,loc);};
+  G.lb=s.blocks.filter(function(b){return b.lowb;})[0];
+  G.AH=pgAhead(G);G.kcc=kcCeil(id);
+  for(var g=0;g<40;g++){var v=volSets(s,c,id),p=G.hotP.filter(function(q){return !G.stuck[q]&&pgOver(G,q,v);})[0];if(!p)break;G.why="";
+    var done=false;
+    if(p==="core"&&s.ab)done=pgBlitz(G);
+    var C=pgCands(G,p);
+    if(!done)done=pgItems(G,p,v,C);
+    if(!done)done=pgRound(G,p);
+    if(!done&&G.lb)done=pgAnchor(G,p);
+    if(!done)done=pgFavSet(G,C);
+    if(!done&&!G.why&&s.blocks.some(function(b){return b.items.some(function(it){return G.vis(it)&&isFavIt(it)&&itPat(it)===p;});}))G.why="favourite";
+    if(!done){G.stuck[p]=G.why||"2 sets";continue;}G.ch=true;}
+  var sk=Object.keys(G.stuck).filter(function(q){return pgOver(G,q,volSets(s,c,id));});if(sk.length){s.pkx={};sk.forEach(function(q){s.pkx[q]=G.stuck[q];});}else delete s.pkx;
+  return G.ch;}
 function legLog(l){return l.lg!=null?!!l.lg:(l.id==="KC"||l.id==="HO");}
 function ago(n){return n===Infinity?"still to do":(n===1?"was yesterday":"last done "+n+" days ago");}
 function cap(n){return n===Infinity?21:Math.min(n,21);}
