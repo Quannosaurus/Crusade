@@ -1281,12 +1281,10 @@ var GTOK=[["mu",/muscle-ups?|transition/],["vpull",/pull-ups?|chin-ups?|pulldown
 function gymTok(n){n=String(n||"").toLowerCase();for(var i=0;i<GTOK.length;i++)if(GTOK[i][1].test(n))return GTOK[i][0];return "";}
 function gymCp(it){var n={};Object.keys(it).forEach(function(k){n[k]=it[k];});return n;}
 function gymRep(it,b,used,cat){var loc="g",v0=it.fx!=null&&it.opts[it.fx]?it.fx:0,old=it.opts[v0].n,g=kitGroup(it,v0),sk=!!(b&&(b.skill||b.mu||b.trial))||!!it.iso,n=null;
-  var pool=function(){var m=gymCp(it);m.opts=(KPOOL[g]||KPOOL.core).map(O);m.k="mx_"+String(it.k||it.iso||("g_"+g)).replace(/^(mx_)+/,"");
-    var a=avail(m,loc).filter(function(i){return !used[m.opts[i].n]&&!isNever(m.opts[i].n)&&!painHit(m.opts[i].n);});if(!a.length)return null;
-    var pr=function(i){return (tk&&gymTok(m.opts[i].n)===tk?0:2)+(poolPat(g,m.opts[i].n)===GRPP[g]?0:1);};a.sort(function(x,y){return pr(x)-pr(y);});m.fx=a[0];m.kx=g;return m;};
+  var pool=function(){return repPool(it,g,loc,used,{core:1,key:1,tk:tk});};
   var tk=gymTok(old),pt=it.k?itPat(it,v0):"",rk=function(nm,x){return tk&&gymTok(nm)===tk?0:(pt&&x&&itPat(x.it,x.v)===pt?1:2);};
-  var catp=function(){var pick=null,best=9;Object.keys(cat).forEach(function(nm){var x=cat[nm];if(best===0||isNever(nm)||painHit(nm)||used[nm]||x.it.f||x.it.iso||x.it.test||!can(x.it.opts[x.v],loc)||kitGroup(x.it,x.v)!==g)return;var r=rk(nm,x);if(r<best){best=r;pick=x;}});
-    if(!pick)return null;var m=gymCp(pick.it);m.fx=pick.v;if(it.sets&&!m.sets)m.sets=it.sets;return m;};
+  var catp=function(){var pick=repCat(cat,g,loc,{used:used,rank:rk});
+    if(!pick)return null;var m=repTake(pick);if(it.sets&&!m.sets)m.sets=it.sets;return m;};
   n=sk?(pool()||catp()):(catp()||pool());if(!n)return null;
   if(it.iso||it.f||!n.lo){delete n.iso;delete n.f;delete n.test;delete n.tg;n.lo=n.lo||8;n.hi=n.hi||12;n.unit=n.unit&&n.unit!=="s"?n.unit:"reps";n.c="";n.up="";n.sets=n.sets||it.sets||"3";}
   delete n.def;delete n.lv;delete n.nx;delete n.px;delete n.tsv;n.gyx=old;n.gyk=it.k||it.iso||"";if(sk)n.gsk=1;if(it.anc)n.anc=it.anc;if(it.gx)n.gx=it.gx;used[n.opts[n.fx].n]=1;return n;}
