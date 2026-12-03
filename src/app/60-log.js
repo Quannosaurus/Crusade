@@ -25,25 +25,38 @@ function lastTxt(it,v,lx){var kg=function(w){return w?" × "+fmtKg(w)+" kg":"";}
   if(it.iso&&!it.test){for(var i=D.logs.length-1,i0=Math.max(0,i-200);i>=i0;i--){var e=D.logs[i].exs;if(e&&own(e,"iso:"+it.iso)&&e["iso:"+it.iso].length)return e["iso:"+it.iso].join(" · ")+" s";}return "";}
   if(!lx||!lx.r)return "";
   return (lx.s&&lx.s.length>1?lx.s.join(" · "):lx.r)+" "+it.unit+kg(lx.w);}
-function saveTrain(){
-  var dy=day(); if(needRpe(dy)) return; var L0=[lvUp(),lvLo()];
+/* A-105: saveTrain in named steps. X carries what the steps share: the arrays and objects the old function filled
+   (wts, exl, tv, prs, addN, vsA, exs, wsL, isoDone) are the same objects as before, the two counters are fields (nSets, lgN).
+   The steps run in the order of the old function. */
+function stBegin(dy){
   var loc=LOC(),kit=loc==="m",cbk=cbInfo(TODAY).low,c=ctx(TODAY),id=trainId(dy).id,s=S(id,c),f=dy.fin,wts=[],hold=f.rpe>=10,isoDone={},exl={},tv={},prs=[];
-  function rec(key,r,w,nm){exl[key]=[r,w||0];var sc=(w||0)*1000+r,b=D.pr[key];if(b&&sc>b.sc)prs.push(nm+": "+r+(w?" × "+fmtKg(w)+" kg":""));if(!b||sc>b.sc)D.pr[key]={sc:sc,r:r,w:w||0,d:TODAY,n:nm};}
   var addN=[],vsA=vsZero(),nSets=0,exs={},wsL={},lgN=0,tgL=!!((s.tg&&dy.tg)||(dy.tgs&&dy.tgs===id&&tgOn()));
-  s.blocks.forEach(function(b,bi0){ if(D.short&&b.p>1) return; var bi=b.bi!=null?b.bi:bi0; b.items.forEach(function(it,ii){
+  return {dy:dy,loc:loc,kit:kit,cbk:cbk,c:c,id:id,s:s,f:f,wts:wts,hold:hold,isoDone:isoDone,exl:exl,tv:tv,prs:prs,addN:addN,vsA:vsA,nSets:nSets,exs:exs,wsL:wsL,lgN:lgN,tgL:tgL};
+}
+function stRec(X,key,r,w,nm){var exl=X.exl,prs=X.prs;exl[key]=[r,w||0];var sc=(w||0)*1000+r,b=D.pr[key];if(b&&sc>b.sc)prs.push(nm+": "+r+(w?" × "+fmtKg(w)+" kg":""));if(!b||sc>b.sc)D.pr[key]={sc:sc,r:r,w:w||0,d:TODAY,n:nm};}
+function stBlocks(X){X.s.blocks.forEach(function(b,bi0){ if(D.short&&b.p>1) return; var bi=b.bi!=null?b.bi:bi0; b.items.forEach(function(it,ii){ stItem(X,b,bi,it,ii); });});}
+/* one item of the session: skipped, a hold, a test, a fixed item or a lift */
+function stItem(X,b,bi,it,ii){var dy=X.dy,id=X.id,loc=X.loc,c=X.c;
     var iid=id+"-"+bi+"-"+ii, v=curVar(it,loc); if(v<0||dy.skip[iid]||painHit(it.opts[v].n)) return;
-    if(it.add&&(dy.done[iid]||((dy.inp[iid]||{}).s||[]).some(function(x){return num(x)!==null;})))addN.push(it.opts[v].n);
+    if(it.add&&(dy.done[iid]||((dy.inp[iid]||{}).s||[]).some(function(x){return num(x)!==null;})))X.addN.push(it.opts[v].n);
     var inp=dy.inp[iid]||{}, sets=(inp.s||[]).map(num).filter(function(x){return x!==null&&x>=0;});
-    if(!it.f)nSets+=sets.length||(dy.done[iid]&&!it.iso&&!it.test?setsOf(it,b,c,id):0);
-    if(it.iso){ if(isoDone[it.iso]) return; var cur=D.profile[it.iso],q=isoQ(it.iso,cur);
+    if(!it.f)X.nSets+=sets.length||(dy.done[iid]&&!it.iso&&!it.test?setsOf(it,b,c,id):0);
+    if(it.iso){ stIso(X,it,v,iid,sets); return; }
+    if(it.test){ stTest(X,it,sets); return; }
+    if(it.f){ if(fPat(it)&&dy.done[iid]) X.vsA[it.fp]=Math.min(60,X.vsA[it.fp]+(it.fv||1)); return; }
+    stLift(X,b,iid,it,v,inp,sets);
+}
+function stIso(X,it,v,iid,sets){var dy=X.dy,hold=X.hold,isoDone=X.isoDone,exs=X.exs;
+    if(isoDone[it.iso]) return; var cur=D.profile[it.iso],q=isoQ(it.iso,cur);
       if(sets.length){ isoDone[it.iso]=1; exs["iso:"+it.iso]=setsArr(sets); var mn=Math.min.apply(null,sets),mx=Math.max.apply(null,sets);
         if(sets.length>=q.n&&mn>=q.h) D.profile[it.iso]=Math.min(it.iso==="hsf"?300:120,Math.max(cur,mx)+2);
         else if(mn<q.h*0.75) D.profile[it.iso]=Math.max(Math.round(mx),Math.max(3,cur-2));
-        if(mx>D.profile[it.iso]) D.profile[it.iso]=mx; rec("iso:"+it.iso,mx,0,it.opts[v].n+" (s)"); }
+        if(mx>D.profile[it.iso]) D.profile[it.iso]=mx; stRec(X,"iso:"+it.iso,mx,0,it.opts[v].n+" (s)"); }
       else if(dy.done[iid]&&!hold){ isoDone[it.iso]=1; D.profile[it.iso]=cur+1; }
-      return; }
-    if(it.test){ if(sets.length){ if(!it.tvo)D.profile[it.test]=sets[0]; tv[it.test]=sets[0]; rec("test:"+it.test,sets[0],it.lw||0,it.opts[0].n); } return; }
-    if(it.f){ if(fPat(it)&&dy.done[iid]) vsA[it.fp]=Math.min(60,vsA[it.fp]+(it.fv||1)); return; }
+}
+function stTest(X,it,sets){var tv=X.tv; if(sets.length){ if(!it.tvo)D.profile[it.test]=sets[0]; tv[it.test]=sets[0]; stRec(X,"test:"+it.test,sets[0],it.lw||0,it.opts[0].n); }}
+/* a lift with progression: weights per set, stall, store, log fields */
+function stLift(X,b,iid,it,v,inp,sets){var dy=X.dy,id=X.id,c=X.c,kit=X.kit,cbk=X.cbk,hold=X.hold,exs=X.exs,wsL=X.wsL,vsA=X.vsA,wts=X.wts,tv=X.tv;
     var g=target(it,v), r, w=num(inp.w), all=sets;
     if(barEx(it,v)){var bt=barTot(inp,it.opts[v].n);if(bt!==null)w=bt;var bb=num(inp.bar);if(bb!==null&&bb>=0&&bb<=60){D.bar=D.bar||{};D.bar[it.opts[v].n]=bb;}}
     /* A-090: weight per set – one weight per entered set (aligned with sets); only mixed weights go into l.ws */
@@ -61,7 +74,7 @@ function saveTrain(){
     if(g.ret||g.rng||g.back)stall=pv?(pv.stall||0):0;
     /* The top of a bodyweight range is no stall: the next step is a harder variation, not a smaller target. */
     if(r>=it.hi&&!(wOn(it,v)&&w))stall=0;
-    var ptn=itPat(it,v);if(ptn)vsA[ptn]=Math.min(60,vsA[ptn]+(all.length||setsOf(it,b,c,id)));if(ptn==="legs"||ptn==="hinge")lgN+=all.length||setsOf(it,b,c,id);
+    var ptn=itPat(it,v);if(ptn)vsA[ptn]=Math.min(60,vsA[ptn]+(all.length||setsOf(it,b,c,id)));if(ptn==="legs"||ptn==="hinge")X.lgN+=all.length||setsOf(it,b,c,id);
     /* A-086: a studio replacement (it.gyx) counts like a Field kit day for the pattern of the replaced exercise too */
     var kx=kit||!!it.gyx;if(kx){D.kitD=D.kitD||{};D.kitD[patKey(it.k)]=TODAY;if(it.gyk&&/^[a-z0-9_]{1,40}$/.test(patKey(it.gyk)))D.kitD[patKey(it.gyk)]=TODAY;}
     /* Field kit days never downgrade a shared variant and never count towards a stall (A-019 addendum). */
@@ -73,17 +86,38 @@ function saveTrain(){
     /* Re-rating from logs (P-3): a clean set of a pattern variant above the status raises it, never lowers it. */
     var pk=PATP[it.opts[v].n];if(pk&&!(w>0)&&all.length){var mxs=Math.max.apply(null,all);if(mxs>(D.profile[pk]||0))D.profile[pk]=mxs;}
     if(wOn(it,v)&&w) wts.push(it.opts[v].n+" "+(psMix?psTxt(psL):fmtKg(w)+" kg")+" × "+r);
-    if(sets.length) rec(it.k+"#"+v,Math.max.apply(null,sets),w,it.opts[v].n);
+    if(sets.length) stRec(X,it.k+"#"+v,Math.max.apply(null,sets),w,it.opts[v].n);
     /* A-060: a test merged into this slot (planDedup) takes set 1 as the trial value; it counts for test and goal. */
-    if(it.tsv&&all.length){var t1=it.tsv.t;if(!it.tsv.tvo)D.profile[t1]=all[0];tv[t1]=all[0];rec("test:"+t1,all[0],((isLb(t1)||t1==="lbx")&&w)||0,it.tsv.n+(t1==="lbx"?" (trial set)":""));}
-  });});
+    if(it.tsv&&all.length){var t1=it.tsv.t;if(!it.tsv.tvo)D.profile[t1]=all[0];tv[t1]=all[0];stRec(X,"test:"+t1,all[0],((isLb(t1)||t1==="lbx")&&w)||0,it.tsv.n+(t1==="lbx"?" (trial set)":""));}
+}
+/* the Core Blitz of the session: the next group, and its sets for the core pattern; returns whether it was done */
+function stAbs(X){var dy=X.dy,id=X.id,s=X.s,vsA=X.vsA;
   var absDone=!!dy.done["abs-T"],abf=absFor(id); if(absDone&&abf) D.abs=(abf.i+1)%ABS.length; if(absDone&&s.ab) vsA.core=Math.min(60,vsA.core+blitzSets(s.ab));
+  return absDone;
+}
+/* the skills the session trained (a skill block replaced for the studio counts for nothing) */
+function stSkills(X){var s=X.s;
   var skl=[];s.blocks.forEach(function(b){if(D.short&&b.p>1)return;if(b.items.some(function(it){return it.gsk||it.gyt;}))return;/* A-086: a skill block replaced for the studio is no skill progress */if(b.skill&&skl.indexOf(b.skill)<0)skl.push(b.skill);if(b.mu&&skl.indexOf("mu")<0)skl.push("mu");});
-  var rk0=rankOf(xpTotal());
+  return skl;
+}
+/* the log entry: what was done, skills, tests that waited for gear, focus, Express area, readiness; returns the entry */
+function stEntry(X,absDone,skl){var dy=X.dy,id=X.id,s=X.s,c=X.c,f=X.f,vsA=X.vsA,wts=X.wts,exl=X.exl,tv=X.tv,prs=X.prs,exs=X.exs,wsL=X.wsL,lgN=X.lgN,cbk=X.cbk,tgL=X.tgL;
   var lgo={d:TODAY,id:id,t:NAMES[id],min:s.min||0,vs:vsA,vm:VMAP,lg:(s.tg?lgN:legSets(s,c,id))>=6?1:0,rpe:f.rpe,note:(f.note||"").slice(0,300),abs:absDone?1:0,sum:wts.slice(0,4).join(", "),sk:skl,ex:exl,tv:tv,pr:prs.length};if(Object.keys(exs).length)lgo.exs=exs;if(Object.keys(wsL).length)lgo.ws=wsL;if(cbk)lgo.cb=1;if(tgL)lgo.tg=1;if(id==="CH"||id==="TE"){var gw=[];s.blocks.forEach(function(b){if(D.short&&b.p>1)return;b.items.forEach(function(it){if(it.gyt){var f=tFam(it.test);if(gw.indexOf(f)<0)gw.push(f);}});});if(gw.length)lgo.gw=gw;}/* A-092: the tests that waited for their gear */var fo1=trainId(dy).fo;if(fo1){lgo.fo=fo1;delete dy.fo;}/* A-088: the focus of an own choice */if(id==="EX"&&own(EXA,dy.ex)){lgo.xa=dy.ex;lgo.lg=dy.ex!=="u"?1:0;}/* A-081: lower and full count as a leg session, upper not */var rd0=rdDay();if(rd0&&id!=="EX")lgo.rd=rd0;addLog(lgo);if(id==="EX")delete dy.ex;
-  /* Keep as favourite? Asked once per added exercise, on the Today page after logging. */
+  return lgo;
+}
+/* Keep as favourite? Asked once per added exercise, on the Today page after logging. */
+function stFavAsk(X){var addN=X.addN;
   var fa=D.favAsk||[];addN.forEach(function(n){if((D.fav||[]).indexOf(n)<0&&fa.indexOf(n)<0){fa.push(n);(D.favQ=D.favQ||[]).push(n);}});if(addN.length)D.favAsk=fa.slice(-200);
-  D._fin={n:NAMES[id],min:s.min||0,sets:nSets,pr:prs.slice(0,2)};
+}
+function saveTrain(){
+  var dy=day(); if(needRpe(dy)) return; var L0=[lvUp(),lvLo()];
+  var X=stBegin(dy),id=X.id,s=X.s,prs=X.prs;
+  stBlocks(X);
+  var absDone=stAbs(X),skl=stSkills(X);
+  var rk0=rankOf(xpTotal());
+  var lgo=stEntry(X,absDone,skl);
+  stFavAsk(X);
+  D._fin={n:NAMES[id],min:s.min||0,sets:X.nSets,pr:prs.slice(0,2)};
   afterLog(rk0,prs,lgo); var L1=[lvUp(),lvLo()],lu=[];if(L1[0]>L0[0])lu.push("Upper "+LVN[L1[0]]);if(L1[1]>L0[1])lu.push("Lower "+LVN[L1[1]]);if(lu.length&&!holdOn("str"))D._toastX=(D._toastX?D._toastX+" ":"")+"Level up: "+lu.join(" · ")+"."; finish(dy);
 }
 /* Log a past day (A-021): a training, run or kickboxing for one of the last 14 days ("bl":1, no exercise values).

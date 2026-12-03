@@ -102,7 +102,7 @@ const MUT=[
   ['ws always stored','var psMix=!!(psL&&psL.length&&!psSame(psL))','var psMix=!!(psL&&psL.length)','a'],
   ['w = first instead of heaviest set','if(r>0&&ws[i]>hi)hi=ws[i];','if(r>0&&hi<0)hi=ws[i];','b'],
   ['lighter set raises a stall','w=pwk.w;sets=pwk.ix.map(function(i){return sets[i];});','w=pwk.w;','c'],
-  ['record from the average','if(sets.length) rec(it.k+"#"+v,Math.max.apply(null,sets),w,it.opts[v].n);','if(sets.length) rec(it.k+"#"+v,Math.max.apply(null,sets),psL?Math.round(psL.reduce(function(a,b){return a+b;},0)/psL.length*10)/10:w,it.opts[v].n);','c'],
+  ['record from the average','if(sets.length) stRec(X,it.k+"#"+v,Math.max.apply(null,sets),w,it.opts[v].n);','if(sets.length) stRec(X,it.k+"#"+v,Math.max.apply(null,sets),psL?Math.round(psL.reduce(function(a,b){return a+b;},0)/psL.length*10)/10:w,it.opts[v].n);','c'],
   ['main weight overwrites a changed set','if(sv==null||sv==="")x.value=m;x.dataset.pv=m;});}','x.value=m;x.dataset.pv=m;});}','e'],
   ['cleanImport takes a wrong length','a.length!==o.exs[k].length','a.length<1','h'],
   ['layout changed without the link','pson=psk&&!!inp.pw','pson=psk','i'],
