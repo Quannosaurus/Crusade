@@ -1,13 +1,38 @@
+/* A-104: one replacement search for every filter (Never, pain, gym profile, additions, Train together, plan duplicates).
+   repCat(cat,g,loc,o): the catalogue exercise that stands in – same muscle group g (kitGroup of the catalogue variant), available at
+   loc, pain-free, no fixed/hold/test item; in catalogue order the first one, or with o.rank(nm,x) the lowest rank (0 ends the search).
+   The differences between the callers are options, none is levelled:
+     o.used   names already in the session (Never, pain, gym; additions: today's additions) – Train together and plan duplicates
+              check the whole session themselves in o.ok (sesHas / clash)
+     o.never  false = do not check the Never list (additions with pain never did)
+     o.skip   one more reason to pass a candidate over (Train together: a skill not switched on)
+     o.rank   gym profile: same movement 0, same pattern 1, else 2
+     o.ok     last word on a candidate (builds its copy and checks the session); false = go on
+   repPool(it,g,loc,used,o): the stand-in from the Field kit pool of the group as a copy of the item with key "mx_"+key – the first
+   free, allowed, pain-free form, the group's own pattern first; o.tk = the movement that ranks before the pattern, o.core = fall
+   back on the core pool, o.key = always give a key (gym profile: holds and fixed drills too). Field kit itself (kitApply: no Never or
+   pain check, a used form as the last resort, a default instead of a fixed form) and the pool step of Train together (the
+   dictionary's template) stay their own code. repTake(x) = a copy of the catalogue item fixed on its variant. */
+function repCat(cat,g,loc,o){o=o||{};var pick=null,best=9,used=o.used,nv=o.never!==false;
+  Object.keys(cat).some(function(nm){var x=cat[nm];
+    if((nv&&isNever(nm))||painHit(nm)||(used&&used[nm])||x.it.f||x.it.iso||x.it.test||!can(x.it.opts[x.v],loc)||kitGroup(x.it,x.v)!==g||(o.skip&&o.skip(x,nm)))return false;
+    var r=o.rank?o.rank(nm,x):0;if(r>=best)return false;if(o.ok&&!o.ok(x,nm))return false;best=r;pick=x;return best===0;});
+  return pick;}
+function repTake(x){var n=gymCp(x.it);n.fx=x.v;return n;}
+function repPool(it,g,loc,used,o){o=o||{};var n=gymCp(it);n.opts=(o.core?(KPOOL[g]||KPOOL.core):KPOOL[g]).map(O);
+  var k0=n.k||(o.key?(it.iso||("g_"+g)):"");if(k0)n.k="mx_"+String(k0).replace(/^(mx_)+/,"");
+  var a=avail(n,loc).filter(function(i){var nm=n.opts[i].n;return !used[nm]&&!isNever(nm)&&!painHit(nm);});if(!a.length)return null;
+  var tk=o.tk||"",pr=function(i){return (tk&&gymTok(n.opts[i].n)===tk?0:2)+(poolPat(g,n.opts[i].n)===GRPP[g]?0:1);};
+  a.sort(function(x,y){return pr(x)-pr(y);});n.fx=a[0];n.kx=g;return n;}
 /* Never suggest: an item whose every fitting variant is excluded gets an equivalent from the same muscle group (kitGroup):
    first an exercise from the catalogue (its own key and variant, so progression is shared), else the Field kit pool. */
 function neverApply(s){if(!nev().length)return;var loc=LOC(),used={},cat=null;
   s.blocks.forEach(function(b){b.items.forEach(function(it){var v=curVar(it,loc);if(v>=0)used[it.opts[v].n]=1;});});
   s.blocks.forEach(function(b){if(b.warm){warmNever(b,loc,used);return;}if(b.cool)return;b.items=b.items.map(function(it){if(it.f||it.test||it.iso||it.add)return it;var v=curVar(it,loc);if(v<0||!isNever(it.opts[v].n))return it;
     if(it.gx){it.nh=1;return it;}
-    var g=kitGroup(it),n={},pick=null;cat=cat||favCatalog();
-    Object.keys(cat).some(function(nm){var x=cat[nm];if(isNever(nm)||painHit(nm)||used[nm]||x.it.f||x.it.iso||x.it.test||!can(x.it.opts[x.v],loc)||kitGroup(x.it,x.v)!==g)return false;pick=x;return true;});
-    if(pick){Object.keys(pick.it).forEach(function(k){n[k]=pick.it[k];});n.fx=pick.v;}
-    else{Object.keys(it).forEach(function(k){n[k]=it[k];});n.opts=KPOOL[g].map(O);if(n.k)n.k="mx_"+String(n.k).replace(/^(mx_)+/,"");var a=avail(n,loc).filter(function(i){return !used[n.opts[i].n]&&!isNever(n.opts[i].n)&&!painHit(n.opts[i].n);});if(!a.length)return it;a.sort(function(x,y){return (poolPat(g,n.opts[x].n)===GRPP[g]?0:1)-(poolPat(g,n.opts[y].n)===GRPP[g]?0:1);});n.fx=a[0];n.kx=g;}
+    var g=kitGroup(it),n,pick;cat=cat||favCatalog();
+    pick=repCat(cat,g,loc,{used:used});
+    if(pick)n=repTake(pick);else{n=repPool(it,g,loc,used);if(!n)return it;}
     delete n.def;delete n.lv;n.nx=it.opts[v].n;if(it.anc)n.anc=it.anc;used[n.opts[n.fx].n]=1;return n;});});}
 /* A-086: what has no form in this studio any more (avail()/can() already hide the missing forms while the item keeps another
    one): the nearest equivalent of the same group (kitGroup) – a catalogue exercise without missing gear, else the Field kit

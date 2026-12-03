@@ -23,7 +23,8 @@ if(A.errs+B.errs)issue('a: '+(A.errs+B.errs)+' runtime errors in the builds');
 const thin=Object.keys(cov).filter(s=>cov[s][0]/cov[s][1]<0.3);if(thin.length)issue('a: situations that measure too little: '+thin.map(s=>s+' '+cov[s].join('/')).join(', '));
 if(Object.keys(SD.SIT).length-1!==Object.keys(cov).length)issue('a: not every situation was compared ('+Object.keys(cov).length+')');
 const MUT=[
-  ['b replacement: Never takes a stand-in from any muscle group','if(isNever(nm)||painHit(nm)||used[nm]||x.it.f||x.it.iso||x.it.test||!can(x.it.opts[x.v],loc)||kitGroup(x.it,x.v)!==g)return false;','if(isNever(nm)||painHit(nm)||used[nm]||x.it.f||x.it.iso||x.it.test||!can(x.it.opts[x.v],loc))return false;'],
+  /* A-104: the group check stands once, in the shared search repCat (Never, pain, gym, additions, together, plan duplicates) */
+  ['b replacement: Never takes a stand-in from any muscle group','!can(x.it.opts[x.v],loc)||kitGroup(x.it,x.v)!==g||(o.skip&&o.skip(x,nm)))return false;','!can(x.it.opts[x.v],loc)||(o.skip&&o.skip(x,nm)))return false;'],
   ['b band: upper limit 14 → 13','b=hot?[12,20]:[8,14+','b=hot?[12,20]:[8,13+'],
   ['b recommender: no easy day after a hard run','if(h.rhY) return easyPick(h,"Yesterday was a hard run.");',''],
 ];
