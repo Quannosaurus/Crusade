@@ -134,6 +134,8 @@ function dzFocusFloor(X){var s=X.s,c=X.c,id=X.id,est=X.est,cap=X.cap;var flo=X.f
       if(s.min<flo&&baseFill(s,c,id,cap,flo))s.min=est();}finally{FOFL=false;}var pu=pgU(cap._u),vf=volSets(s,c,id);VPAT.forEach(function(q){if(pu[q]+vf[q]>pkLim(q)&&!(s.pkx&&s.pkx[q])){s.pkx=s.pkx||{};s.pkx[q]="60 min";}});}}
 function design0(s,id,c){s.ab=absFor(id);
   var X={s:s,c:c,id:id,est:function(){return estMin(s,c,id);},cap:null,flo:0},est=X.est;
+  /* A-106: bandFit sets KCF (the leg day's floor) for the rest of this design – kcLow and dzKcRound read it; it goes back here */
+  var kcf0=KCF;try{
   dzTrims(X);
   dzGoalAnchor(X);
   var cap=X.cap=BANDIDS[id]?bandCaps(id):null;if(cap&&bandFit(s,c,id,cap,est))s.min=est();
@@ -154,7 +156,7 @@ function design0(s,id,c){s.ab=absFor(id);
   dzKcRound(X);
   if(FOC&&cap&&LOC()==="g")s.min=est();/* the estimate after peakGuard's refill (it can add work without reporting a cut) */
   dzFocusFloor(X);
-  return s;}
+  return s;}finally{KCF=kcf0;}}
 /* A-093 (F-1, doctrine "60–90 min by design"): the base fill. Without favourites and without an emphasis block the under-60
    fill had nothing to add (Beginner Pull & push 52 min, Skill Trial 56 min). Fixed order, each step kept only if the session
    stays ≤ 90 min, every pattern keeps its band room over the 7 days (so its 7-day peak too) and nothing comes in twice

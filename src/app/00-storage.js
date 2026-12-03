@@ -277,9 +277,11 @@ function rsHTML(){if(!RSP)return "";var cur=(D.logs||[]).length;
   return '<div class="card rsq" role="alertdialog" aria-labelledby="rsqt"><div class="sec"><h2 id="rsqt">Restore this backup?</h2><p class="q">Backup: '+esc(bkLine(RSP.b))+'</p>'+(RSP.cut?'<p class="warn rscut">This backup holds '+(RSP.b.logs.length+RSP.cut)+' entries. The app keeps the newest '+LOGMAX.toLocaleString("en")+', so the oldest '+RSP.cut+(RSP.cut===1?' entry':' entries')+' would be left out. Keep the file: nothing is deleted from it.</p>':'')+'<p class="muted">It replaces your current data ('+cur+(cur===1?' entry':' entries')+'). You can undo this for one day.</p><div class="row"><button type="button" class="b red" data-a="rsok">Replace with backup</button><button type="button" class="b" data-a="rsno">Cancel</button></div></div></div>';}
 function keepPrev(o){try{var c={};Object.keys(o).forEach(function(k){if(k.charAt(0)!=="_")c[k]=o[k];});localStorage.setItem(PREVK,JSON.stringify({at:Date.now(),s:c}));}catch(x){}}
 function prevSt(){try{var p=JSON.parse(localStorage.getItem(PREVK));if(p&&typeof p.at==="number"&&p.s&&typeof p.s==="object"&&p.s.profile&&Array.isArray(p.s.logs)&&Date.now()-p.at<864e5&&Date.now()>=p.at)return p;}catch(x){}return null;}
-function applyState(b,where,toast,prev){var old=D;RSP=null;holdSave=true;D=b;D.tab=where||"start";D._toast=toast;
-  try{render0();}catch(e){rendering=false;holdSave=false;D=old;D._msg="This backup could not be shown, so nothing was changed.";render();return true;}
-  holdSave=false;if(BAD){badKeep();BAD=null;prev=false;app.removeAttribute("data-bad");}/* A-095: leaving the damaged-data page; the damaged text is kept apart */if(prev)keepPrev(old);else{try{localStorage.removeItem(PREVK);}catch(x){}}save();window.scrollTo(0,0);return true;}
+function applyState(b,where,toast,prev){var old=D,bad=false;RSP=null;D=b;D.tab=where||"start";D._toast=toast;
+  /* A-106: save() stays quiet only while the new state is drawn; the switch comes back in finally */
+  holdSave=true;try{render0();}catch(e){bad=true;}finally{holdSave=false;}
+  if(bad){rendering=false;D=old;D._msg="This backup could not be shown, so nothing was changed.";render();return true;}
+  if(BAD){badKeep();BAD=null;prev=false;app.removeAttribute("data-bad");}/* A-095: leaving the damaged-data page; the damaged text is kept apart */if(prev)keepPrev(old);else{try{localStorage.removeItem(PREVK);}catch(x){}}save();window.scrollTo(0,0);return true;}
 function undoRestore(){var p=prevSt();if(!p)return false;var b=p.s;b.onb=true;applyState(b,"mehr","Restore undone. Your earlier data is back.",false);return true;}
 function askPersist(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(function(p){if(!p)navigator.storage.persist();});}catch(x){}}
 function fmtKg(w){return String(w);}

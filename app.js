@@ -359,9 +359,11 @@ function rsHTML(){if(!RSP)return "";var cur=(D.logs||[]).length;
   return '<div class="card rsq" role="alertdialog" aria-labelledby="rsqt"><div class="sec"><h2 id="rsqt">Restore this backup?</h2><p class="q">Backup: '+esc(bkLine(RSP.b))+'</p>'+(RSP.cut?'<p class="warn rscut">This backup holds '+(RSP.b.logs.length+RSP.cut)+' entries. The app keeps the newest '+LOGMAX.toLocaleString("en")+', so the oldest '+RSP.cut+(RSP.cut===1?' entry':' entries')+' would be left out. Keep the file: nothing is deleted from it.</p>':'')+'<p class="muted">It replaces your current data ('+cur+(cur===1?' entry':' entries')+'). You can undo this for one day.</p><div class="row"><button type="button" class="b red" data-a="rsok">Replace with backup</button><button type="button" class="b" data-a="rsno">Cancel</button></div></div></div>';}
 function keepPrev(o){try{var c={};Object.keys(o).forEach(function(k){if(k.charAt(0)!=="_")c[k]=o[k];});localStorage.setItem(PREVK,JSON.stringify({at:Date.now(),s:c}));}catch(x){}}
 function prevSt(){try{var p=JSON.parse(localStorage.getItem(PREVK));if(p&&typeof p.at==="number"&&p.s&&typeof p.s==="object"&&p.s.profile&&Array.isArray(p.s.logs)&&Date.now()-p.at<864e5&&Date.now()>=p.at)return p;}catch(x){}return null;}
-function applyState(b,where,toast,prev){var old=D;RSP=null;holdSave=true;D=b;D.tab=where||"start";D._toast=toast;
-  try{render0();}catch(e){rendering=false;holdSave=false;D=old;D._msg="This backup could not be shown, so nothing was changed.";render();return true;}
-  holdSave=false;if(BAD){badKeep();BAD=null;prev=false;app.removeAttribute("data-bad");}/* A-095: leaving the damaged-data page; the damaged text is kept apart */if(prev)keepPrev(old);else{try{localStorage.removeItem(PREVK);}catch(x){}}save();window.scrollTo(0,0);return true;}
+function applyState(b,where,toast,prev){var old=D,bad=false;RSP=null;D=b;D.tab=where||"start";D._toast=toast;
+  /* A-106: save() stays quiet only while the new state is drawn; the switch comes back in finally */
+  holdSave=true;try{render0();}catch(e){bad=true;}finally{holdSave=false;}
+  if(bad){rendering=false;D=old;D._msg="This backup could not be shown, so nothing was changed.";render();return true;}
+  if(BAD){badKeep();BAD=null;prev=false;app.removeAttribute("data-bad");}/* A-095: leaving the damaged-data page; the damaged text is kept apart */if(prev)keepPrev(old);else{try{localStorage.removeItem(PREVK);}catch(x){}}save();window.scrollTo(0,0);return true;}
 function undoRestore(){var p=prevSt();if(!p)return false;var b=p.s;b.onb=true;applyState(b,"mehr","Restore undone. Your earlier data is back.",false);return true;}
 function askPersist(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(function(p){if(!p)navigator.storage.persist();});}catch(x){}}
 function fmtKg(w){return String(w);}
@@ -1576,6 +1578,8 @@ function dzFocusFloor(X){var s=X.s,c=X.c,id=X.id,est=X.est,cap=X.cap;var flo=X.f
       if(s.min<flo&&baseFill(s,c,id,cap,flo))s.min=est();}finally{FOFL=false;}var pu=pgU(cap._u),vf=volSets(s,c,id);VPAT.forEach(function(q){if(pu[q]+vf[q]>pkLim(q)&&!(s.pkx&&s.pkx[q])){s.pkx=s.pkx||{};s.pkx[q]="60 min";}});}}
 function design0(s,id,c){s.ab=absFor(id);
   var X={s:s,c:c,id:id,est:function(){return estMin(s,c,id);},cap:null,flo:0},est=X.est;
+  /* A-106: bandFit sets KCF (the leg day's floor) for the rest of this design – kcLow and dzKcRound read it; it goes back here */
+  var kcf0=KCF;try{
   dzTrims(X);
   dzGoalAnchor(X);
   var cap=X.cap=BANDIDS[id]?bandCaps(id):null;if(cap&&bandFit(s,c,id,cap,est))s.min=est();
@@ -1596,7 +1600,7 @@ function design0(s,id,c){s.ab=absFor(id);
   dzKcRound(X);
   if(FOC&&cap&&LOC()==="g")s.min=est();/* the estimate after peakGuard's refill (it can add work without reporting a cut) */
   dzFocusFloor(X);
-  return s;}
+  return s;}finally{KCF=kcf0;}}
 /* A-093 (F-1, doctrine "60–90 min by design"): the base fill. Without favourites and without an emphasis block the under-60
    fill had nothing to add (Beginner Pull & push 52 min, Skill Trial 56 min). Fixed order, each step kept only if the session
    stays ≤ 90 min, every pattern keeps its band room over the 7 days (so its 7-day peak too) and nothing comes in twice
@@ -4420,9 +4424,10 @@ function render0(){
   document.getElementById("nav").innerHTML=D.onb?tabs().map(function(t){return '<button type="button" data-tab="'+t[0]+'" class="'+(top===t[0]?"on":"")+'"'+(top===t[0]?' aria-current="page"':'')+'>'+t[1]+'</button>';}).join(""):"";
   document.body.className=D.onb?(["train","morgen","run","kick","other"].indexOf(D.tab)>=0?"train":""):"ob";if(D.onb&&(iv||(D.tab==="train"&&setLogged())))document.body.classList.add("tmr");
   if(!D.onb) document.getElementById("subline").textContent=W("sub");
+  /* A-106: the switch comes back whatever the page building does */
   rendering=true;
-  app.innerHTML=svHTML()+rsHTML()+(D.onb?(({start:vStart,morgen:vMorgen,train:vTrain,run:vRun,kick:vKick,other:vOther,imp:vImp,own:vOwn,guide:vGuide,verlauf:vVerlauf,stand:vStand,mehr:vMehr,favs:vFavs}[D.tab]||vStart)()):vOnb());
-  rendering=false;
+  try{app.innerHTML=svHTML()+rsHTML()+(D.onb?(({start:vStart,morgen:vMorgen,train:vTrain,run:vRun,kick:vKick,other:vOther,imp:vImp,own:vOwn,guide:vGuide,verlauf:vVerlauf,stand:vStand,mehr:vMehr,favs:vFavs}[D.tab]||vStart)()):vOnb());}
+  finally{rendering=false;}
 }
 
 /* ================= Actions ================= */
