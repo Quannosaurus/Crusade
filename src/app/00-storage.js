@@ -135,7 +135,17 @@ function migTitles(L){var OLDT=/^(Strength [ABC](?::.*)?|Home strength(?: [AB])?
 /* Backup import: keep only known fields with the expected types, so a foreign backup cannot inject markup or odd values. */
 /* A-038: up to LOGMAX entries are kept (was 2000); cleanImport.cut tells how many the last import would leave out. */
 var LOGMAX=20000;
-function cleanImport(n){var b=fresh(),DS=DSOK,str=function(v,m){return typeof v==="string"?v.slice(0,m||300):"";},numv=function(v){v=+v;return isFinite(v)?v:0;};
+/* A-105: cleanImport in named steps. Each takes the backup n (read only) and the new state b (filled); they run in the
+   order of the old function. The two small readers are the old local helpers, now named. */
+function ciStr(v,m){return typeof v==="string"?v.slice(0,m||300):"";}
+function ciNum(v){v=+v;return isFinite(v)?v:0;}
+function cleanImport(n){var b=fresh();
+  ciBasics(n,b);ciLogs(n,b);ciStores(n,b);ciGyms(n,b);ciLists(n,b);
+  migKeys(b);/* A-094 */
+  migNames(b);
+  return b;}
+/* basics: dates, profile, switches, pause, pain, days, place */
+function ciBasics(n,b){var DS=DSOK,str=ciStr,numv=ciNum;
   if(typeof n.start==="string"&&DS.test(n.start))b.start=n.start;
   Object.keys(b.profile).forEach(function(k){if(n.profile&&n.profile[k]!=null)b.profile[k]=Math.max(0,Math.min(999,numv(n.profile[k])));});
   ["onb","seenFocus","short"].forEach(function(k){if(typeof n[k]==="boolean")b[k]=n[k];});
@@ -161,10 +171,17 @@ function cleanImport(n){var b=fresh(),DS=DSOK,str=function(v,m){return typeof v=
   if(own(STARTP,n.startP))b.startP=n.startP;
   b.days=cleanDays(n.days);
   if(n.loc==="h"||n.loc==="g")b.loc=n.loc; if(n.mlen==="k"||n.mlen==="n")b.mlen=n.mlen;
+}
+/* the entries: filter, sort, cut at LOGMAX, one clean entry each, titles */
+function ciLogs(n,b){var DS=DSOK,str=ciStr,numv=ciNum;
   var lv=(Array.isArray(n.logs)?n.logs:[]).filter(function(l){return l&&typeof l==="object"&&DS.test(l.d)&&typeof l.id==="string"&&/^[A-Z]{2}$/.test(l.id);});cleanImport.cut=Math.max(0,lv.length-LOGMAX);
   /* A-054 (N-7): sorted by date (stable), so a cut keeps the newest entries even in a file edited by hand */
   lv=lv.map(function(l,i){return [l,i];}).sort(function(x,y){return x[0].d<y[0].d?-1:x[0].d>y[0].d?1:x[1]-y[1];}).map(function(x){return x[0];});
-  b.logs=lv.slice(-LOGMAX).map(function(l){
+  b.logs=lv.slice(-LOGMAX).map(function(l){return ciLog(l);});
+  migTitles(b.logs);
+}
+/* one entry of a backup, field by field (the markers keep the fields of their order) */
+function ciLog(l){var DS=DSOK,str=ciStr,numv=ciNum;
     var o={d:l.d,id:l.id,t:str(l.t,60)};if(l.rpe!=null)o.rpe=Math.max(0,Math.min(10,numv(l.rpe)));if(l.note!=null)o.note=str(l.note);if(l.sum!=null)o.sum=str(l.sum);if(l.abs!=null)o.abs=l.abs?1:0;
     if(l.km!=null)o.km=lim(numv(l.km),KMMAX)||0;if(l.cb!=null)o.cb=l.cb?1:0;if(l.rd===1||l.rd===2||l.rd===3)o.rd=l.rd;if(l.min!=null)o.min=lim(numv(l.min),MINMAX)||0;if(l.lg!=null)o.lg=l.lg?1:0;if(l.bl!=null)o.bl=l.bl?1:0;if(l.tg===1||l.tg===true)o.tg=1;
     /*A-081>*/if(l.id==="EX"&&typeof l.xa==="string"&&own(EXA,l.xa))o.xa=l.xa;/*<A-081*/
@@ -179,17 +196,24 @@ function cleanImport(n){var b=fresh(),DS=DSOK,str=function(v,m){return typeof v=
     if(l.exs&&typeof l.exs==="object"&&!Array.isArray(l.exs)){var xs={};Object.keys(l.exs).slice(0,60).forEach(function(k){var v=l.exs[k];if(/^[a-z0-9_:#]+$/.test(k)&&okKey(k)&&Array.isArray(v)){var a=setsArr(v);if(a.length)xs[k]=a;}});if(Object.keys(xs).length)o.exs=xs;}
     /*A-090>*/if(o.exs&&l.ws&&typeof l.ws==="object"&&!Array.isArray(l.ws)){var wq={};Object.keys(l.ws).slice(0,60).forEach(function(k){var a=l.ws[k];if(!own(o.exs,k)||!Array.isArray(a)||a.length!==o.exs[k].length)return;if(a.every(function(x){return typeof x==="number"&&isFinite(x)&&x>=0&&x<=999;}))wq[k]=a.map(function(x){return Math.round(x*10)/10;});});if(Object.keys(wq).length)o.ws=wq;}/*<A-090*/
     if(l.tv&&typeof l.tv==="object"){o.tv={};Object.keys(l.tv).forEach(function(k){if(/^[a-z]+$/.test(k)&&okKey(k))o.tv[k]=numv(l.tv[k]);});}
-    return o;});
-  migTitles(b.logs);
+    return o;}
+/* stores and choices: variants, records, kit, bar */
+function ciStores(n,b){var DS=DSOK,str=ciStr,numv=ciNum;
   if(n.ex&&typeof n.ex==="object")Object.keys(n.ex).slice(0,500).forEach(function(k){var e=n.ex[k];if(/^[a-z0-9_]+#\d+$/.test(k)&&okKey(k)&&e&&typeof e==="object"){var x=b.ex[k]={r:numv(e.r),w:numv(e.w),d:DS.test(e.d)?e.d:"",hold:!!e.hold,n:str(e.n,80)};if(e.stall!=null)x.stall=numv(e.stall);if(Array.isArray(e.s)){var sa=setsArr(e.s);if(sa.length)x.s=sa;}if(e.lad!=null){var ld=Math.round(numv(e.lad));if(ld>=1&&ld<=5)x.lad=ld;}}});
   if(n.pr&&typeof n.pr==="object")Object.keys(n.pr).slice(0,500).forEach(function(k){var e=n.pr[k];if(/^[a-z0-9_:#]+$/.test(k)&&okKey(k)&&e&&typeof e==="object"){var x=b.pr[k]={sc:numv(e.sc),r:numv(e.r),w:numv(e.w),d:DS.test(e.d)?e.d:"",n:str(e.n,80)};if(e.p!=null)x.p=numv(e.p);if(e.km!=null)x.km=lim(numv(e.km),KMMAX)||0;if(e.min!=null)x.min=lim(numv(e.min),MINMAX)||0;}});
   if(typeof n.emph==="string"&&EMPH.some(function(x){return x[0]===n.emph;}))b.emph=n.emph; if(typeof n.seenFav==="boolean")b.seenFav=n.seenFav; if(typeof n.favP==="boolean")b.favP=n.favP; if(Array.isArray(n.fav))b.fav=n.fav.filter(function(x){return typeof x==="string"&&x.length<90&&okKey(x);}).slice(0,20); if(own(THEMES,n.theme))b.theme=n.theme;else b.theme="templar";/* A-078: a backup without a valid theme keeps the look it had (templar); only fresh() starts in Plain */ if(Array.isArray(n.honSeen))b.honSeen=n.honSeen.filter(function(x){return typeof x==="string"&&x.length<40&&okKey(x);}).slice(0,50);
   if(n.kitD&&typeof n.kitD==="object")Object.keys(n.kitD).slice(0,500).forEach(function(k){if(/^[a-z0-9_]{1,40}$/.test(k)&&okKey(k)&&typeof n.kitD[k]==="string"&&DS.test(n.kitD[k]))(b.kitD=b.kitD||{})[k]=n.kitD[k];});
   if(n.bar&&typeof n.bar==="object"){b.bar={};Object.keys(n.bar).slice(0,200).forEach(function(k){var x=n.bar[k];if(okKey(k)&&k.length<90&&typeof x==="number"&&isFinite(x)&&x>=0&&x<=60)b.bar[k]=Math.round(x*2)/2;});}
   if(Array.isArray(n.kit))b.kit=n.kit.filter(function(x){return typeof x==="string"&&"kbdsr".indexOf(x)>=0&&x.length===1;}).filter(function(x,i,a){return a.indexOf(x)===i;});
+}
+/* gym profiles (A-086) */
+function ciGyms(n,b){var DS=DSOK,str=ciStr,numv=ciNum;
   /*A-086>*/if(Array.isArray(n.gyms)){var gl=[];n.gyms.forEach(function(g){if(gl.length>=GYMMAX||!g||typeof g!=="object"||Array.isArray(g)||!own(g,"n")||typeof g.n!=="string")return;var nm=g.n.replace(/\s+/g," ").trim().slice(0,GYMNM);if(!nm||gl.some(function(x){return x.n===nm;}))return;
     var m=own(g,"m")&&Array.isArray(g.m)?g.m.filter(function(x,i,a){return typeof x==="string"&&okKey(x)&&own(GYMQ,x)&&a.indexOf(x)===i;}):[];var gi=function(x){var r=-1;GYMEQ.forEach(function(e,i){if(e[0]===x)r=i;});return r;};gl.push({n:nm,m:m.sort(function(x,y){return gi(x)-gi(y);})});});
     if(gl.length){b.gyms=gl;var gs=n.gymSel;if(typeof gs==="number"&&gs%1===0&&gs>=0&&gs<gl.length)b.gymSel=gs;}}/*<A-086*/
+}
+/* lists and goals: templates, never, favourites asked, goal, next goals, goals done, variant choices */
+function ciLists(n,b){var DS=DSOK,str=ciStr,numv=ciNum;
   if(Array.isArray(n.owT))b.owT=n.owT.filter(function(t){return t&&typeof t==="object"&&typeof t.nm==="string"&&t.nm.trim()&&Array.isArray(t.ex);}).slice(-OWTMAX).map(function(t){
     return {nm:t.nm.trim().slice(0,40),ex:t.ex.filter(function(x,i,arr){return typeof x==="string"&&x.length>0&&x.length<90&&okKey(x)&&arr.indexOf(x)===i;}).slice(0,OWMAX)};}).filter(function(t){return t.ex.length;});
   ["never","favAsk","favQ"].forEach(function(k){if(Array.isArray(n[k])){var a=n[k].filter(function(x,i,arr){return typeof x==="string"&&x.length>0&&x.length<90&&okKey(x)&&arr.indexOf(x)===i;}).slice(-200);if(k==="never")a=a.slice(-100);if(k==="favQ")a=a.slice(-20);b[k]=a;}});
@@ -197,10 +221,7 @@ function cleanImport(n){var b=fresh(),DS=DSOK,str=function(v,m){return typeof v=
   if(Array.isArray(n.goalNext))b.goalNext=n.goalNext.filter(function(x){return x&&typeof x==="object"&&typeof x.k==="string"&&own(GOALS,x.k)&&okKey(x.k)&&isFinite(+x.v)&&+x.v>0&&+x.v<=100000;}).slice(0,2).map(function(x){return {k:x.k,v:Math.round(+x.v*100)/100};});
   if(Array.isArray(n.goalsDone))b.goalsDone=n.goalsDone.map(function(x){var g=cleanGoal(x,DS);return g&&DS.test(x.d)?{k:g.k,v:g.v,d:x.d,r:x.r==="e"?"e":"f"}:null;}).filter(Boolean).slice(-30);
   if(n.vr&&typeof n.vr==="object")Object.keys(n.vr).slice(0,300).forEach(function(k){if(vrKeyOK(k))b.vr[k]=Math.max(0,Math.min(20,Math.floor(numv(n.vr[k]))));});
- 
-  migKeys(b);/* A-094 */
-  migNames(b);
-  return b;}
+}
 /* Goal from a backup: known catalogue key, numbers in range, dates checked, check values capped (P-1). */
 function cleanGoal(g,DS){if(!g||typeof g!=="object"||typeof g.k!=="string"||!Object.prototype.hasOwnProperty.call(GOALS,g.k))return null;
   var nv=function(v){v=+v;return isFinite(v)?Math.max(0,Math.min(999,v)):0;},o={k:g.k,v:nv(g.v),b:nv(g.b),s:DS.test(g.s)?g.s:TODAY};
