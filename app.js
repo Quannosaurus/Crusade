@@ -1157,8 +1157,8 @@ function tgLock(it,v){var sk=D.skills,n=v>=0&&it.opts[v]?it.opts[v].n:"";
    existing replacement logic – a catalogue exercise of the same group (kitGroup), else the Field kit pool – and never a
    form the session already has (sesHas). Without one the slot goes. Hint "Instead of … (partner's plan)". */
 function tgRep(s,it,loc,cat){var g=kitGroup(it),pick=null;
-  Object.keys(cat).some(function(nm){var x=cat[nm];if(isNever(nm)||painHit(nm)||x.it.f||x.it.iso||x.it.test||!can(x.it.opts[x.v],loc)||kitGroup(x.it,x.v)!==g||tgLock(x.it,x.v))return false;
-    var t=tgCp(x.it);t.fx=x.v;delete t.def;delete t.lv;delete t.anc;delete t.gx;if(sesHas(s,t,it))return false;pick=t;return true;});
+  repCat(cat,g,loc,{skip:function(x){return tgLock(x.it,x.v);},ok:function(x){
+    var t=tgCp(x.it);t.fx=x.v;delete t.def;delete t.lv;delete t.anc;delete t.gx;if(sesHas(s,t,it))return false;pick=t;return true;}});
   if(!pick&&KPOOL[g]){var q=tgReg().m["x:"+g+"#0"];if(q){var n=tgCp(q);for(var i=0;i<n.opts.length&&!pick;i++){var o=n.opts[i];if(!can(o,loc)||painHit(o.n)||isNever(o.n))continue;n.fx=i;if(!sesHas(s,n,it))pick=n;}}}
   if(pick){pick.tgx=it.opts[Math.max(0,curVar(it,loc))].n;if(it.sets&&!pick.sets)pick.sets=it.sets;}return pick;}
 function tgS(id,c,tg){var R=tgReg(),loc=LOC(),s={id:id,goal:"The same exercises in the same order as your partner, with your own weights, reps and filters.",blocks:[],tg:1},O2={w:{},c:{},m:{}};
