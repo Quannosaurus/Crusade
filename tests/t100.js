@@ -1,4 +1,5 @@
 // @name clickdiff-tool
+// @longrun
 // A-103: the click proof tools/clickdiff.js measures what it claims. On a small state (Captain after 8 weeks, Today and the
 // training page, taps up to 2 deep, one tap per kind of element) it crawls the taps once on the build and replays them:
 // a) on the same build: 0 differences, enough taps, the actions of both pages reached

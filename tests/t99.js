@@ -1,4 +1,5 @@
 // @name snapdiff-tool
+// @longrun
 // A-099: the refactoring proof tools/snapdiff.js measures what it claims. On a small history (3 profiles, 8 weeks, 1 day per
 // situation, every situation and unit, recommendations and week preview over 14 days):
 // a) the same build twice: 0 differences, 0 runtime errors (the builds are deterministic), every situation changes ≥ 30 % of
