@@ -92,7 +92,7 @@ async function makeStates(html,weeks,names){names=names||PROFILES;const START=ad
 /* one fresh window per state × situation × day; units built in a fixed order */
 async function snap(html,states,opt){opt=opt||{};const days=opt.days||3,sits=opt.sits||Object.keys(SIT),out=new Map();let errs=0;
   const put=(key,fn)=>{let v;try{v=J(fn());}catch(e){v='ERR '+String(e&&e.message||e);errs++;}out.set(key,v);};
-  for(let si=0;si<states.length;si++){const st=states[si];
+  for(let si=0;si<states.length;si++){if(opt.only!=null&&si!==opt.only)continue;const st=states[si];
     const other=states[(si+1)%states.length];
     for(let off=1;off<=days;off++){const TD=addD(END,off);
       /* together codes, made by the other profile in this build on this day */
@@ -113,6 +113,13 @@ async function snap(html,states,opt){opt=opt||{};const days=opt.days||3,sits=opt
       free(dom);await tick();}}
   return {out,errs};}
 
+/* A-104: the full comparison opens thousands of windows; one process per build and profile keeps the memory flat (a single
+   process reached 6 GB). Each child snaps one profile of one build and hands its results back as a file. */
+function kid(file,sf,si,opt){return new Promise((res,rej)=>{const of=path.join(os.tmpdir(),'snapdiff-out-'+process.pid+'-'+H(file)+'-'+si+'.json');
+  const ch=cp.spawn(process.execPath,[__filename,'--kid',file,sf,String(si),JSON.stringify(opt),of],{stdio:['ignore','ignore','pipe']});let err='';ch.stderr.on('data',d=>{err=(err+d).slice(-2000);});
+  ch.on('error',rej);ch.on('close',code=>{let r=null;try{r=JSON.parse(fs.readFileSync(of,'utf8'));}catch(e){}fs.rmSync(of,{force:true});
+    if(!r)return rej(new Error('snapshot process for profile '+si+' ended with code '+code+': '+err));if(code)r.errs++;res(r);});});}
+async function snapKids(file,sf,n,opt){const out=new Map();let errs=0;for(let si=0;si<n;si++){const r=await kid(file,sf,si,opt);r.out.forEach(e=>out.set(e[0],e[1]));errs+=r.errs;}return {out,errs};}
 /* first path where two JSON values differ */
 function firstDiff(a,b,p){p=p||'';if(a===b)return null;if(typeof a!==typeof b||a===null||b===null||typeof a!=='object')return p+' : '+String(J(a)).slice(0,80)+' ≠ '+String(J(b)).slice(0,80);
   if(Array.isArray(a)!==Array.isArray(b))return p+' : array ≠ object';
@@ -143,7 +150,9 @@ function newestSrc(){let m=0;(function walk(d){fs.readdirSync(d,{withFileTypes:t
 
 async function run(fileA,fileB,o){o=o||{};const t0=Date.now();const hA=bootHtml(fileA),hB=bootHtml(fileB);
   const states=await makeStates(hA,o.weeks||52,o.profiles);const opt={days:o.quick?1:3,sits:o.sits,noRec:o.noRec};
-  const a=await snap(hA,states,opt),b=await snap(hB,states,opt);const c=compare(a.out,b.out),cov=coverage(a.out);
+  const sf=path.join(os.tmpdir(),'snapdiff-states-'+process.pid+'.json');fs.writeFileSync(sf,JSON.stringify(states));
+  let a,b;try{[a,b]=await Promise.all([snapKids(fileA,sf,states.length,opt),snapKids(fileB,sf,states.length,opt)]);}finally{fs.rmSync(sf,{force:true});}
+  const c=compare(a.out,b.out),cov=coverage(a.out);
   const thin=Object.keys(cov).filter(s=>cov[s][0]/cov[s][1]<MINCHG);
   return {n:c.n,diffs:c.diffs,errs:a.errs+b.errs,cov,thin,marks:marks(a.out),ms:Date.now()-t0,A:a.out,B:b.out};}
 
@@ -157,7 +166,10 @@ function report(r,log){log=log||console.log;
 
 module.exports={run,report,makeStates,snap,compare,coverage,marks,MINREP,firstDiff,buildCommit,newestSrc,SIT,UNITS,END,PROFILES};
 
-if(require.main===module){const args=process.argv.slice(2);const o={};let files=null,commit=null;
+if(require.main===module&&process.argv[2]==='--kid'){const [,,,file,sf,si,opt,of]=process.argv;
+  (async()=>{const states=JSON.parse(fs.readFileSync(sf,'utf8'));const r=await snap(bootHtml(file),states,Object.assign(JSON.parse(opt),{only:+si}));
+    fs.writeFileSync(of,JSON.stringify({out:Array.from(r.out),errs:r.errs}));})().catch(e=>{console.error(e&&e.stack||e);process.exitCode=1;});}
+else if(require.main===module){const args=process.argv.slice(2);const o={};let files=null,commit=null;
   for(let i=0;i<args.length;i++){const a=args[i];if(a==='--quick')o.quick=true;else if(a==='--weeks')o.weeks=+args[++i];else if(a==='--json')o.json=args[++i];
     else if(a==='--html'){files=[args[++i],args[++i]];}else if(!commit)commit=a;}
   if(!files&&!commit){console.error('usage: node tools/snapdiff.js <base-commit> | --html <a> <b>  [--quick] [--weeks n] [--json file]');process.exit(2);}

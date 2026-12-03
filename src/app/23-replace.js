@@ -138,11 +138,9 @@ function painApply(s){if(!painAny())return;var loc=LOC(),used={},cat=null;
   s.blocks.forEach(function(b){if(b.rehab||b.add)return;if(b.more)b.more=b.more.filter(function(m){return painOK(m,loc);});
     b.items=b.items.map(function(it){var v=curVar(it,loc);if(v<0||!painHit(it.opts[v].n))return it;
       if(b.warm||b.cool||it.f||it.iso||it.test||it.add)return null;
-      var g=kitGroup(it),n={},pick=null;cat=cat||favCatalog();
-      Object.keys(cat).some(function(nm){var x=cat[nm];if(painHit(nm)||isNever(nm)||used[nm]||x.it.f||x.it.iso||x.it.test||!can(x.it.opts[x.v],loc)||kitGroup(x.it,x.v)!==g)return false;pick=x;return true;});
-      if(pick){Object.keys(pick.it).forEach(function(k){n[k]=pick.it[k];});n.fx=pick.v;}
-      else{Object.keys(it).forEach(function(k){n[k]=it[k];});n.opts=KPOOL[g].map(O);if(n.k)n.k="mx_"+String(n.k).replace(/^(mx_)+/,"");var a=avail(n,loc).filter(function(i){return !used[n.opts[i].n]&&!painHit(n.opts[i].n)&&!isNever(n.opts[i].n);});if(!a.length)return null;
-        a.sort(function(x,y){return (poolPat(g,n.opts[x].n)===GRPP[g]?0:1)-(poolPat(g,n.opts[y].n)===GRPP[g]?0:1);});n.fx=a[0];n.kx=g;}
+      var g=kitGroup(it),n,pick;cat=cat||favCatalog();
+      pick=repCat(cat,g,loc,{used:used});
+      if(pick)n=repTake(pick);else{n=repPool(it,g,loc,used);if(!n)return null;}
       delete n.def;delete n.lv;delete n.nx;n.px=it.opts[v].n;n.pxk=it.k||"";if(it.anc)n.anc=it.anc;if(it.gx)n.gx=it.gx;used[n.opts[n.fx].n]=1;return n;}).filter(Boolean);});
   s.blocks=s.blocks.filter(function(b){return b.items.length||b.warm||b.cool||b.rehab||b.add;});}
 /* Additions (A-021): "+ Add exercise" puts catalogue exercises into today's session, in the block "Your additions" before the
