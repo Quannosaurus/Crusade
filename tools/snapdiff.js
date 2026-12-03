@@ -59,10 +59,10 @@ const SIT={
   pain_all:{set(k,D){D.pain={k:true,h:true,a:true,s:true,e:true,w:true,b:true};}},
   pain_kit:{set(k,D,dy){dy.kit=true;D.kit=[];D.pain={k:true,s:true,w:true};}},
   pain_home:{set(k,D){D.loc='h';Object.keys(D.home).forEach(q=>D.home[q]=false);D.pain={s:true,e:true,b:true};}},
-  additions_pain:{set(k,D,dy){dy.add=['Dips','Barbell back squat','Leg extension','Pull-ups','Romanian deadlift','Bench press'];D.pain={k:true,s:true,b:true,e:true};},units:STRU},
+  additions_pain:{set(k,D,dy){dy.add=['Dips','Barbell back squat','Leg extension','Pull-ups','Romanian deadlift','Barbell bench press'];D.pain={k:true,s:true,b:true,e:true};},units:STRU},
   /* A-109 (D-14): the stand-ins addPain picks with pain alone go on the Never list (read before the list is set, so both builds read
      the same names); the old build kept them, this build passes them over */
-  additions_pain_never:{set(k,D,dy,TD){dy.add=['Dips','Barbell back squat','Leg extension','Pull-ups','Romanian deadlift','Bench press'];D.pain={k:true,s:true,b:true,e:true};
+  additions_pain_never:{set(k,D,dy,TD){dy.add=['Dips','Barbell back squat','Leg extension','Pull-ups','Romanian deadlift','Barbell bench press'];D.pain={k:true,s:true,b:true,e:true};
     const L=[];STRU.forEach(id=>{k.S(id,k.ctx(TD)).blocks.forEach(b=>{if(!b.add)return;b.items.forEach(it=>{if(it.px&&!it.opts.some(o=>o.n===it.px)){const n=it.opts[it.fx].n;if(L.indexOf(n)<0)L.push(n);}});});});
     D.never=L;},units:STRU},
   additions_gym:{set(k,D,dy){dy.add=['Cable curls','Dips','Leg press','Bench press','Machine chest fly','Pull-ups'];D.gyms=[{n:'Bare room',m:['pu','dip','ring','cab','smi','lp','mac','bb','ben','db','kb']}];D.gymSel=0;},units:STRU},
