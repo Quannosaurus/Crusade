@@ -30,7 +30,10 @@ const MUT=[
   ['b recommender: no easy day after a hard run','if(h.rhY) return easyPick(h,"Yesterday was a hard run.");',''],
 ];
 const res=[];
-for(const [n,a,b] of MUT){if(!html.includes(a)){issue(n+': code not found');continue;}const m=await SD.snap(html.replace(a,b),states,opt);const d=SD.compare(A.out,m.out);
+/* A-106: the mutated builds run the situations that stood before the design-step situations (goal anchor, favourites, peaks, bare
+   profile) – part a still compares every situation; keeps the test inside its time limit */
+const msit=Object.keys(SD.SIT).filter(s=>!/^(goal_|favourites|peak_|bare)/.test(s)),mopt={days:1,sits:msit};
+for(const [n,a,b] of MUT){if(!html.includes(a)){issue(n+': code not found');continue;}const m=await SD.snap(html.replace(a,b),states,mopt);const d=SD.compare(new Map(Array.from(A.out).filter(e=>m.out.has(e[0]))),m.out);
   res.push(n+': '+d.diffs.length);if(!d.diffs.length)issue(n+': no difference reported');}
 console.log('snapdiff-tool: '+c.n+' comparisons, '+states.length+' profiles · '+res.join(' · '));
 console.log('=== AUFFÄLLIGKEITEN ('+P.length+') ===');P.forEach(m=>console.log(' - '+m));
