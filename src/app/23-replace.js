@@ -1,10 +1,9 @@
 /* A-104: one replacement search for every filter (Never, pain, gym profile, additions, Train together, plan duplicates).
    repCat(cat,g,loc,o): the catalogue exercise that stands in – same muscle group g (kitGroup of the catalogue variant), available at
-   loc, pain-free, no fixed/hold/test item; in catalogue order the first one, or with o.rank(nm,x) the lowest rank (0 ends the search).
+   loc, pain-free, not on the Never list (D-14: for every caller), no fixed/hold/test item; in catalogue order the first one, or with o.rank(nm,x) the lowest rank (0 ends the search).
    The differences between the callers are options, none is levelled:
      o.used   names already in the session (Never, pain, gym; additions: today's additions) – Train together and plan duplicates
               check the whole session themselves in o.ok (sesHas / clash)
-     o.never  false = do not check the Never list (additions with pain never did)
      o.skip   one more reason to pass a candidate over (Train together: a skill not switched on)
      o.rank   gym profile: same movement 0, same pattern 1, else 2
      o.ok     last word on a candidate (builds its copy and checks the session); false = go on
@@ -13,9 +12,9 @@
    back on the core pool, o.key = always give a key (gym profile: holds and fixed drills too). Field kit itself (kitApply: no Never or
    pain check, a used form as the last resort, a default instead of a fixed form) and the pool step of Train together (the
    dictionary's template) stay their own code. repTake(x) = a copy of the catalogue item fixed on its variant. */
-function repCat(cat,g,loc,o){o=o||{};var pick=null,best=9,used=o.used,nv=o.never!==false;
+function repCat(cat,g,loc,o){o=o||{};var pick=null,best=9,used=o.used;
   Object.keys(cat).some(function(nm){var x=cat[nm];
-    if((nv&&isNever(nm))||painHit(nm)||(used&&used[nm])||x.it.f||x.it.iso||x.it.test||!can(x.it.opts[x.v],loc)||kitGroup(x.it,x.v)!==g||(o.skip&&o.skip(x,nm)))return false;
+    if(isNever(nm)||painHit(nm)||(used&&used[nm])||x.it.f||x.it.iso||x.it.test||!can(x.it.opts[x.v],loc)||kitGroup(x.it,x.v)!==g||(o.skip&&o.skip(x,nm)))return false;
     var r=o.rank?o.rank(nm,x):0;if(r>=best)return false;if(o.ok&&!o.ok(x,nm))return false;best=r;pick=x;return best===0;});
   return pick;}
 function repTake(x){var n=gymCp(x.it);n.fx=x.v;return n;}
@@ -157,7 +156,7 @@ function addPain(it,cat){if(!painAny())return it;var loc=LOC(),v=it.fx;if(v==nul
   var a=[];it.opts.forEach(function(o,i){if(can(o,loc)&&!painHit(o.n))a.push(i);});
   if(a.length){it.fx=a[0];it.px=old;return it;}
   var g=kitGroup(it),used={};(D.days[TODAY].add||[]).forEach(function(n){used[n]=1;});
-  var pick=repCat(cat,g,loc,{used:used,never:false});/* as before: an addition's stand-in is not checked against the Never list */
+  var pick=repCat(cat,g,loc,{used:used});/* D-14 (A-109): the stand-in respects the Never list like every other search */
   if(pick){var n=repTake(pick);delete n.def;delete n.lv;delete n.anc;n.add=1;n.sets=n.sets||"3";n.px=old;return n;}
   it.gone=1;it.pgone=old;return it;}
 /* Search list for "+ Add exercise": every catalogue exercise that fits today's location or kit. */
