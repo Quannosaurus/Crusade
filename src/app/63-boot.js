@@ -302,6 +302,7 @@ if(TESTENV)window.__kz={/* A-098: one key per line, so parallel orders add their
   LOC:LOC,
   cleanImport:cleanImport,
   weekPlan:weekPlan,
+  wkInfo:wkInfo,/* A-107 */
   WK:WK,
   termNote:termNote,
   weekHTML:weekHTML,

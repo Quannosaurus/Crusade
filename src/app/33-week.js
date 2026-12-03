@@ -28,6 +28,14 @@ function weekPlan(){var k=wkKey();if(WK.plan&&WK.key===k)return WK.plan;
       e.d=s;e.name=e.pause?W("paused"):NAMES[e.id];e.kick=isKick(s);e.dl=dlWk(s,c);e.run=e.id==="RE"||e.id==="RH"||e.id==="RI";e.rest=e.id==="RS";out.push(e);}
   }finally{D=D0;TODAY=T0;WK.sim=false;if(typeof SV!=="undefined"&&SV){ODC=SV[0];CWC=SV[1];RHC=SV[2];IDI=SV[3];TDI=SV[4];}updNames();}
   WK.key=k;WK.plan=out;return out;}
-function wkInfo(e){if(e.run){var ri=runInfo(e.id);return {goal:ri.p.split(". ")[0]+".",dur:ri.h};}
-  if(e.id==="KI")return {goal:"Your class, with mobility before and after.",dur:"class + ≈ 13 min mobility"};
-  return {goal:e.goal||"",dur:e.min?"≈ "+e.min+" min":""};}
+/* A-107 (M-1 of A-091): the week preview shows the kind of session only, no minutes. Its builds may differ from the
+   training page's by a few minutes (fixed leg reserve instead of the look-ahead), so only Today's card and the training
+   page name a length. Planning is untouched: weekPlan keeps e.min, only this display text drops it. */
+var WKMRX=/\d\s*(?:min|minutes?)\b|≈/i;
+function wkNoMin(t){t=String(t||"").replace(/^\s*\d+(?:[–-]\d+)?\s*(?:min|minutes?)\b\s*:\s*/i,"");if(t)t=t.charAt(0).toUpperCase()+t.slice(1);
+  var p=t.split(". "),o=[];p.forEach(function(x,i){var y=i<p.length-1?x+".":x;if(y&&!WKMRX.test(y))o.push(y);});return o.join(" ");}
+function wkFirst(t){var g=wkNoMin(t).split(". ")[0];return g?(/[.!?]$/.test(g)?g:g+"."):"";}
+function wkInfo(e){var nm=String(e.name||"").replace(/\s*·\s*\d+\s*min\b.*$/,"");
+  if(e.run){var ri=runInfo(e.id),h=ri.h;if(WKMRX.test(h))h=fmtKg(runPlan(e.id).km)+" km "+(e.id==="RE"?"easy":e.id==="RI"?"intervals":(longMode()?"long run":"hard"));return {name:nm,goal:wkFirst(ri.p),dur:h};}
+  if(e.id==="KI")return {name:nm,goal:"Your class, with mobility before and after.",dur:"class + mobility"};
+  return {name:nm,goal:wkNoMin(e.goal),dur:""};}
