@@ -161,6 +161,10 @@ function report(r,log){log=log||console.log;
 
 module.exports={run,runMany,report,load,boot,handlerNames,makeStates,crawl,END};
 
+/* the windows of a full run are garbage long before V8 collects them with its default limit (5.6 GB seen); a small heap limit
+   makes it collect in time (1.2 GB) */
+if(require.main===module&&!/max-old-space-size/.test(process.execArgv.join(' ')+' '+(process.env.NODE_OPTIONS||''))){
+  const r=require('child_process').spawnSync(process.execPath,['--max-old-space-size=1536',__filename].concat(process.argv.slice(2)),{stdio:'inherit'});process.exit(r.status==null?1:r.status);}
 if(require.main===module){const args=process.argv.slice(2);const o={log:m=>console.error(m)};let files=null,commit=null;
   for(let i=0;i<args.length;i++){const a=args[i];if(a==='--quick')o.quick=true;else if(a==='--only')o.only=args[++i].split(',');else if(a==='--weeks')o.weeks=+args[++i];else if(a==='--html')files=[args[++i],args[++i]];else if(!commit)commit=a;}
   if(!files&&!commit){console.error('usage: node tools/clickdiff.js <base-commit> | --html <a> <b>  [--quick] [--weeks n]');process.exit(2);}

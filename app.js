@@ -1392,9 +1392,9 @@ function ADDB(){var dy=D.days[TODAY];if(WK.sim||!dy||!dy.add||!dy.add.length)ret
 function addPain(it,cat){if(!painAny())return it;var loc=LOC(),v=it.fx;if(v==null||!it.opts[v]||!painHit(it.opts[v].n))return it;var old=it.opts[v].n;
   var a=[];it.opts.forEach(function(o,i){if(can(o,loc)&&!painHit(o.n))a.push(i);});
   if(a.length){it.fx=a[0];it.px=old;return it;}
-  var g=kitGroup(it),pick=null,used={};(D.days[TODAY].add||[]).forEach(function(n){used[n]=1;});
-  Object.keys(cat).some(function(nm){var x=cat[nm];if(painHit(nm)||used[nm]||x.it.f||x.it.iso||x.it.test||!can(x.it.opts[x.v],loc)||kitGroup(x.it,x.v)!==g)return false;pick=x;return true;});
-  if(pick){var n={};Object.keys(pick.it).forEach(function(k){n[k]=pick.it[k];});delete n.def;delete n.lv;delete n.anc;n.fx=pick.v;n.add=1;n.sets=n.sets||"3";n.px=old;return n;}
+  var g=kitGroup(it),used={};(D.days[TODAY].add||[]).forEach(function(n){used[n]=1;});
+  var pick=repCat(cat,g,loc,{used:used,never:false});/* as before: an addition's stand-in is not checked against the Never list */
+  if(pick){var n=repTake(pick);delete n.def;delete n.lv;delete n.anc;n.add=1;n.sets=n.sets||"3";n.px=old;return n;}
   it.gone=1;it.pgone=old;return it;}
 /* Search list for "+ Add exercise": every catalogue exercise that fits today's location or kit. */
 function addRows(loc){var q=(D._addq||"").toLowerCase(),out=[];favGroups().forEach(function(g){var rows=g[1].filter(function(o){return can(o,loc);});if(rows.length)out.push([g[0],rows]);});return out;}

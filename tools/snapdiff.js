@@ -116,7 +116,7 @@ async function snap(html,states,opt){opt=opt||{};const days=opt.days||3,sits=opt
 /* A-104: the full comparison opens thousands of windows; one process per build and profile keeps the memory flat (a single
    process reached 6 GB). Each child snaps one profile of one build and hands its results back as a file. */
 function kid(file,sf,si,opt){return new Promise((res,rej)=>{const of=path.join(os.tmpdir(),'snapdiff-out-'+process.pid+'-'+H(file)+'-'+si+'.json');
-  const ch=cp.spawn(process.execPath,[__filename,'--kid',file,sf,String(si),JSON.stringify(opt),of],{stdio:['ignore','ignore','pipe']});let err='';ch.stderr.on('data',d=>{err=(err+d).slice(-2000);});
+  const ch=cp.spawn(process.execPath,['--max-old-space-size=1536',__filename,'--kid',file,sf,String(si),JSON.stringify(opt),of],{stdio:['ignore','ignore','pipe']});let err='';ch.stderr.on('data',d=>{err=(err+d).slice(-2000);});
   ch.on('error',rej);ch.on('close',code=>{let r=null;try{r=JSON.parse(fs.readFileSync(of,'utf8'));}catch(e){}fs.rmSync(of,{force:true});
     if(!r)return rej(new Error('snapshot process for profile '+si+' ended with code '+code+': '+err));if(code)r.errs++;res(r);});});}
 async function snapKids(file,sf,n,opt){const out=new Map();let errs=0;for(let si=0;si<n;si++){const r=await kid(file,sf,si,opt);r.out.forEach(e=>out.set(e[0],e[1]));errs+=r.errs;}return {out,errs};}
