@@ -2733,7 +2733,7 @@ function weekPlan(){var k=wkKey();if(WK.plan&&WK.key===k)return WK.plan;
     var SV=[ODC,CWC,RHC,IDI,TDI],fk=function(C){return C&&C.L===lg0&&C.D===D0&&C.n===lg0.length&&C.last===lg0[lg0.length-1]?Object.assign({},C,{L:D.logs,D:D}):C;};
     ODC=fk(ODC);CWC=fk(CWC);RHC=fk(RHC);IDI=fk(IDI);TDI=fk(TDI);if(CWC!==SV[1])CWC.r={};if(RHC!==SV[2])RHC.m={};
     for(var i=0;i<7;i++){var s=addD(T0,i);TODAY=s;updNames();var dy=day(s),c=ctx(s),td=onDay(s).filter(isTrain),e;
-      if(i===0&&td.length){var l=td[td.length-1];e={id:l.id,done:1,leg:legLog(l)};}
+      if(i===0&&td.length){var l=td[td.length-1];e={id:l.id,done:1,leg:legLog(l)};if(isRun(l)&&l.km>0)e.km=l.km;}
       else if(pauseOn(s)){e={id:"RS",pause:1,why:"Training paused."};}
       else if(i===0&&dy.ex&&own(EXA,dy.ex)){var xl=wkLog("EX",s,c);xl.lg=dy.ex!=="u"?1:0;xl.xa=dy.ex;addLog(xl);e={id:"EX",why:"",leg:!!xl.lg,min:xl._min,goal:xl._goal,vs:xl.vs};delete xl._min;delete xl._goal;}
       else if(i===0&&foDay(dy)){var fid=foId(dy.fo,s),fl=wkLog(fid,s,c);addLog(fl);e={id:fid,why:"",fo:dy.fo,leg:legLog(fl),min:fl._min,goal:fl._goal,vs:fl.vs};delete fl._min;delete fl._goal;}/* A-088: today's own focus choice */
@@ -2741,7 +2741,7 @@ function weekPlan(){var k=wkKey();if(WK.plan&&WK.key===k)return WK.plan;
         if(r.btn==="train"&&id!=="RS")id=recTrain(s,D.loc,i===0&&dy.noKick).id;
         else if(r.btn==="train"&&D.loc==="h")id=recTrain(s,"h",i===0&&dy.noKick).id;
         var lg=wkLog(id,s,c);addLog(lg);
-        e={id:id,why:r.why,leg:legLog(lg),min:lg._min,goal:lg._goal,vs:lg.vs};delete lg._min;delete lg._goal;}
+        e={id:id,why:r.why,leg:legLog(lg),min:lg._min,goal:lg._goal,vs:lg.vs};if(isRun(lg))e.km=lg.km;delete lg._min;delete lg._goal;}/* A-109 (I-91): the run distance planned for that day */
       e.d=s;e.name=e.pause?W("paused"):NAMES[e.id];e.kick=isKick(s);e.dl=dlWk(s,c);e.run=e.id==="RE"||e.id==="RH"||e.id==="RI";e.rest=e.id==="RS";out.push(e);}
   }finally{D=D0;TODAY=T0;WK.sim=false;if(typeof SV!=="undefined"&&SV){ODC=SV[0];CWC=SV[1];RHC=SV[2];IDI=SV[3];TDI=SV[4];}updNames();}
   WK.key=k;WK.plan=out;return out;}
@@ -2753,7 +2753,9 @@ function wkNoMin(t){t=String(t||"").replace(/^\s*\d+(?:[–-]\d+)?\s*(?:min|minu
   var p=t.split(". "),o=[];p.forEach(function(x,i){var y=i<p.length-1?x+".":x;if(y&&!WKMRX.test(y))o.push(y);});return o.join(" ");}
 function wkFirst(t){var g=wkNoMin(t).split(". ")[0];return g?(/[.!?]$/.test(g)?g:g+"."):"";}
 function wkInfo(e){var nm=String(e.name||"").replace(/\s*·\s*\d+\s*min\b.*$/,"");
-  if(e.run){var ri=runInfo(e.id),h=ri.h;if(WKMRX.test(h))h=fmtKg(runPlan(e.id).km)+" km "+(e.id==="RE"?"easy":e.id==="RI"?"intervals":(longMode()?"long run":"hard"));return {name:nm,goal:wkFirst(ri.p),dur:h};}
+  if(e.run){var ri=runInfo(e.id),h=ri.h,kd=e.id==="RE"?"easy":e.id==="RI"?"intervals":(longMode()?"long run":"hard");
+    /* A-109 (I-91): the distance comes from this day's plan entry (e.km, planned in the simulation on that day), never from today's runPlan */
+    if(e.km>0)h=fmtKg(e.km)+" km "+kd;else if(WKMRX.test(h))h=kd.charAt(0).toUpperCase()+kd.slice(1);return {name:nm,goal:wkFirst(ri.p),dur:h};}
   if(e.id==="KI")return {name:nm,goal:"Your class, with mobility before and after.",dur:"class + mobility"};
   return {name:nm,goal:wkNoMin(e.goal),dur:""};}
 /* ================= Morning routine (home, mat, right after waking) =================
@@ -4364,7 +4366,7 @@ function badFile(){var a=document.createElement("a");a.href=URL.createObjectURL(
 function badFix(){var b=null;try{b=cleanImport(BAD.v);}catch(x){}if(!b){D._msg="Nothing could be read from this data.";render();return;}b.onb=true;applyState(b,"start","Repaired: "+b.logs.length+" "+(b.logs.length===1?"entry":"entries")+" kept.",false);}
 function render0(){
   updNames(); applyTheme(); setTimeout(wake,0);
-  var c=ctx(TODAY),d=new Date();
+  var c=ctx(TODAY),d=pd(TODAY);/* A-109 (I-78): the header date is the app day (TODAY), not the system clock */
   document.getElementById("subline").textContent=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()]+" "+d.getDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]+" · Week "+c.week+" · "+accWord(c.acc);
   var top={morgen:"start",train:"start",run:"start",kick:"start",other:"start",own:"verlauf",favs:D._favFrom==="mehr"?"mehr":"start"}[D.tab]||D.tab;
   document.getElementById("nav").innerHTML=D.onb?tabs().map(function(t){return '<button type="button" data-tab="'+t[0]+'" class="'+(top===t[0]?"on":"")+'"'+(top===t[0]?' aria-current="page"':'')+'>'+t[1]+'</button>';}).join(""):"";

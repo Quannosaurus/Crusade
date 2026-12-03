@@ -56,7 +56,7 @@ function badFile(){var a=document.createElement("a");a.href=URL.createObjectURL(
 function badFix(){var b=null;try{b=cleanImport(BAD.v);}catch(x){}if(!b){D._msg="Nothing could be read from this data.";render();return;}b.onb=true;applyState(b,"start","Repaired: "+b.logs.length+" "+(b.logs.length===1?"entry":"entries")+" kept.",false);}
 function render0(){
   updNames(); applyTheme(); setTimeout(wake,0);
-  var c=ctx(TODAY),d=new Date();
+  var c=ctx(TODAY),d=pd(TODAY);/* A-109 (I-78): the header date is the app day (TODAY), not the system clock */
   document.getElementById("subline").textContent=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()]+" "+d.getDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]+" · Week "+c.week+" · "+accWord(c.acc);
   var top={morgen:"start",train:"start",run:"start",kick:"start",other:"start",own:"verlauf",favs:D._favFrom==="mehr"?"mehr":"start"}[D.tab]||D.tab;
   document.getElementById("nav").innerHTML=D.onb?tabs().map(function(t){return '<button type="button" data-tab="'+t[0]+'" class="'+(top===t[0]?"on":"")+'"'+(top===t[0]?' aria-current="page"':'')+'>'+t[1]+'</button>';}).join(""):"";
