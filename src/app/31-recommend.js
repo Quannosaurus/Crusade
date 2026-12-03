@@ -204,10 +204,28 @@ function i80(s,h,kickT,cb,mS){if(!(h.KC>=mS)||kickT||h.oaY||painU("kc")||h.strY|
    end up on the leg day's slot */
 function i80Pend(s,h){var w0=blkStart(s),up=false,kc=false;for(var i=D.logs.length-1;i>=0;i--){var l=D.logs[i];if(l.d<w0)break;if(l.d>=s||l.bl)continue;if(l.id==="KA"||l.id==="KB")up=true;if(l.id==="KC")kc=true;}
   return up&&!kc&&!painU("kc");}
+/* A-105: recAll0 in named steps. Q carries what the steps share (the day's facts, then the weights, the candidates and what the
+   guards need); the steps run in the order of the old function and the early returns are the old ones. */
 function recAll0(s,noKick,noPause){
   if(!noPause&&pauseOn(s))return {btn:"pause",id:"RS",pause:1,why:D.pause.why==="ill"?"Training paused: get well first. No plan until you resume or log a session.":"Training paused. No plan until you resume or log a session."};
   var h=hist(s),c=ctx(s),td=onDay(s),F=D.focus,kickT=isKick(addD(s,1)),cb=cbInfo(s);
   var gd=goalDay(s,td);if(gd)return gd;
+  var Q={s:s,h:h,c:c,td:td,F:F,kickT:kickT,cb:cb};
+  var r0=raStop(Q,noKick);if(r0)return r0;
+  var strOK=!h.strY&&!h.strToday&&(F!=="run"||h.str7<2);
+  /* P-7: a comeback week stands in for a deload week (it is light already and has no tests). */
+  Q.strOK=strOK;
+  r0=raDeload(Q);if(r0)return r0;
+  raWeights(Q);raCands(Q);raGuards(Q);
+  var C=Q.C,i80w=Q.i80w;
+  C.sort(function(a,b){return b.sc-a.sc;});
+  if(C.length){var w=C[0];return i80w&&w.id==="KC"?{btn:w.btn,id:w.id,why:w.why,i80:1}:{btn:w.btn,id:w.id,why:w.why};}
+  if(h.skN<h.skT&&!gymSkOff()) return skPick(h,"Weekly goals are met. Skill training only "+h.skN+"× in 7 days, the goal is "+h.skT+".");
+  if(F!=="str"&&h.runs7<3&&h.run>=2&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:"Third run of the week, easy."};
+  return {btn:"train",id:"RS",why:"All weekly goals are met. Today mobility."};
+}
+/* the days that stand before every weighing: kickboxing, strength done today, rest day, hard days behind us */
+function raStop(Q,noKick){var s=Q.s,h=Q.h,td=Q.td;
   if(isKick(s)&&!noKick&&!td.some(function(l){return l.id==="KI";})) return painU("kick")?{btn:"kick",id:"KI",pain:1,why:"Kickboxing day, but knee or ankle is on the pain list. Better skip it today (one tap below), or only train what stays pain-free."}:{btn:"kick",id:"KI",why:"Today is kickboxing day."};
   /* A-035: once today's strength session is logged, the day stays a strength day: no run is recommended any more (an extra
      easy run stays possible via "+ Easy run"). */
@@ -217,8 +235,10 @@ function recAll0(s,noKick,noPause){
   if(h.limitY) return easyPick(h,"Yesterday was at the limit.");
   if(h.lim7>=3&&h.RS>=3) return {btn:"train",id:"RS",why:"Three hard sessions at the limit in 7 days: today is a rest day with light mobility. Progress happens while you recover."};
   if(h.hardRun>=3) return easyPick(h,"Three hard days in a row.");
-  var strOK=!h.strY&&!h.strToday&&(F!=="run"||h.str7<2);
-  /* P-7: a comeback week stands in for a deload week (it is light already and has no tests). */
+  return null;
+}
+/* deload week (a comeback week stands in for it): its own plan */
+function raDeload(Q){var s=Q.s,h=Q.h,c=Q.c,F=Q.F,cb=Q.cb,strOK=Q.strOK;
   if(c.cyc===6&&!gNear(s)&&!cb.on){
     if(strOK&&h.DL>=6&&h.TE>=6) return {btn:"train",id:"DL",why:"Week "+c.week+" is a deload week."};
     var teOK=strOK&&h.TE>=6&&h.DL>=2&&!cb.noTest&&!painU("test"),gte=teOK&&gymTestAll("TE")?gymTest("TE").replace(/ today without the .*? – /," waits: "):"";/* A-092: only a Test session with no test left waits */
@@ -226,12 +246,20 @@ function recAll0(s,noKick,noPause){
     if((F!=="str"||gRun())&&h.RE>=2&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:(gte?gte+" ":"")+"Deload week: easy running only."};
     return easyPick(h,(gte?gte+" ":"")+"Deload week.");
   }
-  var C=[],W={bal:{KA:10,KB:9,C:8,RH:7,RE:6,RI:0},str:{KA:10,KB:9,C:9,RH:0,RE:0,RI:0},run:{KA:7,KB:6,C:7,RH:8,RE:9,RI:8}}[F]||{},mS=F==="str"?4:6;
+  return null;
+}
+/* weights per focus, emphasis and run goal; the candidate list starts empty */
+function raWeights(Q){var F=Q.F;
+  var W={bal:{KA:10,KB:9,C:8,RH:7,RE:6,RI:0},str:{KA:10,KB:9,C:9,RH:0,RE:0,RI:0},run:{KA:7,KB:6,C:7,RH:8,RE:9,RI:8}}[F]||{},mS=F==="str"?4:6;
   var em0=emph();
   if(em0==="lower"||em0==="glutes"){W={KA:W.KA-1,KB:W.KB-1,C:(W.C||8)+3,RH:W.RH,RE:W.RE,RI:W.RI};}
   else if(em0==="upper"){W={KA:W.KA+1,KB:W.KB+1,C:Math.max(1,(W.C||8)-2),RH:W.RH,RE:W.RE,RI:W.RI};}
   /* Run goal (P-2): at least 2 runs a week, one of them long, also with the strength focus; time goals add one fast run. */
   var gr=gRun();if(gr){W={KA:W.KA,KB:W.KB,C:W.C,RH:Math.max(W.RH||0,7),RE:Math.max(W.RE||0,6),RI:GOALS[gr].g==="t"?Math.max(W.RI||0,6):W.RI};}
+  Q.W=W;Q.mS=mS;Q.em0=em0;Q.gr=gr;Q.C=[];
+}
+/* the candidates: strength sessions (with the Skill Trial and the leg day before it), runs */
+function raCands(Q){var s=Q.s,h=Q.h,c=Q.c,F=Q.F,cb=Q.cb,kickT=Q.kickT,strOK=Q.strOK,W=Q.W,mS=Q.mS,em0=Q.em0,gr=Q.gr,C=Q.C;
   function add(id,btn,wt,since,ok,why,min){ if(wt&&ok&&since>=(min||6)) C.push({id:id,btn:btn,sc:wt*cap(since)/7,why:why}); }
   var hardOK=!h.kcY&&!h.ranToday&&!kickT&&!h.oaY&&!cb.noHard&&!h.beg;
   /* Skill Trial every 14 ± 2 days for every emphasis (P-3, A-024): it takes the slot of the more due of Pull & push / Volume day (KA/KB), never
@@ -254,6 +282,10 @@ function recAll0(s,noKick,noPause){
   add("RI","run",W.RI,h.RI,hardOK&&h.RH>=2&&h3,"Intervals "+ago(h.RI)+".",5);
   add("RE","run",W.RE,h.RE,kmOK&&!h.ranToday&&h.runs7<(F==="run"?5:3),"Easy run "+ago(h.RE)+".",F==="run"?2:3);
   if(gr&&h.kmOK&&h.runs7<2&&!h.ranToday&&h.run>=2&&!C.some(function(x){return x.btn==="run";})&&!strOK) C.push({id:"RE",btn:"run",sc:0.1,why:"Your goal needs 2 runs a week. Today an easy one."});
+  Q.lowE=lowE;Q.chAB=chAB;Q.i80w=i80w;Q.lm=lm;
+}
+/* week guards and the order of the trial and the leg day: they change the scores of the candidates */
+function raGuards(Q){var s=Q.s,h=Q.h,c=Q.c,F=Q.F,lowE=Q.lowE,chAB=Q.chAB,i80w=Q.i80w,lm=Q.lm,C=Q.C;
   /* Week guard (P-6): run steering may push strength out at the end of a training week. On its last 2 days a still
      missing leg session (≥ 2 per week) or, with lower/glutes, a missing Legs & full body (KC) gets priority over a run; in long-run
      mode a missing long run gets priority too. */
@@ -275,11 +307,7 @@ function recAll0(s,noKick,noPause){
   if(chAB&&(chGap(s,h)>=14||F==="run")){var rmx=0;C.forEach(function(x){if(x.btn==="run"?chGap(s,h)>=14:(F==="run"&&x.id!=="CH"))rmx=Math.max(rmx,x.sc);});C.forEach(function(x){if(x.id==="CH"&&x.sc<=rmx)x.sc=rmx+0.01;});}
   /* A-088 (I-80): the leg day goes first */
   if(i80w){var kcx=C.filter(function(x){return x.id==="KC";})[0];if(kcx){var mx=0;C.forEach(function(x){if(x!==kcx)mx=Math.max(mx,x.sc);});kcx.sc=Math.max(kcx.sc,mx+0.01);}}
-  C.sort(function(a,b){return b.sc-a.sc;});
-  if(C.length){var w=C[0];return i80w&&w.id==="KC"?{btn:w.btn,id:w.id,why:w.why,i80:1}:{btn:w.btn,id:w.id,why:w.why};}
-  if(h.skN<h.skT&&!gymSkOff()) return skPick(h,"Weekly goals are met. Skill training only "+h.skN+"× in 7 days, the goal is "+h.skT+".");
-  if(F!=="str"&&h.runs7<3&&h.run>=2&&!h.ranToday&&h.kmOK) return {btn:"run",id:"RE",why:"Third run of the week, easy."};
-  return {btn:"train",id:"RS",why:"All weekly goals are met. Today mobility."};
+  Q.C=C;
 }
 function recTrain(s,loc,noKick){
   var r=recAll(s,noKick,true),h=hist(s),c=ctx(s),strOK=!h.strY&&!h.strToday&&!h.rhY&&!h.limitY&&h.hardRun<3;
