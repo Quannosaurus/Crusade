@@ -22,6 +22,8 @@ A personal training app (calisthenics, gym, running, mobility, kickboxing days) 
 | `tools/record-fixture.js` | Re-records `tests/fixtures/t31-nogoal.json` and prints the changed days per profile by kind (session type / exercises / order / estimate only); `--check` writes nothing. Only with a documented rule change (A-034) |
 | `tools/snapdiff.js` | Refactoring proof (A-099): builds a base commit and compares what both builds plan, see **Refactoring proof** |
 | `tools/clickdiff.js` | Click proof (A-103): builds a base commit and compares what every tap does in both builds, see **Refactoring proof** |
+| `tools/savediff.js` | Save proof (A-105): builds a base commit and compares what `saveTrain` stores in both builds, see **Refactoring proof** |
+| `tools/impdiff.js` | Import proof (A-105): builds a base commit and compares what `parseBk`/`cleanImport` accept, drop and repair in both builds, see **Refactoring proof** |
 | `tests/` | Playwright/JSDOM tests, `tests/run.sh` runs all of them, `tests/README.md` lists every test and the retired numbers |
 | Repo root | **Generated** – never edit by hand, only via `tools/build.py` |
 
@@ -61,6 +63,24 @@ refactoring changed behaviour, or the order is a rule change and says so. `t99` 
 mutations seen). **A-104:** 15 more situations make every replacement search fire (wide Never lists also with Field kit and at home without gear, bare rooms, pain with Field kit and at home, additions with pain / with a bare room, Train together at home, with kit and with pain; 3,096 comparisons), and the report counts them: `replacements, units (items)` per mark – `never`/`pain`/`gym`/`together` as `:cat` (catalogue), `:pool` (Field kit pool) or `:warm`, `kit:pool`, `dedup:cat`, `add-pain`/`add-gym` (`:form` another form, `:cat`), `add-gone`; an order that touches a search names these numbers (each search ≥ 100 units; the pool steps of Never and Train together stay rare: 4 and 9). The full run starts one process per build and profile (a single process reached 6 GB and was killed; now about 2.7 GB, 160 s). **Click proof (A-103):** an order that changes the event handlers also runs `node tools/clickdiff.js <commit before the order>` (about 6 minutes): it must end with `0 differences` and name the actions not reached (now `isoup`, `nxv`: they show only at the top of a hold or bodyweight range). The tool crawls on the base build – 11 states (fresh onboarding, Captain and Partner after 52 weeks, gym profiles, pause with a stored secret-theme key, pain on a kickboxing day, an open import preview, Train together, two damaged storages), every tab, the training page per unit, cards and dialogs up to 4 taps deep, the first and the last element of each kind (action + `data-k`/`-v`/`-m`/value; the Captain's variants share his counter) – and replays every tap on the working build: a fresh window, the page set up, the tap (inputs and selects get a change), a second tap when the element is still there; it compares all of localStorage, the body HTML and class, the focused element, the scroll calls and the runtime errors after each tap. Dates are frozen at the test day. `--only <states>`, `--weeks n`, `--quick`, `--html <a> <b>`. `t100` checks the tool (same build = 0, four mutations seen). The command line restarts itself with a small heap limit (`--max-old-space-size=1536`), so V8 collects closed windows in time (1.2 GB instead of 5.6 GB). jsdom frees a closed window only once the event loop turns, so the tool waits a tick after each window
 and lets the JSDOM guard drop it (`release(w)` in `tests/domguard.js`); a test that opens hundreds of windows in one synchronous
 loop runs out of memory.
+**Function splits (A-105):** an order that splits a large function into steps (as `saveTrain`, `cleanImport`, `recAll0` were) also runs
+the two proofs that read what it stores: `node tools/savediff.js <commit before the order>` (about 40 s) – 4 profiles (Captain,
+Partner lower, Partner glutes, Runner) over 20 weeks; every day follows `recAll`, every strength day is logged through `saveTrain`
+(244 logs), and a fixed rota of days switches on Tired, Limited time, Hold, Field kit, a gym profile, home, pain, Never, additions,
+the focus choice, Express, Train together (read from the day's own code), weight per set, bar lifts and a goal (merged trial set);
+after each log the whole state `D`, the stored text and the new entry must be equal in both builds, and the tool reports what the
+logs reached (a situation under its minimum is an error: `NEED`) – and `node tools/impdiff.js <commit before the order>` (about
+2 min): build A writes the backups of the four profiles (26 weeks, every optional field set at least once, so each marker block
+of `cleanImport` has something to read) and 3,957 variants (every top-level key dropped or set to hostile values – null, text,
+numbers, lists, prototype keys –, hostile fields and entries in the log, the stores, old v1/v2 shapes, broken and oversize texts, one text over
+`LOGMAX`); both builds read each text through `parseBk` and `cleanImport`, the results and `cut` must be equal, a second import of a
+result must give the same result, and a state loaded in each build must export the same text (`bkTs` left out). Both end `0 differences`.
+The splits keep the old order and the old text of every statement: what the steps share travels in one explicit object (`X` in
+`saveTrain` – the arrays are the old ones, `nSets` and `lgN` are fields; `Q` in `recAll0`), `cleanImport`'s steps take the backup `n` and
+the new state `b`; the `/*A-0xx>*/ … /*<A-0xx*/` markers stand verbatim around their fields. Steps: `saveTrain` = `stBegin`, `stBlocks` →
+`stItem` → `stIso`/`stTest`/`stLift` (`stRec` for records), `stAbs`, `stSkills`, `stEntry`, `stFavAsk`; `cleanImport` = `ciBasics`,
+`ciLogs` → `ciLog`, `ciStores`, `ciGyms`, `ciLists`, then `migKeys`/`migNames`; `recAll0` = `raStop`, `raDeload`, `raWeights`,
+`raCands`, `raGuards`, then the sort and the answer.
 
 ## Naming
 The app speaks its own language. **No terms from other training programmes, templates, brands or authors** in display texts
@@ -97,7 +117,7 @@ Internal IDs and data keys never change, only the display name:
 ## Map of `src/app/` (A-096)
 | Part | Contents |
 |---|---|
-| `00-storage.js` | wrapper start, embedding guard, dates, `fresh`, `load`, migrations (`migTitles`, `migNames`, `migKeys` with `migName`/`migSum`/`migKeyOf`; their tables `MIGN`/`MIGS`/`MIGK`/`MIGKX` too), `cleanImport`, backup, restore |
+| `00-storage.js` | wrapper start, embedding guard, dates, `fresh`, `load`, migrations (`migTitles`, `migNames`, `migKeys` with `migName`/`migSum`/`migKeyOf`; their tables `MIGN`/`MIGS`/`MIGK`/`MIGKX` too), `cleanImport` (steps `ciBasics`, `ciLogs`, `ciLog`, `ciStores`, `ciGyms`, `ciLists`; A-105), backup, restore |
 | `10-catalogue.js` | building blocks `P`/`F`/`I`/`T`, equipment, Field kit, gym profiles (`gymReq`), catalogue (`GYMX…`, `favCatalog`), patterns |
 | `20-sessions.js` | names, load estimate (`logMin`, `loadStat`), `postBlocks`, `S()`/`S1()` – the session pipeline |
 | `21-express.js` · `22-together.js` | Express · Train together |
@@ -105,7 +125,7 @@ Internal IDs and data keys never change, only the display name:
 | `24-design.js` | duration: `estMin`, `design`/`design0`, fill steps |
 | `25-plans.js` | the plans `S0`, Core Blitz |
 | `30-progression.js` | targets from the entries, step ladder |
-| `31-recommend.js` | accent blocks, readiness, pause and comeback, history (`hist`), the recommender (`recAll`/`recAll0`, `i80`, `recTrain`, `easyPick`, `chGap`/`chDue`, `restDue`) |
+| `31-recommend.js` | accent blocks, readiness, pause and comeback, history (`hist`), the recommender (`recAll`/`recAll0` in steps `raStop`, `raDeload`, `raWeights`, `raCands`, `raGuards`; `i80`, `recTrain`, `easyPick`, `chGap`/`chDue`, `restDue`) |
 | `32-volume.js` | set band, `bandFit`, `planDedup`, `swapOpts`, `bandSwap`, `peakGuard`, Core Blitz choice (`absFor`) |
 | `40-routines.js` | morning routine, cool-down |
 | `50-item.js` | the exercise row `itemHTML`, `rounds` |
@@ -115,7 +135,7 @@ Internal IDs and data keys never change, only the display name:
 | `53-words.js` | themes and UI words |
 | `54-stats.js` | ranks, honours, statistics, Status, `rescue` |
 | `55-more.js` | gym UI, More, `render0`/`render` |
-| `60-log.js` | saving entries (`saveTrain`, past day) |
+| `60-log.js` | saving entries (`saveTrain` in steps `stBegin` … `stFavAsk`, A-105; past day) |
 | `61-import.js` | activity file import (FIT, ZIP, preview) |
 | `62-events.js` | the click table `ACT` and the click handler that reads it (A-103), the change handler |
 | `63-boot.js` | timers, first render, test hook, wrapper end |
