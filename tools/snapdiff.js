@@ -71,7 +71,33 @@ const SIT={
   together_kit_pain:{set(k,D,dy){D.opt.tg=true;dy.kit=true;D.kit=[];D.pain={s:true,w:true};},units:TGU},
   together_home_pain:{set(k,D,dy,x){D.opt.tg=true;D.loc='h';D.pain={s:true,k:true};},units:TGU},
   together_bare_never:{set(k,D,dy,TD){D.opt.tg=true;D.loc='h';Object.keys(D.home).forEach(q=>D.home[q]=false);D.skills={hs:false,mu:false,ls:false,fl:false,pl:false};D.never=['Push-ups','Bodyweight squats','Pike push-ups'];},units:TGU},
+  /* A-106: a goal anchor whose pattern the emphasis trains (M-3: the emphasis gives – gan, gsw, gcut) and the taper week before a
+     goal date; profiles without a leg emphasis take "lower" here, so the step fires in every profile */
+  goal_anchor:{set(k,D,dy,TD){goalSet(k,D,TD,D.emph==='glutes'?'ht':'sq');},units:STRU},
+  goal_anchor_rdl:{set(k,D,dy,TD){goalSet(k,D,TD,'rdl');},units:STRU},
+  goal_taper:{set(k,D,dy,TD){goalSet(k,D,TD,D.emph==='glutes'?'ht':'sq',addD(TD,4));},units:STRU},
+  goal_anchor_lower_ht:{set(k,D,dy,TD){D.emph='lower';goalSet(k,D,TD,'ht');},units:STRU},
+  /* many favourites of every pattern: the favourites block goes down to 2 (trim) */
+  favourites:{set(k,D){D.fav=FAVS.slice();},units:STRU},
+  /* the 7-day sums near their limits (a heavy session yesterday, heavier from day to day): the peak steps have to work in every
+     pattern; with many favourites the peak stays with the note "favourite", with a lighter day before a favourite gives a set (it.pkf) */
+  peak_logs:{set(k,D,dy,TD){peakLog(D,TD);},units:STRU},
+  peak_logs_favourites:{set(k,D,dy,TD){D.fav=FAVS.slice();peakLog(D,TD);},units:STRU},
+  peak_logs_goal:{set(k,D,dy,TD){goalSet(k,D,TD,'rdl');peakLog(D,TD);},units:STRU},
+  peak_light_favourites_lower:{set(k,D,dy,TD){D.emph='lower';D.fav=FAVS.concat(FAVG);peakLog(D,TD,1);},units:STRU},
+  goal_anchor_lower_rdl:{set(k,D,dy,TD){D.emph='lower';goalSet(k,D,TD,'rdl');},units:STRU},
+  goal_anchor_ht_home:{set(k,D,dy,TD){D.emph='lower';D.loc='h';goalSet(k,D,TD,'ht');},units:STRU},
+  /* a bare profile at the gym (no favourites, no emphasis, no skills): the base fill has to bring the session to 60 min */
+  bare:{set(k,D){bareSet(D);},units:STRU},
+  bare_focus_legs:{set(k,D,dy){bareSet(D);dy.fo='l';},units:['KA','KB','KC']},
+  bare_focus_upper:{set(k,D,dy){bareSet(D);dy.fo='u';},units:['KA','KB','KC']},
 };
+const FAVS=['Barbell hip thrust','Romanian deadlift','Pull-ups','Dips','Barbell back squat','Leg extension','Hanging leg raises','Dumbbell lateral raises','Barbell bench press','Leg press'];
+const FAVG=['Goblet box squat','Machine hip extension','Barbell glute bridge','Seated good mornings','Dumbbell curtsy lunges','Dumbbell step-ups'];
+function peakLog(D,TD,light){const o=Math.max(1,Math.round((Date.parse(TD)-Date.parse(END))/864e5)),n=light?1+2*o:4+4*o;D.logs.push({d:addD(TD,-1),id:'KB',t:'KB',rpe:6,min:70,vm:4,vs:{pull:n,push:n,legs:n,hinge:n,core:Math.round(n/2)}});}
+function bareSet(D){D.loc='g';D.fav=[];D.emph='bal';D.skills={hs:false,mu:false,ls:false,fl:false,pl:false};}
+function goalSet(k,D,TD,key,date){if(D.emph!=='glutes'&&D.emph!=='lower')D.emph='lower';const c=k.goalCur(key);D.goal={k:key,v:k.goalDef(key),b:c,s:TD,h:[[TD,c]]};if(date)D.goal.d=date;
+  D.goal.st=k.goalPos(D.goal).done;D.goal.s0=D.goal.st;}
 /* every form of the first n main exercises of each unit as the state stands, plus the first w warm-up names */
 function neverList(k,TD,ids,n,w){const L=[];ids.forEach(id=>{const s=k.S(id,k.ctx(TD));let c=0;s.blocks.forEach(b=>{if(b.cool)return;
     if(b.warm){b.items.slice(0,w).forEach(it=>(it.opts||[]).forEach(o=>L.push(o.n)));return;}
@@ -148,6 +174,19 @@ function marks(A){const res={};const hit=(u,m)=>{u[m]=(u[m]||0)+1;};
       if(it.nx)hit(u,'never'+src);if(it.px)hit(u,'pain'+src);if(it.gyx)hit(u,'gym'+src);if(it.tgx)hit(u,'together'+(it.kx||/^mx_/.test(it.k||'')?':pool':':cat'));if(it.ddx)hit(u,'dedup:cat');
       if(it.kx&&!it.nx&&!it.px&&!it.gyx&&!it.tgx)hit(u,'kit:pool');}));
     Object.keys(u).forEach(m=>{const r=res[m]=res[m]||[0,0];r[0]++;r[1]+=u[m];});});return res;}
+/* A-106: in how many units does each trim, band, peak and fill step of the session design leave its mark? Read from the marks the
+   steps write (b = block, it = item, s = session): the band-raised round given back (b.vb0), accessory and Shoulder stability in
+   their compact form (b.accm, b.shm), favourites down to 2 or 1, the goal anchor step (it.gan, it.gsw, it.gcut), the taper, frozen
+   rounds and sets (b.tr, it.ts), band swap and leave-out (it.bx, it.bd), the peak steps (it.sw swap, it.pkd leave-out, it.pkf
+   favourite set, s.pkx by the floor that stopped a peak) and the fill blocks (b.fil by kind). A step under MINSTEP units is named. */
+const MINSTEP=50;
+function steps(A){const res={};
+  A.forEach((v,key)=>{if(v[0]!=='{'||key.split('|')[1]==='rec')return;let s;try{s=JSON.parse(v);}catch(e){return;}if(!s||!Array.isArray(s.blocks))return;const u={};
+    if(s.taper)u.taper=1;if(s.pkx)Object.keys(s.pkx).forEach(q=>{u['pkx:'+s.pkx[q]]=1;});
+    s.blocks.forEach(b=>{if(!b)return;if(b.vb0)u.vb0=1;if(b.accm)u.accm=1;if(b.shm)u.shm=1;if(b.tr!=null&&!b.warm&&!b.cool)u.tr=1;if(b.fil)u['fil:'+b.fil]=1;
+      if(b.fav&&/^2 today/.test(b.info||''))u.fav2=1;if(b.fav&&/^1 today/.test(b.info||''))u.fav1=1;
+      (b.items||[]).forEach(it=>{if(!it)return;['ts','gan','gsw','gcut','bx','bd','sw','pkd','pkf'].forEach(m=>{if(it[m]!=null)u[m]=1;});});});
+    Object.keys(u).forEach(m=>{res[m]=(res[m]||0)+1;});});return res;}
 function buildCommit(commit){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'snapdiff-'));
   cp.execSync('git archive '+JSON.stringify(commit)+' | tar -x -C '+JSON.stringify(dir),{cwd:R,stdio:['ignore','ignore','inherit'],shell:'/bin/sh'});
   cp.execSync('python3 tools/build.py',{cwd:dir,stdio:['ignore','ignore','inherit']});return {dir,file:path.join(dir,'.build/index.html')};}
@@ -159,17 +198,19 @@ async function run(fileA,fileB,o){o=o||{};const t0=Date.now();const hA=bootHtml(
   let a,b;try{[a,b]=await Promise.all([snapKids(fileA,sf,states.length,opt),snapKids(fileB,sf,states.length,opt)]);}finally{fs.rmSync(sf,{force:true});}
   const c=compare(a.out,b.out),cov=coverage(a.out);
   const thin=Object.keys(cov).filter(s=>cov[s][0]/cov[s][1]<MINCHG);
-  return {n:c.n,diffs:c.diffs,errs:a.errs+b.errs,cov,thin,marks:marks(a.out),ms:Date.now()-t0,A:a.out,B:b.out};}
+  return {n:c.n,diffs:c.diffs,errs:a.errs+b.errs,cov,thin,marks:marks(a.out),steps:steps(a.out),ms:Date.now()-t0,A:a.out,B:b.out};}
 
 function report(r,log){log=log||console.log;
   log('snapdiff: '+r.n+' comparisons, '+r.diffs.length+' differences, '+r.errs+' runtime errors');
   log('situations (units changed against the plain situation): '+Object.keys(r.cov).map(s=>s+' '+r.cov[s][0]+'/'+r.cov[s][1]).join(' · '));
   if(r.marks)log('replacements, units (items): '+Object.keys(r.marks).sort().map(m=>m+' '+r.marks[m][0]+' ('+r.marks[m][1]+')').join(' · '));
+  if(r.steps){log('design steps, units: '+Object.keys(r.steps).sort().map(m=>m+' '+r.steps[m]).join(' · '));
+    const few=Object.keys(r.steps).filter(m=>r.steps[m]<MINSTEP);if(few.length)log('design steps under '+MINSTEP+' units: '+few.sort().join(', '));}
   if(r.thin.length)log('situations that measure too little (< '+Math.round(MINCHG*100)+' %): '+r.thin.join(', '));
   r.diffs.slice(0,10).forEach(d=>log(' - '+d.key+'  '+d.where));
   return r.diffs.length===0&&r.errs===0&&r.thin.length===0;}
 
-module.exports={run,report,makeStates,snap,compare,coverage,marks,MINREP,firstDiff,buildCommit,newestSrc,SIT,UNITS,END,PROFILES};
+module.exports={run,report,makeStates,snap,compare,coverage,marks,steps,MINSTEP,MINREP,firstDiff,buildCommit,newestSrc,SIT,UNITS,END,PROFILES};
 
 if(require.main===module&&process.argv[2]==='--kid'){const [,,,file,sf,si,opt,of]=process.argv;
   (async()=>{const states=JSON.parse(fs.readFileSync(sf,'utf8'));const r=await snap(bootHtml(file),states,Object.assign(JSON.parse(opt),{only:+si}));
