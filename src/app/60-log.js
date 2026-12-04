@@ -34,7 +34,7 @@ function stBegin(dy){
   return {dy:dy,loc:loc,kit:kit,cbk:cbk,c:c,id:id,s:s,f:f,wts:wts,hold:hold,isoDone:isoDone,exl:exl,tv:tv,prs:prs,addN:addN,vsA:vsA,nSets:nSets,exs:exs,wsL:wsL,lgN:lgN,tgL:tgL};
 }
 function stRec(X,key,r,w,nm){var exl=X.exl,prs=X.prs;exl[key]=[r,w||0];var sc=(w||0)*1000+r,b=D.pr[key];if(b&&sc>b.sc)prs.push(nm+": "+r+(w?" × "+fmtKg(w)+" kg":""));if(!b||sc>b.sc)D.pr[key]={sc:sc,r:r,w:w||0,d:TODAY,n:nm};}
-function stBlocks(X){X.s.blocks.forEach(function(b,bi0){ if(D.short&&b.p>1) return; var bi=b.bi!=null?b.bi:bi0; b.items.forEach(function(it,ii){ stItem(X,b,bi,it,ii); });});}
+function stBlocks(X){X.s.blocks.forEach(function(b,bi0){ var bi=b.bi!=null?b.bi:bi0; b.items.forEach(function(it,ii){ stItem(X,b,bi,it,ii); });});}
 /* one item of the session: skipped, a hold, a test, a fixed item or a lift */
 function stItem(X,b,bi,it,ii){var dy=X.dy,id=X.id,loc=X.loc,c=X.c;
     var iid=id+"-"+bi+"-"+ii, v=curVar(it,loc); if(v<0||dy.skip[iid]||painHit(it.opts[v].n)) return;
@@ -97,12 +97,12 @@ function stAbs(X){var dy=X.dy,id=X.id,s=X.s,vsA=X.vsA;
 }
 /* the skills the session trained (a skill block replaced for the studio counts for nothing) */
 function stSkills(X){var s=X.s;
-  var skl=[];s.blocks.forEach(function(b){if(D.short&&b.p>1)return;if(b.items.some(function(it){return it.gsk||it.gyt;}))return;/* A-086: a skill block replaced for the studio is no skill progress */if(b.skill&&skl.indexOf(b.skill)<0)skl.push(b.skill);if(b.mu&&skl.indexOf("mu")<0)skl.push("mu");});
+  var skl=[];s.blocks.forEach(function(b){if(b.items.some(function(it){return it.gsk||it.gyt;}))return;/* A-086: a skill block replaced for the studio is no skill progress */if(b.skill&&skl.indexOf(b.skill)<0)skl.push(b.skill);if(b.mu&&skl.indexOf("mu")<0)skl.push("mu");});
   return skl;
 }
 /* the log entry: what was done, skills, tests that waited for gear, focus, Express area, readiness; returns the entry */
 function stEntry(X,absDone,skl){var dy=X.dy,id=X.id,s=X.s,c=X.c,f=X.f,vsA=X.vsA,wts=X.wts,exl=X.exl,tv=X.tv,prs=X.prs,exs=X.exs,wsL=X.wsL,lgN=X.lgN,cbk=X.cbk,tgL=X.tgL;
-  var lgo={d:TODAY,id:id,t:NAMES[id],min:s.min||0,vs:vsA,vm:VMAP,lg:(s.tg?lgN:legSets(s,c,id))>=6?1:0,rpe:f.rpe,note:(f.note||"").slice(0,300),abs:absDone?1:0,sum:wts.slice(0,4).join(", "),sk:skl,ex:exl,tv:tv,pr:prs.length};if(Object.keys(exs).length)lgo.exs=exs;if(Object.keys(wsL).length)lgo.ws=wsL;if(cbk)lgo.cb=1;if(tgL)lgo.tg=1;if(id==="CH"||id==="TE"){var gw=[];s.blocks.forEach(function(b){if(D.short&&b.p>1)return;b.items.forEach(function(it){if(it.gyt){var f=tFam(it.test);if(gw.indexOf(f)<0)gw.push(f);}});});if(gw.length)lgo.gw=gw;}/* A-092: the tests that waited for their gear */var fo1=trainId(dy).fo;if(fo1){lgo.fo=fo1;delete dy.fo;}/* A-088: the focus of an own choice */if(id==="EX"&&own(EXA,dy.ex)){lgo.xa=dy.ex;lgo.lg=dy.ex!=="u"?1:0;}/* A-081: lower and full count as a leg session, upper not */var rd0=rdDay();if(rd0&&id!=="EX")lgo.rd=rd0;addLog(lgo);if(id==="EX")delete dy.ex;
+  var lgo={d:TODAY,id:id,t:NAMES[id],min:s.min||0,vs:vsA,vm:VMAP,lg:(s.tg?lgN:legSets(s,c,id))>=6?1:0,rpe:f.rpe,note:(f.note||"").slice(0,300),abs:absDone?1:0,sum:wts.slice(0,4).join(", "),sk:skl,ex:exl,tv:tv,pr:prs.length};if(Object.keys(exs).length)lgo.exs=exs;if(Object.keys(wsL).length)lgo.ws=wsL;if(cbk)lgo.cb=1;if(tgL)lgo.tg=1;var fo1=trainId(dy).fo;if(fo1){lgo.fo=fo1;delete dy.fo;}/* A-088: the focus of an own choice */if(id==="EX"&&own(EXA,dy.ex)){lgo.xa=dy.ex;lgo.lg=dy.ex!=="u"?1:0;}/* A-081: lower and full count as a leg session, upper not */var rd0=rdDay();if(rd0&&id!=="EX")lgo.rd=rd0;addLog(lgo);if(id==="EX")delete dy.ex;
   return lgo;
 }
 /* Keep as favourite? Asked once per added exercise, on the Today page after logging. */
@@ -110,7 +110,7 @@ function stFavAsk(X){var addN=X.addN;
   var fa=D.favAsk||[];addN.forEach(function(n){if((D.fav||[]).indexOf(n)<0&&fa.indexOf(n)<0){fa.push(n);(D.favQ=D.favQ||[]).push(n);}});if(addN.length)D.favAsk=fa.slice(-200);
 }
 function saveTrain(){
-  var dy=day(); if(needRpe(dy)) return; var L0=[lvUp(),lvLo()];
+  var dy=day(); if(needRpe(dy)) return; var L0=lvl();
   var X=stBegin(dy),id=X.id,s=X.s,prs=X.prs;
   stBlocks(X);
   var absDone=stAbs(X),skl=stSkills(X);
@@ -118,7 +118,7 @@ function saveTrain(){
   var lgo=stEntry(X,absDone,skl);
   stFavAsk(X);
   D._fin={n:NAMES[id],min:s.min||0,sets:X.nSets,pr:prs.slice(0,2)};
-  afterLog(rk0,prs,lgo); var L1=[lvUp(),lvLo()],lu=[];if(L1[0]>L0[0])lu.push("Upper "+LVN[L1[0]]);if(L1[1]>L0[1])lu.push("Lower "+LVN[L1[1]]);if(lu.length&&!holdOn("str"))D._toastX=(D._toastX?D._toastX+" ":"")+"Level up: "+lu.join(" · ")+"."; finish(dy);
+  afterLog(rk0,prs,lgo); var L1=lvl();if(L1>L0&&!holdOn("str"))D._toastX=(D._toastX?D._toastX+" ":"")+"Level up: "+LVN[L1]+"."; finish(dy);
 }
 /* Log a past day (A-021): a training, run or kickboxing for one of the last 14 days ("bl":1, no exercise values).
    A training gets its leg flag and skills from the session as planned for that day (simulated like the week preview,
@@ -138,7 +138,7 @@ function saveBacklog(){var g=function(x){var e=document.getElementById(x);return
       if(!bl||o.km>bl.km){if(bl)prs.push("Longest run: "+fmtKg(Math.round(o.km*10)/10)+" km");D.pr["run:long"]={km:o.km,d:d};}}}
   else if(id!=="KI"){var T0=TODAY,sim=WK.sim;
     try{TODAY=d;WK.sim=true;updNames();o.t=NAMES[id];var c=ctx(d),ss=S(id,c),sk=[];D.kitD=D.kitD||{};
-      ss.blocks.forEach(function(bk){if(D.short&&bk.p>1)return;if(bk.skill&&sk.indexOf(bk.skill)<0)sk.push(bk.skill);if(bk.mu&&sk.indexOf("mu")<0)sk.push("mu");
+      ss.blocks.forEach(function(bk){if(bk.skill&&sk.indexOf(bk.skill)<0)sk.push(bk.skill);if(bk.mu&&sk.indexOf("mu")<0)sk.push("mu");
         if(bk.warm||bk.cool)return;bk.items.forEach(function(it){if(it.f||it.iso||it.test||!it.k||curVar(it,D.loc)<0)return;var pk=patKey(it.k);if(!D.kitD[pk]||D.kitD[pk]<d)D.kitD[pk]=d;});});
       o.lg=legSets(ss,c,id)>=6?1:0;o.sk=sk;}
     finally{TODAY=T0;WK.sim=sim;updNames();}}
@@ -157,14 +157,13 @@ function runTimes(km,mn,d){[5,10].forEach(function(x){if(km>=x&&mn>0){var t=Math
 function saveRun(){
   var dy=day(); if(needRpe(dy)) return; var rk0=rankOf(xpTotal()),nl=D.logs.length;
   var f=dy.fin,id=dy.run||runRec().id,km=lim(f.km,KMMAX),mn=lim(f.min,MINMAX);
-  /* A-044: the long run grows in the build season (+10 %) and a little in the base season (+0.5 km), holds in tempo and
-     hold; its cap is 30 % of the 4-week mean (longCap, A-053), not a fixed number; an existing longer run is not cut */
-  var rph=holdOn("run")?"hold":runPh(TODAY),lc=longCap(TODAY);
-  if(id==="RH"&&longMode()&&!(gRun()&&gTaper(TODAY))){if(f.rpe<=4&&(rph==="build"||rph==="base")&&D.runKm<lc)D.runKm=Math.min(lc,rph==="build"?Math.max(D.runKm+0.5,Math.round(D.runKm*1.1*2)/2):D.runKm+0.5);
-    else if(f.rpe<=7&&rph==="build"&&D.runKm<lc)D.runKm=Math.min(lc,D.runKm+0.5);/* A-053: "Fine" still grows a little in the build season */
+  /* A-112: the long run grows 10 % after a run rated easy, up to 30 % of the 4-week mean (longCap, A-053); an existing
+     longer run is not cut; no growth while hold is on */
+  var ho=holdOn(),lc=longCap(TODAY);
+  if(id==="RH"&&longMode()&&!(gRun()&&gTaper(TODAY))){if(f.rpe<=4&&!ho&&D.runKm<lc)D.runKm=Math.min(lc,Math.max(D.runKm+0.5,Math.round(D.runKm*1.1*2)/2));
     else if(f.rpe>=10)D.runKm=Math.max(5,D.runKm-0.5);}
-  else if(id==="RH"){ if(f.rpe<=4&&rph!=="hold"&&D.runKm<HARDMAX) D.runKm=Math.min(HARDMAX,D.runKm+0.5); else if(f.rpe>=10) D.runKm=Math.max(5,D.runKm-0.5); }
-  if(id==="RI"&&riForm(TODAY)==="i3"&&rph!=="hold"){ if(f.rpe<=6) D.runI=Math.min(8,D.runI+1); else if(f.rpe>=10) D.runI=Math.max(3,D.runI-1); }
+  else if(id==="RH"){ if(f.rpe<=4&&!ho&&D.runKm<HARDMAX) D.runKm=Math.min(HARDMAX,D.runKm+0.5); else if(f.rpe>=10) D.runKm=Math.max(5,D.runKm-0.5); }
+  if(id==="RI"&&!ho){ if(f.rpe<=6) D.runI=Math.min(8,D.runI+1); else if(f.rpe>=10) D.runI=Math.max(3,D.runI-1); }
   var prs=[];if(km&&mn){var pc=mn/km,b=D.pr["run:pace5"];if(km>=5){if(b&&pc<b.p)prs.push("Fastest 5 km+ pace: "+pace({km:km,min:mn}));if(!b||pc<b.p)D.pr["run:pace5"]={p:pc,d:TODAY};}
     runTimes(km,mn,TODAY);var bl=D.pr["run:long"];if(bl&&km>bl.km)prs.push("Longest run: "+fmtKg(Math.round(km*10)/10)+" km");if(!bl||km>bl.km)D.pr["run:long"]={km:km,d:TODAY};}
   var rlo={d:TODAY,id:id,t:NAMES[id],rpe:f.rpe,note:(f.note||"").slice(0,300),km:km===null?0:Math.round(km*100)/100,min:mn===null?0:Math.round(mn*1000)/1000,pr:prs.length};addLog(rlo);/* A-083: to the second like the edit and past-day forms (27:10 → 27.167, shown 27:10) */

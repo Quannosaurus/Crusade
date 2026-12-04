@@ -76,7 +76,7 @@ function step(k,s){const D=k.D();k.today(s);const r=k.recAll(s,false);if(r.pause
  k.today(s);D.pause={from:s,to:'',why:'pause'};const ps=s;
  for(let i=0;i<21;i++){const r=step(k,s);if(!r.pause)issue(pn+' '+s+': not paused');s=addD(s,1);}
  if(D.logs.some(l=>l.d>=ps&&l.d<s))issue(pn+': something logged during the pause');
- k.today(s);const bandB=k.vBand('pull');if(!k.D().goal||!k.plBoost())issue(pn+': plateau boost ran out over the pause (paused days counted)');
+ k.today(s);const bandB=k.vBand('pull');
  if(k.ctx(s).week!==wkBefore)issue(pn+': cycle moved over the pause '+wkBefore+' → '+k.ctx(s).week);
  // resume and train 10 days
  k.pauseEnd(s);const rs=s,rows=[];

@@ -25,7 +25,7 @@ const P=[
  {n:'6 Shift worker, irregular 1-2x/week',prof:{pull:8,dips:12,push:20,hang:40,tuck:20},focus:'bal',skills:{ls:1},kick:[],loc:'g',freq:0.2},
  {n:'7 Home only, mat only',prof:{pull:4,dips:6,push:15,hang:20,tuck:10,hsw:10},focus:'str',skills:{hs:1},kick:[],loc:'h',home:{},freq:0.6},
  {n:'8 Overachiever, daily, always at the limit',prof:{pull:12,dips:18,push:30,expl:6,mu:1,hsw:40,hsf:5,tuck:30,lsit:12,hang:60},focus:'bal',skills:{hs:1,mu:1,ls:1},kick:[2],loc:'g',freq:1,rpe:10},
- {n:'9 Busy parent, limited time, 2x/week',prof:{pull:5,dips:8,push:20,hang:30,tuck:10},focus:'bal',skills:{hs:1},kick:[],loc:'g',freq:0.3,short:true},
+ {n:'9 Busy parent, 2x/week',prof:{pull:5,dips:8,push:20,hang:30,tuck:10},focus:'bal',skills:{hs:1},kick:[],loc:'g',freq:0.3},
  {n:'10 Kickboxer 3x/week (Mo/We/Fr)',prof:{pull:7,dips:12,push:30,hang:40,tuck:20,hsw:25},focus:'bal',skills:{hs:1},kick:[1,3,5],loc:'g',freq:0.75},
 ];
 const out=[];

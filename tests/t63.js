@@ -12,7 +12,7 @@ const html=TB.html();
 const {longSim}=require('./fixtures/longsim.js');const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const rep=[];
 // names that src/app.js sets through a variable (data-a="'+act+'" …): written down here, checked as string literals
-const DYN={act:['unlock','lovekey'],a:['loc','short','kit'],'(nv?"unnever":"never")':['unnever','never'],'ae.dataset.a':[]};
+const DYN={act:['unlock','lovekey'],a:['loc','tired','kit'],'(nv?"unnever":"never")':['unnever','never'],'ae.dataset.a':[]};
 const ci=src.indexOf('document.addEventListener("click",function(e){'),chi=src.indexOf('document.addEventListener("change",function(e){');
 const click=src.slice(ci,src.indexOf('document.addEventListener("input"',ci)),change=src.slice(chi,src.indexOf('\nvar actx=null',chi));
 if(ci<0||chi<0)issue('handlers not found');

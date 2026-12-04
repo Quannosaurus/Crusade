@@ -115,7 +115,7 @@ const findIt=(k,s,key)=>{let r=null;s.blocks.forEach(b=>b.items.forEach(it=>{if(
  mk(4);if(k2.rounds(pullB,c1,'KB')!==4)issue('pull 4 sets in 7 days, cycle week 1: rounds '+k2.rounds(pullB,c1,'KB')+' (want high 4)');
  mk(10);if(k2.rounds(pullB,c1,'KB')!==3||k2.rounds(pullB,c3,'KB')!==4)issue('pull inside the band: old rule not kept');
  mk(4);D2.logs[1].rpe=10;D2.logs[1].id='KB';if(k2.rounds(pullB,c1,'KB')!==3)issue('session at the limit last time: band overrode the low count');D2.logs[1].rpe=6;
- mk(4);D2.short=true;if(k2.rounds(pullB,c1,'KB')!==3)issue('Limited time: band overrode the low count');D2.short=false;
+ 
  // a logged past day without values never feeds the band
  mk(4);D2.logs.push({d:addD(TD,-1),id:'KA',t:'KA',rpe:6,bl:1});const v0=k2.vs7(TD).pull;if(v0!==4)issue('bl log counted for the band: pull '+v0);
  // goal band and plateau boost +2 for 3 weeks
@@ -147,23 +147,15 @@ PROF.forEach(p=>{const z=boot(),k=z.k,D=setup(k,p,'2026-09-21');const wk={};
  chk('2026-09-10',{id:'KA',ex:{'gl_pull#0':[8,0]}});if(np()!==1)issue('goal anchor at the top of its range is no check: np '+np());
  chk('2026-09-11',{id:'CH'});chk('2026-09-12',{id:'TE'});if(np()!==1)issue('more than 1 check in a training week: np '+np());
  chk('2026-09-15',{id:'CH',bl:1});chk('2026-09-15',{id:'RE'});chk('2026-09-15',{id:'KI'});chk('2026-09-15',{id:'CH',cb:1});if(np()!==1)issue('bl/run/kickboxing/comeback log counted as a check: np '+np());
- chk('2026-09-16',{id:'CH'});chk('2026-09-21',{id:'CH'});if(np()!==3||D.goal.pm||k.platHTML())issue('plateau before 3 weeks: '+JSON.stringify(D.goal));
- chk('2026-09-28',{id:'TE'});if(np()!==4||D.goal.pm!=='s'||D.goal.pz!=='2026-09-28')issue('check in week 4, normal load: '+JSON.stringify(D.goal));
- let h=k.platHTML();if(!/The vow stands still/.test(h)||!/4 checks without progress/.test(h)||!/weekly sets for 3 more weeks/.test(h))issue('plateau hint (templar) '+h);
- if(k.vBand('pull')[1]!==20)issue('measure s moved the band (A-111: fixed bands)');
+ chk('2026-09-16',{id:'CH'});chk('2026-09-21',{id:'CH'});if(np()!==3||k.platHTML())issue('plateau before 3 weeks: '+JSON.stringify(D.goal));
+ /* A-112: one hint line at 3 checks and 21 days; no measure, no pm/pz/pk, no band boost */
+ chk('2026-09-28',{id:'TE'});if(np()!==4||D.goal.pm||D.goal.pz||D.goal.pk)issue('check in week 4: '+JSON.stringify(D.goal));
+ let h=k.platHTML();if(!/The vow stands still/.test(h)||!/4 checks without progress/.test(h)||!/easy week/i.test(h))issue('plateau hint (templar) '+h);
+ if(k.vBand('pull')[1]!==20)issue('the plateau moved the band');
  D.tab='start';k.render();const el=z.$('.gplat');if(!el)issue('plateau hint not on the Today page');else if(z.$$('.gplat').length!==1)issue('more than one plateau line');
  D.theme='plain';k.render();h=z.$('.gplat')?z.$('.gplat').textContent:'';if(!/^Plateau · /.test(h)||/vow|crusade|emperor/i.test(h))issue('plain theme plateau text '+h);D.theme='templar';
- chk('2026-10-05',{id:'CH'});chk('2026-10-12',{id:'CH'});if(np()!==6||D.goal.pm!=='s')issue('swap advice before 6 weeks without progress: '+JSON.stringify(D.goal));
- chk('2026-10-19',{id:'CH'});if(np()!==7||D.goal.pm!=='v'||!/Swap the variation/.test(k.platHTML()))issue('6 weeks without progress: swap the variation '+JSON.stringify(D.goal));
- D.profile.pull+=2;chk('2026-10-26',{id:'CH'});if(np()!==0||D.goal.pm||k.platHTML()||D.goal.lp!=='2026-10-26')issue('progress did not clear the plateau '+JSON.stringify(D.goal));
- // the boost ends: 3 weeks, progress inside it extends it once to at most 6 weeks, never for good
- k.today(TD);Object.assign(D.goal,{pz:addD(TD,-10)});delete D.goal.pk;D.profile.pull+=1;k.goalCheck({d:TD,id:'CH',rpe:6});if(!D.goal.pk)issue('progress inside the boost did not extend it');
- D.goal.pz=addD(TD,-30);if(!k.plBoost())issue('extended boost over after 30 days');D.goal.pz=addD(TD,-42);if(k.plBoost()||k.vBand('pull')[1]!==20)issue('boost still on after 6 weeks '+k.vBand('pull'));
- delete D.goal.pk;D.goal.pz=addD(TD,-21);if(k.plBoost())issue('boost without progress still on after 3 weeks');
- // high load → easy week
- const z2=boot(),k2=z2.k,D2=setup(k2,prof('Captain'),'2026-09-07');k2.setGoal('pull');D2.goal.v=99;D2.goal.s=addD(TD,-30);
- for(let w=1;w<=4;w++)D2.logs.push({d:addD(TD,-7*w),id:'KA',t:'KA',rpe:6,min:60});[0,1,2].forEach(i=>D2.logs.push({d:addD(TD,-i),id:'KC',t:'KC',rpe:10,min:80}));D2.logs.sort((a,b)=>a.d<b.d?-1:1);
- [14,7,0].forEach(x=>k2.goalCheck({d:addD(TD,-x),id:'CH',rpe:6}));if(D2.goal.pm!=='e'||D2.goal.pz||!/easy week/i.test(k2.platHTML()))issue('high load: measure '+D2.goal.pm+' '+k2.platHTML());
+ D.profile.pull+=2;chk('2026-10-26',{id:'CH'});if(np()!==0||k.platHTML()||D.goal.lp!=='2026-10-26')issue('progress did not clear the plateau '+JSON.stringify(D.goal));
+ const z2=z;
  if(z.errs.length||z2.errs.length)issue('JS errors '+z.errs.concat(z2.errs).join('; '));}
 
 // 8 logged past days (bl): count for the pause rule and frequency, never for progression, stall, plateau or bands
@@ -186,7 +178,7 @@ PROF.forEach(p=>{const z=boot(),k=z.k,D=setup(k,p,'2026-09-21');const wk={};
  D.logs=[{d:addD(TD,-2),id:'KA',t:'KA',rpe:6,vs:{pull:9,push:6,legs:3,hinge:3,core:2}},{d:addD(TD,-1),id:'KC',t:'KC',rpe:6,bl:1,vs:{pull:50}}];
  const txt=k.bkJSON();const y=boot();y.k.today(TD);if(!y.k.restore(txt))issue('backup refused');else{const E=y.k.D();
   if(JSON.stringify(E.logs[0].vs)!==JSON.stringify({pull:9,push:6,legs:3,hinge:3,core:2}))issue('vs lost '+JSON.stringify(E.logs[0].vs));
-  if(E.logs[1].vs)issue('bl log kept vs after import');const g=E.goal;if(!g||g.np!==4||g.pm!=='s'||g.pz!==addD(TD,-3)||g.pk!==1||g.lp!==addD(TD,-40)||g.cw!==addD(TD,-7))issue('plateau fields lost '+JSON.stringify(g));}
+  if(E.logs[1].vs)issue('bl log kept vs after import');const g=E.goal;if(!g||g.np!==4||g.lp!==addD(TD,-40)||g.cw!==addD(TD,-7))issue('plateau fields lost '+JSON.stringify(g));if(g&&('pm' in g||'pz' in g||'pk' in g))issue('A-112: retired plateau fields kept '+JSON.stringify(g));}
  const junk=JSON.parse(txt);junk.logs[0].vs={pull:'<b>',push:1e9,legs:-4,x:3};Object.assign(junk.goal,{np:'x',pm:'<i>',pz:'tomorrow',pk:0,lp:'__proto__',cw:'2026-02-30',nb:1});
  const j=boot();j.k.today(TD);if(!j.k.restore(JSON.stringify(junk)))issue('junk backup refused as a whole');else{const v=j.k.D().logs[0].vs,g=j.k.D().goal;
   if(!v||v.pull!==0||v.push!==60||v.legs!==0||'x' in v)issue('junk vs '+JSON.stringify(v));if(g.pm||g.pz||g.pk||g.np!==0||g.lp||g.cw||g.nb)issue('junk plateau fields '+JSON.stringify(g));}

@@ -43,7 +43,7 @@ const STR={KA:1,KB:1,KC:1,CH:1,HO:1,DL:1,TE:1};
  const g={k:'pull',v:99,s:TD};if(k.goalIsCheck(g,{d:TD,id:'KA',ex:{'gl_pull#0':[7,0]}})||!k.goalIsCheck(g,{d:TD,id:'KA',ex:{'gl_pull#0':[8,0]}})||!k.goalIsCheck(g,{d:TD,id:'CH'}))issue('goalIsCheck: rep goal rules');
  if(k.goalIsCheck({k:'sq',v:100,s:TD},{d:TD,id:'CH'})||!k.goalIsCheck({k:'sq',v:100,s:TD},{d:TD,id:'KC',ex:{'gl_sq#0':[8,80]}}))issue('goalIsCheck: kg goal rules');
  if(k.goalIsCheck({k:'mu',v:3,s:TD},{d:TD,id:'KA',ex:{}})||!k.goalIsCheck({k:'mu',v:3,s:TD},{d:TD,id:'TE'}))issue('goalIsCheck: skill goal rules');
- /* A-056 b: a distance goal is checked by the long run only */if(!k.goalIsCheck({k:'d10',v:10,s:TD},{d:TD,id:'RH',km:8})||k.goalIsCheck({k:'d10',v:10,s:TD},{d:TD,id:'RE',km:8})||k.goalIsCheck({k:'d10',v:10,s:TD},{d:TD,id:'RH',km:8,bl:1}))issue('goalIsCheck: run goal (long run only)');
+ /* A-112: run goals have no plateau check */if(k.goalIsCheck({k:'d10',v:10,s:TD},{d:TD,id:'RH',km:8})||k.goalIsCheck({k:'d10',v:10,s:TD},{d:TD,id:'RE',km:8}))issue('goalIsCheck: a run counts as a check for a run goal');
  // progress made through training logs between two checks counts at the next check (value at the last check, g.ck)
  {const y=boot(),q=y.k,E=setup(q,prof('Captain'),START);q.today('2026-10-05');q.setGoal('pull');E.goal.v=99;E.goal.s='2026-09-01';E.goal.np=2;E.goal.ck=E.profile.pull;
   E.profile.pull+=1;q.goalCheck({d:'2026-10-05',id:'KA',rpe:6});q.today('2026-10-06');q.goalCheck({d:'2026-10-06',id:'CH',rpe:6});
@@ -112,7 +112,7 @@ PROF.forEach(p=>{const z=boot(),k=z.k,D=setup(k,p,START);let strDays=0,runDays=0
 //   weekly legs + hinge floor is checked over the week in t37)
 PROF.forEach(p=>{const z=boot(),k=z.k,D=setup(k,p,START);sim(k,28,START);const td=addD(START,28);k.today(td);D.opt.ready=true;const c=k.ctx(td);let under60=0;
  ['KA','KB','KC'].forEach(id=>{k.day().ready=2;const sn=k.S(id,c);k.day().ready=3;const st=k.S(id,c);if(st.min<45&&sn.min>=45)issue(p.n+' '+id+': tired '+st.min+' min (< 45)');if(st.min<60)under60++;
-   st.blocks.forEach(b=>b.items.forEach(it=>{if(!k.itPat(it)||k.curVar(it,'g')<0)return;if(k.setsOf(it,b,c,id)<2)issue(p.n+' '+id+' '+it.k+': tired under 2 sets');}));
+   st.blocks.forEach(b=>b.items.forEach(it=>{if(!k.itPat(it)||k.curVar(it,'g')<0)return;const fl=it.anc||it.gx||(b.rounds&&!b.lowb)?2:1;if(k.setsOf(it,b,c,id)<fl)issue(p.n+' '+id+' '+it.k+': tired under '+fl+' sets');}));
    if(k.legSets(sn,c,id)>=6&&k.legSets(st,c,id)<4)issue(p.n+' '+id+': tired leg session under 4 leg sets (A-047)');
    const lb=st.blocks.find(b=>b.lowb);if(sn.blocks.some(b=>b.lowb&&b.items.some(it=>it.anc))&&!(lb&&lb.items.some(it=>it.anc)))issue(p.n+' '+id+': tired lost the anchor');
    rep.push(p.n+' '+id+': normal '+sn.min+' · tired '+st.min+' min');});

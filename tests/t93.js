@@ -9,8 +9,8 @@
 //    7-day sums against the one limit are counted (t103 is their proof);
 // c) warnings (hint only, never a block): c1 KC after KC, c3 after a hard run, c4 Legs before kickboxing; c2 Upper after a
 //    Volume day only with ≥ 6 sets of a pattern yesterday (Captain push 6 yes, Runner pull/push 4 no);
-// d) Captain (kickboxing Tue/Thu, muscle-up) over 12 weeks: Legs & full body (KC) in every training week except deload
-//    weeks (I-80: leg day before a due Skill Trial), trial gap 12–16 days;
+// d) Captain (kickboxing Tue/Thu, muscle-up) over 12 weeks: ≥ 2 leg sessions in every training week except deload
+//    weeks (A-112: I-80 retired), trial gap 12–16 days;
 // e) the week preview sees the choice (wkKey), later days follow the recommendation again, nothing is stored; a Skill Trial
 //    due today stays due after Upper body; UI: question with the recommendation and its reason, warning in the hero,
 //    "Back to plan" restores the plan; log and backup: fo in the KA/KB/KC entry, a build without the A-088 block drops
@@ -98,14 +98,15 @@ function sec3(html){const out=[],L=[];
   out.L=L;return out;}
 {const r=sec3(HTML);r.forEach(m=>issue('3 '+m));rep.push('3 warnings: '+r.L.join(', '));}
 
-// 4 Captain over 12 weeks: KC every training week except deload, trial gap 12–16 days
+// 4 Captain over 12 weeks: ≥ 2 leg sessions every training week except deload, trial gap 12–16 days
 function sec4(html){const {k,errs}=boot(html),D=PK.setup(k,PK.PROF.Captain,START),out=[];longSim(k,DAYS,START,'prog',7);
   const L=D.logs.filter(l=>!l.sim),wk=d=>Math.floor((Date.parse(d)-Date.parse(START))/(7*864e5)),miss=[];
-  for(let w=4;w<16;w++){const d0=addD(START,w*7),c=k.ctx(d0);if(k.dlWk(d0,c)||k.dlWk(addD(d0,3),k.ctx(addD(d0,3))))continue;if(!L.some(l=>l.id==='KC'&&wk(l.d)===w))miss.push('week '+(w+1)+' ('+d0+')');}
-  if(miss.length)out.push('no Legs & full body (KC) in '+miss.join(', '));
+  /* A-112: I-80 retired – the week guard keeps ≥ 2 leg sessions per training week */
+  for(let w=4;w<16;w++){const d0=addD(START,w*7),c=k.ctx(d0);if(k.dlWk(d0,c)||k.dlWk(addD(d0,3),k.ctx(addD(d0,3))))continue;if(L.filter(l=>l.lg&&wk(l.d)===w).length<2)miss.push('week '+(w+1)+' ('+d0+')');}
+  if(miss.length)out.push('fewer than 2 leg sessions in '+miss.join(', '));
   const ch=L.filter(l=>l.id==='CH').map(l=>l.d),gaps=[];for(let i=1;i<ch.length;i++){if(ch[i]<addD(START,HIST))continue;const dd=Math.round((Date.parse(ch[i])-Date.parse(ch[i-1]))/864e5);let dl=0;for(let x=1;x<dd;x++){const q=addD(ch[i-1],x);if(k.dlWk(q,k.ctx(q)))dl++;}gaps.push(dd-dl);}
   gaps.forEach(g=>{if(g<12||g>16)out.push('trial gap '+g+' days (deload days not counted)');});
-  out.info='KC weeks missing '+miss.length+', trial gaps '+gaps.join('/');if(errs.length)out.push('JS '+errs.join('; '));return out;}
+  out.info='weeks under 2 leg sessions '+miss.length+', trial gaps '+gaps.join('/');if(errs.length)out.push('JS '+errs.join('; '));return out;}
 {const r=sec4(HTML);r.forEach(m=>issue('4 '+m));rep.push('4 Captain: '+r.info);}
 
 // 5 week preview, trial, UI, log and backup
@@ -119,7 +120,7 @@ function sec5(html){const out=[];
   /* a due Skill Trial stays due after an Upper body choice */
   {const {k}=boot(html),D=PK.setup(k,PK.PROF.Captain,START);let td=null;longSim(k,DAYS,START,'prog',7,null,{day:(k,i,s)=>{if(td||i<HIST)return;const r=k.recAll(s,false);if(r&&r.id==='CH'){td=s;k.day().fo='u';}}});
    if(!td)out.push('no trial day found');else{const L=D.logs.filter(l=>l.d===td);if(!L.some(l=>l.fo==='u'))out.push('trial day '+td+': Upper not logged with fo');const nx=D.logs.filter(l=>l.d>td&&l.id==='CH')[0];
-     if(!nx)out.push('trial after Upper on '+td+' never came');else{const g=Math.round((Date.parse(nx.d)-Date.parse(td))/864e5);rep.push('5 trial day '+td+' Upper → trial '+nx.d+' (+'+g+')');if(g>4)out.push('trial moved '+g+' days after Upper');}}}
+     if(!nx)out.push('trial after Upper on '+td+' never came');else{const g=Math.round((Date.parse(nx.d)-Date.parse(td))/864e5);rep.push('5 trial day '+td+' Upper → trial '+nx.d+' (+'+g+')');if(g>10)out.push('trial moved '+g+' days after Upper');/* A-112: without I-80 the trial waits for the next upper-body day that is not before kickboxing */}}}
   /* UI, Plain and Templar */
   for(const th of ['plain','templar']){const {k,d,w}=boot(html),D=PK.setup(k,PK.PROF.Captain,START);longSim(k,40,START,'prog',7);k.today(addD(START,40));D.theme=th;D.tab='train';k.render();
    const q=d.querySelector('details.foq');if(!q){out.push(th+': no focus question');continue;}const chips=[...q.querySelectorAll('[data-a="fosel"]')].map(b=>b.textContent);
@@ -135,10 +136,6 @@ function sec5(html){const out=[];
   /* warning in the hero (c1 style) */
   {const {k,d}=boot(html),D=PK.setup(k,PK.PROF.Captain,'2026-08-03');D.logs=[{d:'2026-09-03',id:'KC',t:'Legs & full body',rpe:7,min:75,lg:1,vs:{pull:3,push:3,legs:8,hinge:4,core:6},vm:4,sk:[]}];k.today('2026-09-04');D.tab='train';k.day().fo='l';k.render();
    const wn=d.querySelector('.hero .fow');if(!wn||!/Legs were trained hard yesterday/.test(wn.textContent))out.push('hero: warning missing');if(!d.querySelector('[data-a="savetr"]'))out.push('hero warning: logging blocked');}
-  /* Today names the leg-day reason on an I-80 day */
-  {let td=null;{const z=boot(html);PK.setup(z.k,PK.PROF.Beginner,START);longSim(z.k,DAYS,START,'prog',7,null,{day:(k,i,s)=>{if(!td&&/Leg day first/.test((k.recAll(s,false)||{}).why||''))td=s;}});}
-   if(!td)out.push('no "Leg day first" day in the Beginner run');else{const {k,d}=boot(html),D=PK.setup(k,PK.PROF.Beginner,START);longSim(k,Math.round((Date.parse(td)-Date.parse(START))/864e5),START,'prog',7);k.today(td);D.tab='start';k.render();
-     const e=d.querySelector('.i80n');if(!e||!/Leg day first – Skill Trial on your next upper-body day\./.test(e.textContent))out.push('Today '+td+': leg-day reason missing');rep.push('5 Today '+td+': '+(e?e.textContent:'no reason line'));}}
   /* log and backup */
   {const {k}=boot(html),D=PK.setup(k,PK.PROF.Captain,START);longSim(k,35,START,'prog',7);const td=addD(START,35);k.today(td);const dy=k.day();dy.fo='l';
    const r=k.trainId(dy);const S=k.S(r.id,k.ctx(td)),loc=k.LOC();S.blocks.forEach((b,bi)=>{const bix=b.bi!=null?b.bi:bi;b.items.forEach((it,ii)=>{if(!vis(k,it)||it.f||it.iso||it.test)return;dy.inp[r.id+'-'+bix+'-'+ii]={s:['8','8','8'],w:it.opts[k.curVar(it,loc)].w?'20':''};});});dy.fin={rpe:6};
@@ -154,12 +151,11 @@ sec5(HTML).forEach(m=>issue('5 '+m));
 const M=[
   ['Legs contains pushing','return fo==="l"?x!=="up":','return fo==="l"?true:',()=>sweep(HTML_M,['Captain'],{days:40}).length],
   ['Upper contains hinge','(fo==="u"?x!=="lo":true)','(fo==="u"?true:true)',()=>sweep(HTML_M,['Captain','Partner'],{days:40}).length],
-  ['leg block gone although legs are missing','return h.legW+n<2;}','return false;}',()=>sweep(HTML_M,['Captain','Partner'],{days:56}).length],
+  ['leg block gone although legs are missing','return h.legW+n<2;}','return false;}',()=>sweep(HTML_M,['Captain','Partner','Runner','Beginner'],{days:84}).length],
   ['warning missing','if(lo&&hard(FOPAT.l))out.push(W("fwl"));','',()=>sec3(HTML_M).length+sec5(HTML_M).length],
   ['warning blocks','var fo=foDay(dy);if(fo) return','var fo=foDay(dy);if(fo&&!foWarn(fo).length) return',()=>sec3(HTML_M).length],
   ['Recommended changed without an I-80 reason','function foCur(id){if(id==="EX"||!BANDIDS[id])return "";','function foCur(id){if(id==="EX"||!BANDIDS[id])return "";if(id==="KC")return "l";',()=>sec1(HTML_M).length],
-  ['trial gap broken','||chGap(s,h)>=16||i80Pend(s,h))?','||chGap(s,h)>=16)?',()=>sec4(HTML_M).length],
-  ['no leg day in trial weeks','var i80w="",i8=i80(s,h,kickT,cb,mS);if(i8){','var i80w="",i8=0;if(i8){',()=>sec4(HTML_M).length],
+  ['trial gap broken','function chDue(s,h){return chGap(s,h)>=(D.focus==="run"?12:13);}','function chDue(s,h){return chGap(s,h)>=20;}',()=>sec4(HTML_M).length],
   ['choice not in wkKey','dy.ex||"",dy.fo||""].join("|");}','dy.ex||""].join("|");}',()=>sec5(HTML_M).length],
   ['Back to plan keeps the focus','"foend":["sr",function(t,dy,a){delete dy.fo;','"foend":["sr",function(t,dy,a){',()=>sec5(HTML_M).length]];
 let HTML_M='';

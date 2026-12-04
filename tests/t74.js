@@ -124,7 +124,7 @@ function unitD(html){const bad=[];const z=prof(html,'Captain',7),k=z.k,td=z.td,D
   if(z.errs.length)bad.push('d: JS errors '+z.errs.slice(0,2).join('; '));return bad;}
 
 function unitE(html){const bad=[];const z=prof(html,'Captain',3),k=z.k,D=k.D(),td=z.td;
-  const lv=(kk,E)=>[kk.xpTotal(),kk.lvUp(),kk.lvLo(),nPR(E.pr)].join('|');
+  const lv=(kk,E)=>[kk.xpTotal(),kk.lvl(),nPR(E.pr)].join('|');
   const old=JSON.parse(JSON.stringify(D)),st0=lv(k,D);
   /* old backup without OW: same level, records, XP */
   const y=boot(html);y.k.today(td);y.k.restore(JSON.stringify(old),'start');if(lv(y.k,y.k.D())!==st0)bad.push('e: old backup without OW: level/records/XP differ');

@@ -6,7 +6,7 @@
    the time at the same volume), 2–3 sets per exercise in its own rep range, then the usual 5 min cool-down; estimate 27–33 min.
    Exercises come from the own plan (same item keys, so targets, records and the bar weight are shared); the emphasis anchor or
    the goal anchor leads when its pattern fits the area. Field kit, Never, pain, "nothing twice", Swap and "I can do this
-   already" work as in every session; Limited time, Tired and Hold do not shorten it (it already is the short format), the
+   already" work as in every session; Tired and Hold do not shorten it (it already is the short format), the
    45-min floor and the 60–90 design do not apply, and nothing is made up on later days. */
 var EXA={u:"Upper body",l:"Lower body",f:"Full body"},EXMIN=27,EXMAX=33,
   EXK={ph:["b_pu","b2_dp","h_pu","ch_push"],pv:["b_pk","a_pike","c_dip","h_dip","a2_dtp"],rh:["a2_row","a_row","b2_lr","ch_row","h_pull"],rv:["c_pu","a2_wpu","b2_sw","h_pull"],
@@ -20,7 +20,7 @@ function exPool(){var m={};function add(it){if(it&&it.k&&!it.f&&!it.iso&&!it.tes
   GLUTES().concat(GLUTEX(),COREX()).forEach(add);
   ["KA","KB","KC","HO","CH"].forEach(function(id){[1,2].forEach(function(ph){try{S0(id,{phase:ph,week:2,cyc:2,lowFreq:false,legB:true}).blocks.forEach(function(b){if(b.warm||b.cool)return;b.items.concat(b.more||[]).forEach(add);});}catch(x){}});});
   return m;}
-function exCopy(it){var o={};Object.keys(it).forEach(function(k){o[k]=it[k];});delete o.anc;delete o.gx;delete o.ts;delete o.accP;o.nowu=1;return o;}
+function exCopy(it){var o={};Object.keys(it).forEach(function(k){o[k]=it[k];});delete o.anc;delete o.gx;delete o.ts;o.nowu=1;return o;}
 function exPick(keys,pool,loc,used){for(var i=0;i<keys.length;i++){var it=pool[keys[i]];if(it&&!used[patKey(it.k)]&&curVar(it,loc)>=0){used[patKey(it.k)]=1;return exCopy(it);}}return null;}
 function exS(c){var dy=day(),a=own(EXA,dy.ex)?dy.ex:"u",loc0=D.loc==="h"?"h":"g",pool=exPool(),used={},e=emph(),dl=dlWk(TODAY,c);
   var K={};Object.keys(EXK).forEach(function(k){K[k]=EXK[k].slice();});

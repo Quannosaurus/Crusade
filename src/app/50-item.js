@@ -95,14 +95,12 @@ function rounds(b,c,id){
   if(!b.rounds) return 0;
   var last=lastOf(id);
   if(b.tr!=null) return b.tr;
-  /* Limited time and a session at the limit last time stay hard limits; level and cycle week give way to the band (P-5). */
+  /* A session at the limit last time stays a hard limit; A-112: Express is the way for little time; level and cycle week give way to the band (P-5). */
   /* A-041: the stand of the block's own axis (upper or lower), not one overall level. */
-  var st=bStand(b),rd=rdDay(),lim=D.short||(last&&(last.rpe||0)>=10)||cbInfo(TODAY).low,base=(c.cyc<=2||lim||st===0)?b.rounds[0]:b.rounds[1];
+  var st=lvl(),rd=rdDay(),lim=(last&&(last.rpe||0)>=10)||cbInfo(TODAY).low,base=(c.cyc<=2||lim||st===0)?b.rounds[0]:b.rounds[1];
   if(lim||b.rounds[0]===b.rounds[1]||b.vb0)return base;
   /* A-025 (concept 5.3): at stand 0 the band may only lower, never raise. */
-  var vb=volBias(b);if(rd===1&&st>0&&vb>=0)return b.rounds[1];if(rd===3)return base;
-  /* A-042: in the skill block the band stays at its lower edge – low count unless the legs + hinge floor needs a round */
-  if(accNow()==="skill")return vb>0&&st>0&&legLow(b)?b.rounds[1]:b.rounds[0];
+  var vb=volBias(b);if(rd===3)return base;
   return vb>0&&st>0?b.rounds[1]:(vb<0?b.rounds[0]:base);
 }
 /* A-079: run times are entered as minutes + seconds and shown as m:ss; stored as decimal minutes (l.min) as before. */
@@ -179,7 +177,7 @@ function lvlNote(){var L=lvl(),e=emph(),mu=D.skills&&D.skills.mu,t;
   else if(e==="lower")t=L===0?"Legs and glutes come first; the upper body starts with easy variations":"Legs and glutes lead, the upper body keeps building";
   else if(e==="core")t=L===0?"Core strength first, plus the pull-up and dip base":"Core strength leads, pulling and pushing keep building";
   else t=L===0?"Build the pull-up and dip base first":(mu?(L===2?"Muscle-ups get built up":"Building toward the muscle-up"):(L===2?"Advanced pulling and pushing":"Building pulling and pushing strength"));
-  return 'Your level: Upper <b>'+LVN[lvUp()]+'</b> · Lower <b>'+LVN[lvLo()]+'</b> · '+t;}
+  return 'Your level: <b>'+LVN[L]+'</b> · '+t;}
 var STARTP={s0:["Just starting","No pull-ups yet, a few push-ups. Totally fine: the app starts gently.",{pull:0,dips:0,push:5,expl:0,mu:0,hsw:0,hsf:0,pike:0,tuck:5,lsit:0,hang:15}],
   s1:["Some training","A few pull-ups and push-ups, some gym experience.",{pull:5,dips:8,push:15,expl:2,mu:0,hsw:20,hsf:0,pike:6,tuck:15,lsit:0,hang:30}],
   s2:["Experienced","Solid pull-ups and dips, working on skills.",{pull:12,dips:20,push:30,expl:6,mu:2,hsw:45,hsf:5,pike:12,tuck:30,lsit:10,hang:60}]};

@@ -146,57 +146,12 @@ function I(key,cue,opts){return {iso:key,c:cue||"",opts:opts.map(O)};}
 /* T: test value, writes straight into your profile */
 function T(key,unit,opts){return {test:key,unit:unit,opts:opts.map(O)};}
 function lvl(){var p=D.profile;if(p.pull<5||p.dips<8)return 0;if(p.mu>=3)return 2;return 1;}
-/* A-041 (L3): the level on two axes, computed only (no field). lvl() keeps choosing variations and blocks (it.lv, MUB);
-   rounds() and vBand() follow the stand of a block's / pattern's own axis: lvUp() for pulling, pushing and core, lvLo() for
-   legs and hinge. Lower stand = the leg anchor (hip thrust or squat, LANK): best logged weight against the first logged
-   weight of the same variant, and the weeks since that first log. Upper stand = stage 1 as before (5 pull-ups, 8 dips),
-   stage 2 also with 3 muscle-ups; the ratio counts pull-ups (from at least 5) against the first trial value. Both axes have a
-   fourth stage, reached without a muscle-up. LVQ [ratio, weeks]: [Q3] novice → intermediate after about 6 months of
-   training, advanced after years; [Q58] strength gains shrink from about 40 % (untrained) over 20 % to about 10 %
-   (advanced), so the stages ask +25 %/12 weeks, +50 %/26 weeks, +75 %/104 weeks (A-049: [Q3] places "advanced" only after years of
-   training, so the fourth stage also needs 104 weeks since the first value). Training status is about training
-   experience [Q3]: whoever is past Basic in the upper body or started as "Experienced" (s2) is no novice, lower ≥ 1. */
-var LVN=["Basic","Intermediate","Advanced","Veteran"],LVQ=[[1.25,12],[1.5,26],[1.75,104]],LANK=/^(g_ht|gl_ht|l_sq|gl_sq)#/;
-var LVW=typeof WeakMap!=="undefined"?new WeakMap():null,LVLAST=null;
-function lvClr(){LVLAST=null;if(LVW)LVW=new WeakMap();}
-function lvStep(r,w){var s=0;LVQ.forEach(function(q,i){if(r>=q[0]-1e-9&&w>=q[1])s=i+1;});return s;}
-/* One pass over the entries per entries array, extended when entries are appended (week preview copies start from the
-   real state's pass): first and best weight per anchor variant, first pull-up trial value, first strength day. */
-/* A-054 (N-3): the start value of an anchor variant is its best weight of the first 4 training weeks (a light first set does
-   not make the ratio), and time counts training weeks (weeks with a training entry, c.wl), not calendar weeks. */
-var LVWK=4;function lvWk(d){return Math.floor(diff("2000-01-03",d)/7);}
-/* training weeks since the week of w0 (that week not counted), like elapsed weeks for someone who trains every week */
-function lvTw(c,w0){var a=c.wl,i=lbIdx(a,w0);return Math.max(0,a.length-i-1);}
+/* A-112: one level (lvl() 0–2) chooses variations, blocks and the round count; the second axis (A-041) is retired. */
+var LVN=["Basic","Intermediate","Advanced"];
 var SKVC={L:null,n:0,c:{}};
 function skVer(id){var L=D.logs,ln=L.length;if(SKVC.L!==L||SKVC.D!==D||SKVC.n>ln||(SKVC.n&&L[SKVC.n-1]!==SKVC.last))SKVC={L:L,D:D,n:0,c:{},last:null};
   for(var i=SKVC.n;i<ln;i++){var l=L[i];if(l&&!l.sim&&(l.id==="SK"||l.id==="HK"))SKVC.c[l.id]=(SKVC.c[l.id]||0)+1;}SKVC.n=ln;SKVC.last=L[ln-1];
   var n=SKVC.c[id]||0;for(var j=ln-1;j>=0&&L[j].d>=TODAY;j--)if(L[j].id===id&&!L[j].sim)n--;return n%3;}
-function lvScan(){var L=D.logs,c=LVW&&LVW.get(L);
-  if(c&&(c.n>L.length||(c.n&&L[c.n-1]!==c.last)))c=null;
-  if(!c){var o=LVLAST;c={n:0,last:null,f:{},p0:null,d0:null,w0:null,wl:[]};
-    if(o&&o.n<=L.length&&o.n&&L[o.n-1]===o.last){c.n=o.n;c.last=o.last;c.p0=o.p0;c.d0=o.d0;c.w0=o.w0;c.wl=o.wl.slice();Object.keys(o.f).forEach(function(k){var x=o.f[k];c.f[k]={d:x.d,w:x.w,b:x.b,k0:x.k0};});}
-    if(LVW)LVW.set(L,c);}
-  for(var i=c.n;i<L.length;i++){var l=L[i];if(!l||l.sim)continue;var wi=lvWk(l.d);
-    if(isTrain(l)&&(!c.wl.length||c.wl[c.wl.length-1]<wi))c.wl.push(wi);
-    if(l.ex&&typeof l.ex==="object"){if(!c.d0&&(l.vs||Object.keys(l.ex).length)){c.d0=l.d;c.w0=wi;}
-      for(var k in l.ex){if(!own(l.ex,k)||!LANK.test(k))continue;var a=l.ex[k],w=a&&+a[1];if(!(w>0))continue;var f=c.f[k];
-        if(!f)c.f[k]={d:l.d,w:w,b:w,k0:wi};else{if(w>f.b)f.b=w;if(w>f.w&&lvTw(c,f.k0)<LVWK)f.w=w;}}}
-    if(c.p0==null&&l.tv&&typeof l.tv.pull==="number")c.p0=l.tv.pull;}
-  c.n=L.length;c.last=L[L.length-1]||null;LVLAST=c;return c;}
-function lvLo(){var c=lvScan(),s=0;Object.keys(c.f).forEach(function(k){var f=c.f[k];s=Math.max(s,lvStep(f.b/f.w,f.k0!=null?lvTw(c,f.k0):diff(f.d,TODAY)/7));});
-  return D.startP==="s2"||lvl()>0?Math.max(s,1):s;}
-/* start value of the pull-ups: the first trial value, else today's value (the start preset is no measurement) */
-function lvP0(){var c=lvScan();return Math.max(5,c.p0!=null?c.p0:(D.profile.pull||0));}
-function lvUp(){var L=lvl();if(L===0)return 0;var c=lvScan(),s=Math.max(1,lvStep((D.profile.pull||0)/lvP0(),c.w0!=null?lvTw(c,c.w0):0));return L===2?Math.max(s,2):s;}
-/* the stand of a block: its leg/hinge exercises against the others (core counts with the upper body, as before) */
-function bStand(b){var lo=0,up=0;(b.items||[]).forEach(function(it){var p=itPat(it);if(p==="legs"||p==="hinge")lo++;else if(p)up++;});return lo&&lo>=up?lvLo():lvUp();}
-function pStand(p){return p==="legs"||p==="hinge"?lvLo():lvUp();}
-function lvHint(){var a=[lvNext("up"),lvNext("lo")].filter(Boolean);return a.length?'<p class="muted lvnx">'+a.join('<br>')+'.</p>':'';}
-function lvTxt(){return "Upper: "+LVN[lvUp()]+" · Lower: "+LVN[lvLo()];}
-/* what the next stage asks, in plain words (Status) */
-function lvNext(ax){var s=ax==="lo"?lvLo():lvUp();if(s>=3)return "";var q=LVQ[s];
-  if(ax==="up"&&s===0)return "Upper: next stage at 5 pull-ups and 8 dips";
-  var pc=Math.round((q[0]-1)*100);return (ax==="lo"?"Lower: next stage at +"+pc+" % on your hip thrust or squat":"Upper: next stage at +"+pc+" % pull-ups")+" over your start and "+q[1]+" weeks of training";}
 function can(o,loc){if(loc==="g")return gymOK(o);if(loc==="m")return kitCan(o);for(var i=0;i<o.req.length;i++){var ch=o.req[i];if(ch==="g"||!D.home[ch])return false;}return true;}
 function avail(it,loc){var a=[];it.opts.forEach(function(o,i){if((it.gyf&&loc==="g")||can(o,loc))a.push(i);});
   if(it.gone)return [];if(it.fx!=null)return a.indexOf(it.fx)>=0?[it.fx]:[];
@@ -274,7 +229,7 @@ function skillPlan(id,s){var rot=selSk(),n={KA:D.skills.mu?1:2,KB:1,KC:1,SK:3}[i
   var gs=gSkill();if(gs&&rot.indexOf(gs)>=0){var oth=rot.filter(function(k){return k!==gs;}).map(function(k,i){return {k:k,sc:skLast(k,s)+(k==="hs"?1:0)-i*0.01};}).sort(function(a,b){return b.sc-a.sc;}).map(function(x){return x.k;});return [gs].concat(oth).slice(0,n);}
   return rot.map(function(k,i){return {k:k,sc:skLast(k,s)+(k==="hs"?1:0)-i*0.01};}).sort(function(a,b){return b.sc-a.sc;}).slice(0,n).map(function(x){return x.k;});}
 function SKB(k,longer,p){var b=k==="hs"?HSB(longer,p):(k==="fl"?FLB(longer,p):PLB(longer,p));b.skill=k;return b;}
-function skBlocks(id,longer,p){var pl=skillPlan(id,TODAY),one=selSk().length===1,gs=gSkill();return pl.map(function(k){var lg=(longer||one||k===gs||accNow()==="skill")&&!D.short&&!holdOn("sk"),b=SKB(k,lg,p);if(lg)b.lng=[k,p];if(k===gs)b.gx=1;return b;});}
+function skBlocks(id,longer,p){var pl=skillPlan(id,TODAY),one=selSk().length===1,gs=gSkill();return pl.map(function(k){var lg=(longer||one||k===gs)&&!holdOn("sk"),b=SKB(k,lg,p);if(lg)b.lng=[k,p];if(k===gs)b.gx=1;return b;});}
 function LSIT(){var full=D.profile.lsit>=11,n=full?"L-Sit":"Tuck L-Sit";return I(lsKey(),full?"Legs straight, shoulders down":"Knees to chest, shoulders down. Then 3 short attempts with straight legs",[n+" on parallel bars|p",n+" between chairs|s",n+" on the floor","Hanging "+n+"|k"]);}
 function MUB(){var L=lvl(),mu=D.profile.mu;
   if(L===0) return {name:"Pulling base",info:"2 min rest · the base before muscle-ups make sense",p:1,rest:120,items:[

@@ -17,18 +17,18 @@ function setup(k,wk,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus
 const sets=(k,S,c,id)=>S.blocks.reduce((a,b)=>b.warm||b.cool?a:a+b.items.reduce((x,it)=>it.gone||it.f||it.iso||it.test?x:x+k.setsOf(it,b,c,id),0),0);
 // 1 default off, the Extras row, one tap per area, Plain wording
 {const {k,d}=boot();const D=setup(k,3);if(k.hold('str')||k.hold('run')||k.hold('sk'))issue('hold on by default');
-  D.tab='mehr';k.render();const btn=[...d.querySelectorAll('[data-a=holdm]')];if(btn.length!==3)issue('Extras: '+btn.length+' hold switches');
-  const b=btn.find(x=>x.dataset.k==='run');if(b){b.click();if(!k.hold('run'))issue('one tap does not switch hold running on');const b2=d.querySelector('[data-a=holdm][data-k=run]');if(b2.getAttribute('aria-pressed')!=='true')issue('switch state not shown');b2.click();if(k.hold('run'))issue('second tap does not switch it off');}
+  D.tab='mehr';k.render();const btn=[...d.querySelectorAll('[data-a=holdm]')];if(btn.length!==1)issue('Extras: '+btn.length+' hold switches (A-112: one)');
+  if(btn[0]){btn[0].click();if(!k.hold('str')||!k.hold('run')||!k.hold('sk'))issue('one tap does not switch hold on for all three');const b2=d.querySelector('[data-a=holdm]');if(b2.getAttribute('aria-pressed')!=='true')issue('switch state not shown');b2.click();if(k.hold('run')||k.hold('str'))issue('second tap does not switch hold off');}
   const t1=(d.querySelector('.xrow.hold b')||{}).textContent;D.theme='plain';k.render();const t2=(d.querySelector('.xrow.hold b')||{}).textContent;
   if(t1!=='Hold the line'||t2!=='Hold')issue('wording templar/plain: '+t1+' / '+t2);rep.push('Extras: '+btn.length+' switches, templar "'+t1+'", plain "'+t2+'"');}
 // 1b the hold timer (data-a="hold" with seconds) is not taken over by the hold-mode switches
 {const {k,d}=boot();const D=setup(k,3);D.tab='mehr';k.render();if(d.querySelector('[data-a=hold][data-k]'))issue('a hold-mode switch uses the hold-timer action');}
 // 2 strength: about a third fewer working sets (± 1), anchors and load stay, warm-up/cool-down complete, ≥ 45 min
 {const {k}=boot();const res=[];[['KA',3],['KB',3],['KC',3],['KC',9]].forEach(([id,wk])=>{let D=setup(k,wk);let c=k.ctx(k.today());const S0=k.S(id,c),n0=sets(k,S0,c,id);
-    D.hold.str=true;c=k.ctx(k.today());const S1=k.S(id,c),n1=sets(k,S1,c,id);const want=Math.round(n0*2/3);
-    if(n1>want+1||n1<want-2)issue(id+' week '+wk+': '+n0+' → '+n1+' sets (target about '+want+')');
+    D.hold={str:true,run:true,sk:true};c=k.ctx(k.today());const S1=k.S(id,c),n1=sets(k,S1,c,id);
+    /* A-112: the tired cut – one set less per exercise (floor 2) */if(!(n1<n0))issue(id+' week '+wk+': '+n0+' → '+n1+' sets (hold should cut)');
     const anc=S=>S.blocks.flatMap(b=>b.items.filter(it=>it.anc&&!it.gone).map(it=>it.k)).join(',');if(anc(S1)!==anc(S0))issue(id+': anchor changed '+anc(S0)+' → '+anc(S1));
-    if(S1.min<45&&!k.D().short)issue(id+': '+S1.min+' min under 45');if(!S1.blocks[0].warm||!S1.blocks[S1.blocks.length-1].cool)issue(id+': warm-up/cool-down');
+    if(!S1.blocks[0].warm||!S1.blocks[S1.blocks.length-1].cool)issue(id+': warm-up/cool-down');
     const it=S1.blocks.flatMap(b=>b.items).find(x=>x.k&&!x.gone&&!x.f&&k.curVar(x,'g')>=0);if(it){const v=k.curVar(it,'g');D.ex[it.k+'#'+v]={r:it.lo+1,w:40,d:addD(k.today(),-3),stall:0};const g=k.target(it,v);if(g.w!==null&&g.w<40)issue(id+': load lowered in hold');}
     res.push(id+'/'+wk+' '+n0+'→'+n1+' ('+S1.min+' min)');});
   rep.push('strength hold: '+res.join(' · '));}
@@ -61,9 +61,5 @@ const sets=(k,S,c,id)=>S.blocks.reduce((a,b)=>b.warm||b.cool?a:a+b.items.reduce(
   if(sk(A).length&&ss(B)>ss(A))issue('skill sets not lower: '+ss(A)+' → '+ss(B));if(B.min>90)issue('skills hold over 90 min');rep.push('skills: long blocks '+lg(A)+'→'+lg(B)+', skill sets '+ss(A)+'→'+ss(B));}
 // 7 week preview and Today render with every hold on
 {const {k,d,w}=boot();const D=setup(k,6);D.hold={str:true,run:true,sk:true};['start','train','mehr','stand'].forEach(t=>{D.tab=t;k.render();if(!d.getElementById('app').textContent)issue('tab '+t+' empty');});const wp=k.weekPlan();if(!wp||!wp.length)issue('no week preview');}
-// A-052 (M-3): hold + Limited time cuts about a third of the visible session, not of hidden p>1 blocks
-{const {k}=boot();const D=setup(k,6);D.short=true;const c=k.ctx(k.today()),vis=(S,id)=>S.blocks.reduce((a,b)=>b.warm||b.cool||(b.p>1)?a:a+b.items.reduce((x,it)=>it.gone||it.f||it.iso||it.test||!it.k||k.curVar(it,k.LOC())<0?x:x+k.setsOf(it,b,c,id),0),0);
-  ['KA','KC'].forEach(id=>{const a=vis(k.S(id,c),id);D.hold.str=true;const b=vis(k.S(id,c),id);D.hold.str=false;const tg=Math.round(a*2/3);rep.push('hold + Limited time '+id+': visible sets '+a+' → '+b+' (target '+tg+')');
-    if(a>4&&(b<tg-2||b>tg+1))issue('hold + Limited time '+id+': '+a+' → '+b+' sets, not about ⅔ ('+tg+')');});D.short=false;}
 rep.forEach(r=>console.log(' · '+r));
 console.log('=== AUFFÄLLIGKEITEN ('+P.length+') ===');P.forEach(x=>console.log(' - '+x));

@@ -86,8 +86,8 @@ A.click('.nav [data-tab=mehr]');A.click('[data-a=exp]');A.click('.nav [data-tab=
 A.click('.nav [data-tab=mehr]');A.click('[data-a=exp]');A.$('#bk').dispatchEvent(new A.w.Event('copy',{bubbles:true}));A.click('.nav [data-tab=start]');if(A.$('#bkrem'))issue('Sicherungshinweis verschwindet nach Sicherung nicht');
 // 6 home
 A.click('[data-tab=train]');A.click('[data-a=loc][data-v=h]');console.log('Zuhause:',A.$('.hero h2').textContent,'|',A.$$('.ex .n').map(x=>x.textContent).slice(0,12).join(', '));
-// 7 short mode
-A.click('[data-a=loc][data-v=g]');A.set('#pick','KA');const nb=A.$$('details.blk').length,mb=+((A.$('.dur')||{}).textContent||'').replace(/^\D*(\d+).*$/,'$1');A.click('[data-a=short]');const ns=A.$$('details.blk').length,ms=+((A.$('.dur')||{}).textContent||'').replace(/^\D*(\d+).*$/,'$1');console.log('Blöcke normal/kurz:',nb,ns,'min',mb,ms);if(ns>=nb&&!(ms<mb))issue('Begrenzte Zeit kürzt nicht');
+// 7 Tired chip (A-112: Limited time retired)
+A.click('[data-a=loc][data-v=g]');A.set('#pick','KA');const nb=A.$$('details.blk').length,mb=+((A.$('.dur')||{}).textContent||'').replace(/^\D*(\d+).*$/,'$1');if(A.$('[data-a=short]'))issue('Limited time chip still there (A-112)');A.click('[data-a=tired]');const ns=A.$$('details.blk').length,ms=+((A.$('.dur')||{}).textContent||'').replace(/^\D*(\d+).*$/,'$1');console.log('Blöcke normal/müde:',nb,ns,'min',mb,ms);if(!(ms<mb))issue('Tired does not shorten the session');A.click('[data-a=tired]');
 // 8 run + kick + morning saves
 A.click('.nav [data-tab=start]');A.click('[data-tab=run],[data-a=xrun]');/* A-029 U3: on a strength day the run card is "Also possible" (data-a=xrun) */A.set('#f_km','5');A.set('#f_min','32');if(!/Pace 6:24/.test(A.txt()))issue('Tempo falsch: '+(A.$('.tg')||{}).textContent);
 A.click('[data-a=rpe][data-v="6"]');A.click('[data-a=saverun]');

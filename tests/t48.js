@@ -83,7 +83,7 @@ const PLAINBAD=/crusade|Emperor|\boath\b|\bvow\b|Templar|heretic|battle|Battle d
  ERR.push(...z.errs);}
 // Training page
 {const z=boot(),k=z.k,D=prof(z,2,{favP:false});k.today('2026-10-05');D.tab='train';k.day().pick='KC';k.render();
- const tr=z.$$('.chips.trow .chip').map(b=>b.textContent.replace(/^✓ /,''));if(tr.slice(0,3).join()!=='Gym,Home,Limited time'||!/Field kit/.test(tr[3]||''))issue('U4 chip row '+tr);
+ const tr=z.$$('.chips.trow .chip').map(b=>b.textContent.replace(/^✓ /,''));if(tr.slice(0,3).join()!=='Gym,Home,Tired'||!/Field kit/.test(tr[3]||''))issue('U4 chip row '+tr);
  if(z.$('.tgl'))issue('U4 old toggles still there');
  if(!z.$('.favcard'))issue('U5 favourites card not shown the first time');k.render();if(z.$('.favcard'))issue('U5 favourites card shown again');
  const op=z.$('details.opt:not(.pain)'),pn=z.$('details.opt.pain');if(!pn||!/^Something hurts\?/.test(pn.querySelector('summary').textContent)||!pn.querySelector('input[data-a=pain]'))issue('U6 pain entry');if(!op||!op.querySelector('#pick')||op.querySelector('input[data-a=pain]'))issue('U6 session choice mixed with pain');
@@ -183,7 +183,7 @@ for(const th of ['templar','plain']){
  const bk=await p.locator('.lnk.bk').boundingBox();if(!bk||bk.width<44||bk.height<44)issue(th+': N-14 "← Today" target '+(bk?Math.round(bk.width)+'×'+Math.round(bk.height):'missing'));
  if(await p.locator('.timer').isVisible())issue(th+': U9 timer visible before the first set');
  if(th==='plain'){const ff=await p.evaluate(()=>getComputedStyle(document.querySelector('.hero h2')).fontFamily);if(/Cinzel/.test(ff))issue('U20 plain uses the Templar display font');}
- await p.click('.chips.trow [data-a=short]');await p.waitForTimeout(60);await p.click('.chips.trow [data-a=short]');await p.waitForTimeout(60);
+ await p.click('.chips.trow [data-a=tired]');await p.waitForTimeout(60);await p.click('.chips.trow [data-a=tired]');await p.waitForTimeout(60);
  await p.locator('details.opt.pain summary').click();await p.waitForTimeout(60);
  const mn=p.locator('details.blk[open] details.mnu summary').first();if(await mn.count()){await mn.click();await p.waitForTimeout(60);await p.screenshot({path:R+'/.build/t48-'+th+'-menu.png'});}
  const inp=p.locator('details.blk[open] input[data-set]').first();if(await inp.count()){await inp.scrollIntoViewIfNeeded();await inp.fill('8');await inp.dispatchEvent('change');await p.waitForTimeout(80);if(!await p.locator('.timer').isVisible())issue(th+': U9 timer not shown after a set');}

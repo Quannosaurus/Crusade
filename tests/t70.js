@@ -31,7 +31,7 @@ const items=s=>{const a=[];s.blocks.forEach((b,bi)=>b.items.forEach((it,ii)=>a.p
 // ---------- a) I-50 ----------
 /* the old backup: 60 weeks Partner glutes with the lb series at the Strength C anchor weight (as written before A-060);
    level values of the build before A-061 (17b635e): upper 0, lower 2; last trial 15 */
-const OLDLV={up:0,lo:2,last:15};
+const OLDLV={lv:0,last:15}/* A-112: one level (lvl) instead of two axes */;
 function oldBk(k){const D=k.D();D.focus='bal';D.emph='glutes';D.onb=true;D.start='2025-01-06';D.loc='g';Object.assign(D.profile,{pull:3,dips:5,push:12,hang:30});
   const L=[];for(let wk=0;wk<60;wk++){const d=addD('2025-01-06',wk*7);
     L.push({d:addD(d,2),id:'KC',t:'Strength C',rpe:6,min:70,ex:{'g_ht#0':[10,40+wk*1.5],'l_sq#0':[8,30+wk]},vs:{pull:0,push:0,legs:6,hinge:8,core:3}});
@@ -66,11 +66,11 @@ function unitA(html,log){const bad=[];
    if(k.lbKey({test:'pull'},it,'g')!=='pull')bad.push('a: other tests change their key');}
   /* 3 old backup: loads without error, same level values, the lb series reads as before */
   {const a=boot(html);a.k.today('2026-03-10');const txt=oldBk(a.k);const b=boot(html);b.k.today('2026-03-10');const ok=b.k.restore(txt,'mehr');
-   const lv={up:b.k.lvUp(),lo:b.k.lvLo(),last:b.k.lastTv('lb')};
+   const lv={lv:b.k.lvl(),last:b.k.lastTv('lb')};
    if(!ok||JSON.stringify(lv)!==JSON.stringify(OLDLV))bad.push('a: old backup '+(ok?'':'refused ')+JSON.stringify(lv)+' (before '+JSON.stringify(OLDLV)+')');
    try{b.k.render();}catch(e){bad.push('a: old backup does not render '+e.message);}
    if(a.errs.length||b.errs.length)bad.push('a: JS '+a.errs.concat(b.errs).join('; '));
-   if(log)log.push('a: old backup level upper '+lv.up+' lower '+lv.lo+', last lb '+lv.last+' (as before)');}
+   if(log)log.push('a: old backup level '+lv.lv+', last lb '+lv.last+' (as before)');}
   return bad;}
 
 unitA(HTML,rep).forEach(issue);

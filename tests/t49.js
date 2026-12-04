@@ -60,27 +60,25 @@ function mixChk(k,ev,m){const D=k.D(),X=m.mx;if(ev.type==='session'&&ev.i>=PZ1)X
     if(ev.i>=PZ1&&ev.i<PZ1+7&&(ev.id==='CH'||ev.id==='TE'))X.bad.push(ev.d+' '+ev.id+' within 7 days after the pause');
     if((td||hd)&&!k.dlWk(ev.d,c)&&!k.gTaper(ev.d)){/* A-097: the reference is the session the cut starts from – the same day and state (Tired/Hold stay on), only the cut switched off (k.noCut) */
       let w0;try{k.noCut(true);w0=wset(k,k.S(ev.id,k.ctx(ev.d)),k.ctx(ev.d),ev.id);}finally{k.noCut(false);}
-      const T=Math.round(w0*2/3);X.n++;X.ratio.push(w0?w1/w0:1);
-      /* T ± 1; exactly T + 2 is noted, not failed: the cut goes in whole circuit rounds, and a round that would land under
-         T − 1 is not taken (tiredCut), so a session can stop two sets over the target */
-      if(w1===T+2&&ev.s.min>47){X.grn=(X.grn||0)+1;}
-      else if(w1<T-1||(w1>T+1&&ev.s.min>47))X.bad.push(ev.d+' '+ev.id+(td?' tired':' hold')+': '+w1+' of '+w0+' sets (target '+T+' ± 1, '+ev.s.min+' min)');
-      if(!D.short&&ev.s.min<45)X.bad.push(ev.d+' '+ev.id+(td?' tired':' hold')+': '+ev.s.min+' min < 45');}
+      X.n++;X.ratio.push(w0?w1/w0:1);
+      /* A-112: the cut is one set less per exercise (floor 2) – never more sets than without the cut */
+      if(w1>w0)X.bad.push(ev.d+' '+ev.id+(td?' tired':' hold')+': '+w1+' of '+w0+' sets (the cut added sets)');
+      /* A-112: no 45 min floor on a tired or hold day */}
   }
   if(ev.type==='session'&&D.hold.sk)ev.s.blocks.forEach(b=>{if((b.skill||b.hsb)&&!b.hold)X.bad.push(ev.d+' '+ev.id+': skill block "'+b.name+'" not on hold');else if(b.skill||b.hsb)X.sk++;});
   if(ev.type==='target'&&ev.i>=PZ1&&X.reA>=1&&X.reA<=2&&ev.st&&!ev.g.rng){const {g,st}=ev;if((g.w||0)>(st.w||0)||(g.r||0)>(st.r||0)&&!(st.w>0&&(g.w||0)<st.w))X.bad.push(ev.d+' '+ev.name+': re-entry session '+X.reA+' raises the target ('+st.r+'×'+(st.w||0)+' → '+g.r+'×'+(g.w||0)+')');}
   if(ev.type==='target'&&(D.hold.str||(ev.i>=PZ0&&ev.i<PZ1+21))){const {g,st}=ev;
     if(g.back)X.bad.push(ev.d+' '+ev.name+': step back '+(D.hold.str?'in hold':'after the pause')+' ('+g.note+')');
-    else if(st&&st.w>0&&g.w!=null&&g.w<st.w&&!g.reset)X.bad.push(ev.d+' '+ev.name+': '+g.w+' kg < '+st.w+' kg '+(D.hold.str?'in hold':'after the pause'));}
+    else if(st&&st.w>0&&g.w!=null&&g.w<st.w&&!g.reset&&!g.low)/* A-112: a weight-down after a logged set under the range (g.low) is progression, not a pause step */X.bad.push(ev.d+' '+ev.name+': '+g.w+' kg < '+st.w+' kg '+(D.hold.str?'in hold':'after the pause'));}
   if(ev.type==='run'){if(ev.i>=PZ1&&ev.i<PZ1+3&&(ev.id==='RH'&&!k.longMode()||ev.id==='RI'))X.bad.push(ev.d+' hard run '+ev.id+' within 3 days after the pause');
     /* hold running: the planned distance before the weekly cap is ⅔ of the one without hold (floor 2 km), and the run is not longer */
-    if(D.hold.run){const on=k.runBase(ev.id,ev.d);D.hold.run=false;const full=k.runBase(ev.id,ev.d);D.hold.run=true;X.run.push(on/full);X.rs.push(ev.id+' '+on+'/'+full);if((full>3&&(on>full*0.75||on<full*0.55))||ev.km>on+0.01)X.bad.push(ev.d+' '+ev.id+' hold running '+on+' of '+full+' km (run '+ev.km+')');}}}
+    if(k.hold()){const on=k.runBase(ev.id,ev.d),H0=D.hold;D.hold={str:false,run:false,sk:false};const full=k.runBase(ev.id,ev.d);D.hold=H0;X.run.push(on/full);X.rs.push(ev.id+' '+on+'/'+full);if((full>3&&(on>full*0.75||on<full*0.55))||ev.km>on+0.01)X.bad.push(ev.d+' '+ev.id+' hold running '+on+' of '+full+' km (run '+ev.km+')');}}}
 const W0=key=>/^(g_ht|gl_ht|l_sq|gl_sq)#/.test(key)?40:20;
 function wkTime(k){const t=[];for(let j=0;j<15;j++){k.WK.plan=null;k.WK.key='';const a=process.hrtime.bigint();k.weekPlan();t.push(Number(process.hrtime.bigint()-a)/1e6);}
   return t.sort((a,b)=>a-b)[7];}
 function one(p,course){const {k}=boot();setup(k,p);const D=k.D();const q=i=>Math.floor(i/91);
   const m={under:0,underEx:'',dur:0,durEx:'',top:{},topMax:0,topEx:'',names:[],km:[],long:[],sets:[],wk12:0,wkEnd:0,wkA:[],wkB:[],rankWk:null};
-  m.mx={reN:0,pre:{},re:null,bad:[],n:0,ratio:[],run:[],rs:[],sk:0};m.acc={};m.blkN={};m.ri={};m.lastUse={};m.w0={};m.dn={};m.rs={};m.rph={};m.phd={};const seen=new Set();m.lv0=[k.lvUp(),k.lvLo()];m.lvW=[null,null];
+  m.mx={reN:0,pre:{},re:null,bad:[],n:0,ratio:[],run:[],rs:[],sk:0};m.acc={};m.blkN={};m.ri={};m.lastUse={};m.w0={};m.dn={};m.rs={};m.rph={};m.phd={};const seen=new Set();m.lv0=[k.lvl(),k.lvl()];m.lvW=[null,null];
   longSim(k,DAYS,START,course==='mix'?'prog':course,7+p.n.length,ev=>{const Q=q(ev.i);if(course==='mix'&&DAYS>PZ1+21)mixChk(k,ev,m);
     if(ev.type==='target'){const {it,g,st,v}=ev;
       if(st&&st.r>=it.lo&&g.r<it.lo){m.under++;if(!m.underEx)m.underEx=ev.d+' '+ev.name+' '+g.r+' < '+it.lo;}
@@ -98,10 +96,10 @@ if(!it.opts[v].w&&!g.wl&&g.top&&ev.nv<0&&!g.lad){const t=m.top[kk]||(m.top[kk]={
       const ns=m.names[Q]||(m.names[Q]={all:new Set(),neu:0,fr:new Set()});bl.forEach(b=>b.items.forEach(it=>{if(it.gone)return;const v=k.curVar(it,k.LOC());if(v<0)return;const n=it.opts[v].n;ns.all.add(n);
         /* new = never shown before or absent for at least 12 weeks (A-043: a rotation set returns after two blocks) */
         const lu=m.lastUse[n];if((lu==null||ev.i-lu>=84)&&!ns.fr.has(n)){ns.fr.add(n);ns.neu++;}m.lastUse[n]=ev.i;if(!seen.has(n))seen.add(n);}));}
-    if(ev.type==='run'){if(ev.id==='RI'){const ph=k.runPh(ev.d),F=m.ri[ph]||(m.ri[ph]=new Set());F.add(k.riForm(ev.d));}m.km[Q]=(m.km[Q]||0)+ev.km;if(ev.id==='RH')m.long[Q]=Math.max(m.long[Q]||0,ev.km);const ph=k.runPh(ev.d),R=m.rph[ph]||(m.rph[ph]={km:0,rh:0,nr:0});R.km+=ev.km;if(ev.id==='RH'){R.rh+=ev.km;R.nr++;}}
+    if(ev.type==='run'){if(ev.id==='RI'){const ph='all',F=m.ri[ph]||(m.ri[ph]=new Set());F.add('i3');}m.km[Q]=(m.km[Q]||0)+ev.km;if(ev.id==='RH')m.long[Q]=Math.max(m.long[Q]||0,ev.km);const ph='all',R=m.rph[ph]||(m.rph[ph]={km:0,rh:0,nr:0});R.km+=ev.km;if(ev.id==='RH'){R.rh+=ev.km;R.nr++;}}
     /* week preview: mean of weeks 12–15 against the mean of the last 4 weeks (both a mix of normal and deload weeks) */
-    if(ev.type==='day'){const pd=k.runPh(ev.d);m.phd[pd]=(m.phd[pd]||0)+1;if([83,90,97,104].includes(ev.i))m.wkA.push(wkTime(k));if([DAYS-29,DAYS-22,DAYS-15,DAYS-8].includes(ev.i))m.wkB.push(wkTime(k));if(m.rankWk==null&&k.xpTotal()>=16000)m.rankWk=Math.floor(ev.i/7)+1;
-      if(ev.i%7===6){const u=k.lvUp(),l=k.lvLo(),wk=Math.floor(ev.i/7)+1;if(m.lvW[0]==null&&u>m.lv0[0])m.lvW[0]=wk;if(m.lvW[1]==null&&l>m.lv0[1])m.lvW[1]=wk;}}},{w0:W0,day:course==='mix'?mixDay:null});
+    if(ev.type==='day'){const pd='all';m.phd[pd]=(m.phd[pd]||0)+1;if([83,90,97,104].includes(ev.i))m.wkA.push(wkTime(k));if([DAYS-29,DAYS-22,DAYS-15,DAYS-8].includes(ev.i))m.wkB.push(wkTime(k));if(m.rankWk==null&&k.xpTotal()>=16000)m.rankWk=Math.floor(ev.i/7)+1;
+      if(ev.i%7===6){const u=k.lvl(),l=k.lvl(),wk=Math.floor(ev.i/7)+1;if(m.lvW[0]==null&&u>m.lv0[0])m.lvW[0]=wk;if(m.lvW[1]==null&&l>m.lv0[1])m.lvW[1]=wk;}}},{w0:W0,day:course==='mix'?mixDay:null});
   const mean=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);m.wkW12=mean(m.wkA);m.wkW104=mean(m.wkB);
   /* the stone: the same final state with 2 years of history against only its last 12 weeks (same day, same plan),
      alternating, the median of 5 rounds each (each round a median of 15 runs) */
@@ -114,7 +112,7 @@ if(!it.opts[v].w&&!g.wl&&g.top&&ev.nv<0&&!g.lad){const t=m.top[kk]||(m.top[kk]={
   const A=[],B=[],med=a=>a.slice().sort((x,y)=>x-y)[Math.floor(a.length/2)];for(let r=0;r<5;r++){A.push(one(true));B.push(one(false));}m.wk12=med(A);m.wkEnd=med(B);k.setD(JSON.parse(full));k.today(td);
   D.logs.forEach(l=>{if(!l.vs||l.bl)return;const Q=q(Math.round((Date.parse(l.d)-Date.parse(START))/864e5));m.sets[Q]=(m.sets[Q]||0)+Object.values(l.vs).reduce((a,b)=>a+b,0);});
   const fin=k.D().ex;const und=Object.keys(m.w0).filter(q=>fin[q]&&fin[q].w>0&&fin[q].w<m.w0[q]);m.wRs=und.filter(q=>!m.dn[q]).length;m.wUnder=und.filter(q=>m.dn[q]).map(q=>(fin[q].n||q)+' '+fin[q].w+' < '+m.w0[q]+', first lower target '+m.dn[q]);m.wN=Object.keys(m.w0).filter(q=>fin[q]&&fin[q].w>0).length;
-  m.lvl=k.lvl();m.lv1=[k.lvUp(),k.lvLo()];m.runKm=D.runKm;m.runI=D.runI;m.logs=D.logs.length;return m;}
+  m.lvl=k.lvl();m.lv1=[k.lvl(),k.lvl()];m.runKm=D.runKm;m.runI=D.runI;m.logs=D.logs.length;return m;}
 const fmtQ=(a,f)=>Array.from({length:Math.ceil(DAYS/91)},(_,i)=>f(a[i]||0)).join(' ');
 function stone(x,ok,val){const st=ok?'ok':(sharp(x)?'FAIL':'open');return x+' '+st+' ('+val+')';}
 const t0=Date.now();
@@ -130,16 +128,16 @@ PROF.concat([BEG,HOME]).filter(p=>!ONLY.length||ONLY.some(o=>p.n.toLowerCase().i
     const spread=a=>a.length>1&&(Math.max(...a)-Math.min(...a))/(Math.min(...a)||1)>=0.1;
     /* A-054: not by the hold factor alone – the other seasons differ by ≥ 5 % too, or the tempo season changes its interval form */
     const PHn=PH.filter(x=>x!=='hold'),sp5=a=>a.length>1&&(Math.max(...a)-Math.min(...a))/(Math.min(...a)||1)>=0.05,nkm=PHn.map(x=>m.rph[x].km/(m.phd[x]/7)),nlg=PHn.filter(x=>m.rph[x].nr).map(x=>m.rph[x].rh/m.rph[x].nr),riT=m.ri.tempo?m.ri.tempo.size:0;
-    const runOk=!kmQ.length||(spread(pkm)&&spread(plg)&&(sp5(nkm)||sp5(nlg)||riT>=3));const phTxt=PH.map(x=>x+' '+(m.rph[x].km/(m.phd[x]/7)).toFixed(1)+' km/wk'+(m.rph[x].nr?' long '+(m.rph[x].rh/m.rph[x].nr).toFixed(1):'')).join(' · ');const runner=p.focus==='run'||kmQ.some(x=>x>0);
+    const runOk=!kmQ.length||kmQ.every(x=>x>0);/* A-112: no run seasons – the runner keeps running every quarter */const phTxt=PH.map(x=>x+' '+(m.rph[x].km/(m.phd[x]/7)).toFixed(1)+' km/wk'+(m.rph[x].nr?' long '+(m.rph[x].rh/m.rph[x].nr).toFixed(1):'')).join(' · ');const runner=p.focus==='run'||kmQ.some(x=>x>0);
     const rat=m.wk12?m.wkEnd/m.wk12:0,wkOk=rat<=2;
-    const lvNeed=course==='prog'&&(p.n==='Beginner'||/^Partner/.test(p.n)),lvOk=m.lv1[1]>m.lv0[1];
-    const lvTxt='upper '+m.lv0[0]+' → '+m.lv1[0]+(m.lvW[0]?' (week '+m.lvW[0]+')':'')+' · lower '+m.lv0[1]+' → '+m.lv1[1]+(m.lvW[1]?' (week '+m.lvW[1]+')':'');
+    const lvNeed=false,lvOk=m.lv1[0]>m.lv0[0]||m.lv0[0]===2;/* A-112: one level (lvl) */
+    const lvTxt='level '+m.lv0[0]+' → '+m.lv1[0]+(m.lvW[0]?' (week '+m.lvW[0]+')':'');
     const AC=['base','str','vol','skill'].filter(a=>m.acc[a]&&m.acc[a].n>=3),ms=a=>m.acc[a].sets/m.acc[a].n,mr=a=>m.acc[a].reps/m.acc[a].n,mm=a=>m.acc[a].mn?m.acc[a].mid/m.acc[a].mn:0;
     const rv=AC.map(mr),blkOk=AC.length>=3&&(Math.max(...rv)-Math.min(...rv))/(Math.min(...rv)||1)>=0.05&&(!m.acc.str||!m.acc.vol||!m.acc.str.mn||!m.acc.vol.mn||mm('str')<mm('vol'));
     const blkTxt=AC.map(a=>a+' '+m.acc[a].n+'× '+ms(a).toFixed(1)+' sets '+Math.round(mr(a))+' reps'+(m.acc[a].mn?' mid '+mm(a).toFixed(1):'')).join(' · ');
     const res=[stone('under',m.under===0,m.under+(m.underEx?', e.g. '+m.underEx:'')),stone('dur',m.dur===0,m.dur+(m.durEx?', e.g. '+m.durEx:'')),
       stone('top',m.topMax<=12,'max '+m.topMax.toFixed(1)+' weeks'+(m.topEx?' '+m.topEx:'')),p.loc==='h'?'names info (rotation is a gym feature; '+Math.round(nPh*100)+' % new against the block two back)':stone('names',namesOk,'other names than the block before '+Math.round(nPrev*100)+' % (≥ 25), repeated after 3 blocks '+Math.round(nRep3*100)+' % (≥ 50), new against the block two back (same phase, rotation) '+Math.round(nPh*100)+' % (≥ 8) · info: new per quarter '+nq.join(' ')),
-      runner?stone('run',runOk,phTxt+' · without hold: km '+(sp5(nkm)?'≥':'<')+' 5 %, long '+(sp5(nlg)?'≥':'<')+' 5 %, interval forms in tempo '+riT+' · per quarter km/week '+fmtQ(kmw,x=>x.toFixed(1))+' · long run '+fmtQ(m.long,x=>x)):'run n/a (no runs)',
+      runner?stone('run',runOk,'per quarter km/week '+fmtQ(kmw,x=>x.toFixed(1))+' · long run '+fmtQ(m.long,x=>x)):'run n/a (no runs)',
       course==='prog'?stone('start',!m.wUnder.length,m.wUnder.length+' of '+m.wN+' weighted exercises under their start weight by a lower target that was no reaction to the logged values · '+m.wRs+' under start only through stall resets or a value under the range (P-5)'+(m.wUnder.length?', e.g. '+m.wUnder.slice(0,3).join('; '):'')):'start info ('+m.wUnder.length+' of '+m.wN+' under start)',
       lvNeed?stone('lvl',lvOk,lvTxt):'lvl info ('+lvTxt+')',stone('blk',blkOk,blkTxt),
       p.loc==='h'?stone('wkh',wkOk&&m.sigA===m.sigB,'home week preview with an unchanged plan (same unit and day type every day) '+m.wk12.toFixed(1)+' ms → '+m.wkEnd.toFixed(1)+' ms, × '+rat.toFixed(2)+' (≤ 2, median of 5)'+(m.sigA===m.sigB?'':' · plans differ: '+m.sigA+' | '+m.sigB)):stone('wk',wkOk,'week preview of the final day '+m.wk12.toFixed(1)+' ms with the last 12 weeks → '+m.wkEnd.toFixed(1)+' ms with '+WEEKS+' weeks of history, × '+rat.toFixed(2)+' · info: weeks 12–15 '+m.wkW12.toFixed(1)+' ms, weeks '+(WEEKS-3)+'–'+WEEKS+' '+m.wkW104.toFixed(1)+' ms')];

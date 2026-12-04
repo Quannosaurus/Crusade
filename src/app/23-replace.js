@@ -38,7 +38,7 @@ function neverApply(s){if(!nev().length)return;var loc=LOC(),used={},cat=null;
    pool –, never one already in the session; hint "Instead of …" (it.gyx), it.gyk = the original key (pause rule like a Field
    kit day: no step back, no stall, shared values never lowered). Skill items (skill/muscle-up/trial blocks, holds, drills) take
    the floor and band work of the pool first and count for no skill progress (it.gsk). A test without its gear goes (it.gyt):
-   no replacement test; since A-092 only that test waits (gymTest, gymOpen, gymCatch). Warm-up/cool-down: an equivalent (WALT) or hidden, the warm-up stays first. */
+   no replacement test; since A-092 only that test drops out (gymTest); A-112: no catch-up test. Warm-up/cool-down: an equivalent (WALT) or hidden, the warm-up stays first. */
 /* the movement of a name, so a replacement keeps the movement before the muscle group (dips stay dips, vertical pulls vertical) */
 var GTOK=[["mu",/muscle-ups?|transition/],["vpull",/pull-ups?|chin-ups?|pulldown|pull-down|front lever|back lever/],["hpull",/\brows?\b|\bhang\b/],["dip",/\bdips?\b/],["vpush",/overhead|shoulder press|pike|handstand|hspu|landmine press/],["hpush",/push-ups?|bench press|chest press|incline.*press|\bfly\b|planche/],["squat",/squat|leg press|hack/],["lunge",/lunge|step-ups?/],["hinge",/deadlift|good mornings?|hip hinge|swing|pull-through/],["hipx",/thrust|bridge|kickback|hip extension|back extension|hyperext/],["knee",/leg curl|nordic|leg extension/],["curl",/curl/],["tri",/triceps|pushdown|french/],["raise",/raises?\b/],["core",/plank|crunch|sit-up|rollout|walkout|dead bug|hollow|l-sit|leg lower|chop|woodchop|pallof/]];
 function gymTok(n){n=String(n||"").toLowerCase();for(var i=0;i<GTOK.length;i++)if(GTOK[i][1].test(n))return GTOK[i][0];return "";}
@@ -82,32 +82,6 @@ function gymTestI(id){if(D.loc!=="g"||kitOn()||!gymOn())return null;var k=gymKey
 function gymTest(id){var r=gymTestI(id);return r?r.txt:"";}
 function gymTestT(id){var r=gymTestI(id);return r?r.t:[];}
 function gymTestAll(id){var r=gymTestI(id);return !!(r&&r.all);}
-/* The waiting test (marker "open since <day>"): a Skill Trial / Test session log keeps the families it went without in gw.
-   A family is open from the first such log after its last test value (tv of any key of the family) until a later log tests
-   it (regular trial or the catch-up set); derived from the logs, cached per entries. */
-var GOC={k:"",v:{}};
-function gymOpen(){var L=D.logs,n=L.length,k=n+"|"+(n?L[n-1].d+JSON.stringify(L[n-1].tv||0)+JSON.stringify(L[n-1].gw||0):"");if(GOC.k===k)return GOC.v;var res={},cl={};
-  for(var i=n-1;i>=0;i--){var l=L[i];if(l.sim)continue;if(l.gw)l.gw.forEach(function(f){if(!cl[f])res[f]=l.d;});if(l.tv)Object.keys(l.tv).forEach(function(t){cl[tFam(t)]=1;});}
-  GOC={k:k,v:res};return res;}
-/* As soon as the place has the gear again, the open test comes back in the next fitting session as a single test set (like an
-   anchor test): merged into a slot of the same exercise (set 1 is the test, it.tsv), else a small block "Catch-up test" with a
-   fixed index (GYCBI, so the ids of the other blocks stay). Upper-body families on Pull & push / Volume day / Home, the
-   lower-body test on Legs & full body / Home. Not on a tired day, in a comeback week (noTest), with a pain unit that stops
-   tests, or in the week preview. Skill Trial and Test session test the family anyway. */
-var GYCBI=79,GYCU={KA:1,KB:1,HO:1},GYCL={KC:1,HO:1};
-function gymCatch(s,id){if(WK.sim)return;var op=gymOpen(),fs=Object.keys(op);if(!fs.length)return;if(rdDay()===3||cbInfo(TODAY).noTest||painU("test"))return;
-  var loc=LOC(),cand=null,items=[];
-  fs.forEach(function(f){if(!(f==="lb"?GYCL[id]:GYCU[id]))return;
-    if(!cand){cand=[];try{cand=trialItems().concat(S0("TE",{phase:1,week:2,cyc:2,lowFreq:false,blk:1,acc:"base"}).blocks.reduce(function(a,b){return a.concat(b.items.filter(function(x){return x.test;}));},[]));}catch(e){}}
-    var m=cand.filter(function(x){return x&&tFam(x.test)===f;}),t=m.filter(function(x){return x.test===f;})[0]||m[0];if(!t)return;
-    var ok=t.opts.some(function(o){return can(o,loc)&&!painHit(o.n);});if(!ok)return;
-    var gear=(gymReq(t.opts[0])[0]||""),gn=gear?gymClName(gear).toLowerCase():"gear",cue=(TFN[f]?TFN[f].charAt(0).toUpperCase()+TFN[f].slice(1):f)+" test from "+dLabY(op[f])+" – "+(loc==="g"&&gymAct()?"your gym has "+(gear?"a "+gn:"it"):"you have "+(gear?"a "+gn:"it"))+" today";
-    var slot=null;s.blocks.forEach(function(b){if(slot||b.warm||b.cool||b.add||b.trial||b.rehab||(D.short&&b.p>1))return;b.items.forEach(function(it,ii){if(slot||it.gone||it.test||it.f||it.iso||it.tsv||!it.k||curVar(it,loc)<0)return;if(dupWhy(t,it,loc))slot={b:b,ii:ii,it:it};});});
-    if(slot){var c={};Object.keys(slot.it).forEach(function(q){c[q]=slot.it[q];});var tk=lbKey(t,slot.it,loc),lt=lastTv(tk);c.tsv={t:tk,tvo:t.tvo?1:0,n:t.opts[0].n};c.gyc=op[f];
-      c.c=cue+". Set 1 is your test: max clean reps"+(lt!=null?" (last "+lt+")":"")+"."+(slot.it.c?" · "+slot.it.c:"");slot.b.items[slot.ii]=c;return;}
-    var x={};Object.keys(t).forEach(function(q){x[q]=t[q];});x.gyc=op[f];x.c=cue+"."+(t.c?" "+t.c:"");items.push(x);});
-  if(!items.length)return;var wi=-1;s.blocks.forEach(function(b,i){if(b.warm)wi=i;});
-  s.blocks.splice(wi+1,0,{name:"Catch-up test",info:"One max set · only clean reps count · 2–3 min rest after it",p:1,rest:150,trial:1,gyc:1,bi:GYCBI,items:items});}
 /* All skills need gear the studio lacks (every skill block of the skill session would be replaced): skill training waits like a
    test, so the weekly skill target does not fill the week with stand-in sessions. */
 var GSC={k:"",v:false};

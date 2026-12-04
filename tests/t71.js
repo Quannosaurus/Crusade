@@ -59,7 +59,7 @@ function unitA(html){const hits=new Set(),errs=[];
   return {bad:[...hits].slice(0,10),errs};}
 
 // ---------- b) migration of old titles ----------
-function vals(k){const D=k.D();return JSON.stringify({up:k.lvUp(),lo:k.lvLo(),xp:k.xpTotal(),pr:D.pr,ex:D.ex,n:D.logs.length});}
+function vals(k){const D=k.D();return JSON.stringify({lv:k.lvl(),xp:k.xpTotal(),pr:D.pr,ex:D.ex,n:D.logs.length});}
 const strip=L=>L.map(l=>{const o=Object.assign({},l);delete o.t;return o;});
 function unitB(html){const bad=[];
   const z0=boot(html);z0.k.today(TD);const B=oldState(z0.k),raw=JSON.stringify(B);

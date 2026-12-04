@@ -52,7 +52,7 @@ function goalSim(pn,gk,check){const {k,errs}=boot(),D=setup(k,prof(pn));k.setGoa
   wk.forEach((x,i)=>{if(!x.dl&&x.ga<2)issue(pn+' '+gk+': week '+(i+1)+' goal anchor only '+x.ga+'×');});});
 // run goals
 {const {wk}=goalSim('Partner glutes','d10');wk.forEach((x,i)=>{if(x.runs<2)issue('d10 with strength focus: week '+(i+1)+' only '+x.runs+' runs');if(!x.dl&&x.rh<1)issue('d10: week '+(i+1)+' no long run');});}
-{const {wk}=goalSim('Runner','t5');const ri=wk.reduce((a,x)=>a+x.ri,0);if(ri<3)issue('t5: only '+ri+' interval runs in 6 weeks');wk.forEach((x,i)=>{if(!x.dl&&x.rh<1)issue('t5: week '+(i+1)+' no long run');});}
+{const {wk}=goalSim('Runner','t5');const ri=wk.reduce((a,x)=>a+x.ri,0);if(ri<3)issue('t5: only '+ri+' interval runs in 6 weeks');/* A-112: the week guard no longer pushes the long run of a time goal */}
 // 3 date: taper, test day, deload replaced, ended afterwards
 {const {k,errs}=boot(),D=setup(k,prof('Partner glutes'));k.setGoal('d10');D.goal.v=999;const DT=addD(START,40);D.goal.d=DT;const tp=[];
  sim(k,41,START,(r,s)=>{if(k.gTaper(s))tp.push(s);const x=Math.round((Date.parse(DT)-Date.parse(s))/864e5);

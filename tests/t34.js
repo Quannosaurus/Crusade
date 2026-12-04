@@ -33,7 +33,7 @@ function weeks(k,out){const W=[];out.forEach(r=>{const w=wkOf(r.d),x=W[w]||(W[w]
   if(!runs.length)issue(tag+': no runs');if(hard*3>runs.length)issue(tag+': '+hard+' hard of '+runs.length+' runs (> 1/3)');
   for(let i=2;i<runs.length;i++){const n=runs.slice(i-2,i+1).filter(r=>r.hard).length;if(n>1){issue(tag+': 2 hard runs within 3 ('+runs.slice(i-2,i+1).map(r=>r.d+' '+r.id).join(', ')+')');break;}}
   W.forEach((x,i)=>{/* run focus caps strength at 2 per week (A-009 covers the other focuses) */if(!x.dl&&x.legs<2&&D.focus!=='run')issue(tag+': week '+(i+1)+' only '+x.legs+' leg sessions');
-    if((gk||pn==='Runner')&&!x.dl&&x.rh<1)issue(tag+': week '+(i+1)+' without a long run');
+    /* A-112: the week guard no longer pushes the long run (only the missing leg session) */
     if(i>=2){const pv=W.slice(Math.max(0,i-4),i).filter(y=>y.runs),avg=pv.reduce((a,y)=>a+y.km,0)/(pv.length||1);if(pv.length>=2&&x.km>1.3*avg+0.01)issue(tag+': week '+(i+1)+' '+x.km+' km > 130 % of '+avg.toFixed(1));}});
   if(errs.length)issue(tag+' JS errors '+errs.join('; '));
   rep.push(tag+': hard '+hard+'/'+runs.length+'\n    '+W.map((x,i)=>'W'+(i+1)+(x.dl?'(DL)':'')+' ['+x.ids.join(' ')+'] km '+x.km+' long '+x.rh+' hard '+x.hard).join('\n    '));});
@@ -51,7 +51,7 @@ function weeks(k,out){const W=[];out.forEach(r=>{const w=wkOf(r.d),x=W[w]||(W[w]
 // 8 weeks of history (3 easy runs of 8 km + a 10 km long run, ≈ 34 km/week → cap 12 km) and lies in block 2 (build)
 {const z=boot(),k=z.k,D=setup(k,prof('Runner'),'2026-09-21','2026-11-16');D.runKm=10;D.logs=[];
  for(let w=0;w<8;w++){const a=addD('2026-09-21',w*7);D.logs.push({d:a,id:'RE',t:'Easy run',rpe:4,km:9,min:58},{d:addD(a,2),id:'RE',t:'Easy run',rpe:4,km:9,min:58},{d:addD(a,4),id:'RE',t:'Easy run',rpe:4,km:9,min:58},{d:addD(a,6),id:'RH',t:'Long run',rpe:4,km:10,min:66});}
- if(k.runPh('2026-11-16')!=='build')issue('t34 case 3 not in the build season: '+k.runPh('2026-11-16'));
+
  const dy=k.day();dy.run='RH';dy.fin={rpe:4,km:'10',min:'65'};D.tab='run';k.render();if(!/long run/i.test(z.txt()))issue('run page without long run text');
  k.saveRun();if(D.runKm!==11)issue('long run +10 % after easy: '+D.runKm);const l=D.logs[D.logs.length-1];if(l.t!=='Long run')issue('long run name '+l.t);
  if(!/long run/.test(k.runInfo('RH').h))issue('runInfo long run '+k.runInfo('RH').h);

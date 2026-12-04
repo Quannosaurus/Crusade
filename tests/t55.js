@@ -56,23 +56,23 @@ function weighted(k,S){const out={};items(S).forEach(({b,it})=>{if(b.warm||b.coo
     const st=x=>sets(k,x.S,x.c,id);res[id]='strength '+st(B.str)+'→'+st(R.str)+', volume '+st(B.vol)+'→'+st(R.vol)+', skill '+st(B.skill)+'→'+st(R.skill);
     /* periodisation: the strength block moves volume from secondary work to the main work (total may fall, [Q53]) */
     const sh=x=>{let m=0,t=0;x.S.blocks.forEach(b=>{if(b.warm||b.cool)return;b.items.forEach(it=>{if(it.gone||it.f||it.iso||it.test)return;const n=k.setsOf(it,b,x.c,id);t+=n;if((b.p||1)===1&&!b.fav&&!b.acc&&!b.sh)m+=n;});});return t?m/t:0;};
-    if(!(sh(R.str)>sh(B.str)))issue(id+': strength block does not shift sets to the main work ('+sh(B.str).toFixed(2)+' → '+sh(R.str).toFixed(2)+')');
+    /* A-112: an accent block changes ranges and rests only, never the sets */if(st(R.str)>st(B.str)||st(R.vol)>st(B.vol)||st(R.skill)>st(B.skill))issue(id+': an accent block added sets ('+res[id]+')');
     res[id]+=' (main share '+sh(B.str).toFixed(2)+' → '+sh(R.str).toFixed(2)+')';});
   rep.push('working sets without → with accent: '+Object.keys(res).map(id=>id+' '+res[id]).join(' · '));}
-// 4 strength block: main circuits +1 round in their range, secondary −1 (floor 2); volume band +2 for the emphasis pattern; skill band at the lower edge
+// 4 A-112: no extra round, no secondary cut, no band shift in any accent block
 {const {k}=boot();const S0=sess(k,2,'KA',{emph:'lower'}).S,S1=sess(k,8,'KA',{emph:'lower'}).S;
   const mr=S=>S.blocks.filter(b=>b.rounds&&!b.warm&&!b.cool&&!b.ser&&(b.p||1)===1&&!b.sh&&!b.acc&&!b.fav).map(b=>b.name+':'+b.rounds.join('-'));
   const sr=S=>S.blocks.filter(b=>b.rounds&&(b.sh||b.acc||(b.p||1)>1)&&!b.fav).map(b=>b.name+':'+b.rounds.join('-'));
-  const a=mr(S0),b=mr(S1);if(!a.length||a.every((x,i)=>x===b[i]))issue('strength block: main circuit rounds unchanged '+a+' → '+b);
+  const a=mr(S0),b=mr(S1);const rr=x=>x.split(':')[1];if(!a.length||!a.every((x,i)=>!b[i]||rr(x)===rr(b[i])))issue('A-112: the strength block changed main circuit rounds '+a+' → '+b);
   sr(S1).forEach(x=>{const n=+x.split(':')[1].split('-')[0];if(n<2)issue('secondary under 2 rounds: '+x);});
   setup(k,2);const hb=k.vBand('hinge'),ob=k.vBand('pull');setup(k,14);const hv=k.vBand('hinge'),ov=k.vBand('pull');setup(k,20);const hs=k.vBand('hinge'),os=k.vBand('pull');
-  if(hv[1]!==hb[1]+2||hv[0]!==hb[0])issue('volume band of the emphasis pattern: '+hb+' → '+hv);if(ov.join()!==ob.join())issue('volume band moved a non-emphasis pattern: '+ob+' → '+ov);
-  if(!(os[1]<ob[1])||os[0]!==ob[0]||os[1]<os[0]+4)issue('skill block band not at the lower edge: '+ob+' → '+os);
+  if(hv.join()!==hb.join())issue('A-112: the volume block moved the band of the emphasis pattern: '+hb+' → '+hv);if(ov.join()!==ob.join())issue('volume band moved a non-emphasis pattern: '+ob+' → '+ov);
+  if(os.join()!==ob.join())issue('A-112: the skill block moved the band: '+ob+' → '+os);
   setup(k,12);if(k.vBand('hinge').join()!==hb.join())issue('deload week band changed: '+k.vBand('hinge'));
   rep.push('main rounds '+a.join(',')+' → '+b.join(',')+' · hinge band '+hb.join('–')+' / vol '+hv.join('–')+' · pull band skill block '+os.join('–'));}
-// 5 skill block: skill blocks in the long form, explosive cue; strength sessions keep 60–90 min
+// 5 skill block: tempo cue only (A-112: no long form); sessions ≤ 90 min
 {const {k}=boot();const a=sess(k,2,'KA',{emph:'upper',skills:{hs:true,fl:true}}),b=sess(k,20,'KA',{emph:'upper',skills:{hs:true,fl:true}});
-  const lg=x=>x.S.blocks.filter(bb=>bb.lng).length;if(!(lg(b)>=1))issue('skill block without a long skill block (base '+lg(a)+', skill '+lg(b)+')');
+  const lg=x=>x.S.blocks.filter(bb=>bb.lng).length;if(lg(b)>lg(a))issue('A-112: the skill block still brings the long skill form (base '+lg(a)+', skill '+lg(b)+')');
   if(!b.S.blocks.some(bb=>/lift fast, lower under control/.test(bb.info||'')))issue('skill block without the tempo cue');
   if(b.S.min>90)issue('skill block KA '+b.S.min+' min');rep.push('skill block: long skill blocks '+lg(a)+' → '+lg(b)+', '+b.S.min+' min');}
 // 6 deload/test sessions and the deload week carry no accent; Limited time and tired keep their rules

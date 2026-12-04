@@ -34,7 +34,7 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
   sim(k,336,START,(r,s)=>{if(!r.s||Date.parse(s)-Date.parse(START)>=336*864e5)return;if(['KA','KB','KC','CH','HO'].includes(r.id)&&!D.short&&(r.min>90))issue(p.n+' '+s+' '+r.id+': '+r.min+' min');
     const lb=lowb(r.s),gxp=r.s.blocks.some(b=>b.gx&&b.items.some(it=>it.gx&&k.curVar(it,k.LOC())>=0&&hotP.includes(k.itPat(it))));
     if(hotP.length&&['lower','glutes'].includes(p.emph)&&['KA','KB','KC','CH'].includes(r.id)&&(!lb||!lb.items.some(it=>it.anc))&&!gxp)issue(p.n+' '+s+' '+r.id+': emphasis block without its anchor (and no goal anchor of its pattern)');
-    const c=k.ctx(s);r.s.blocks.forEach(b=>{if(D.short&&b.p>1)return;b.items.forEach(it=>{if(!k.itPat(it)||k.curVar(it,k.LOC())<0)return;const n=k.setsOf(it,b,c,r.id);if(n<2)issue(p.n+' '+s+' '+r.id+' '+it.k+': '+n+' working set(s), floor is 2');});});});
+    const c=k.ctx(s);r.s.blocks.forEach(b=>{b.items.forEach(it=>{if(!k.itPat(it)||k.curVar(it,k.LOC())<0)return;const n=k.setsOf(it,b,c,r.id),fl=it.anc||it.gx||(b.rounds&&!b.lowb)?2:1;/* A-112: over the limit a single exercise (not the anchor) gives down to 1 set */if(n<fl)issue(p.n+' '+s+' '+r.id+' '+it.k+': '+n+' working set(s), floor is '+fl);});});});
   const day=d=>Math.round((Date.parse(d)-Date.parse(START))/864e5);
   const wk={};D.logs.forEach(l=>{const w=Math.floor(day(l.d)/7),x=wk[w]||(wk[w]={pull:0,push:0,legs:0,hinge:0,core:0,dl:false,lg:0});if(l.id==='DL'||l.id==='TE')x.dl=true;if(l.vs)V.forEach(q=>x[q]+=l.vs[q]);if(l.lg)x.lg++;});
   const tw=Object.keys(wk).filter(w=>!wk[w].dl&&+w<11),tw24=Object.keys(wk).filter(w=>!wk[w].dl&&+w<47),sum=[],blk={};
@@ -46,7 +46,7 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
     /* A-057 c: the band per accent block – average per training week ≤ the upper limit and
        ≥ the floor of the block: the lower limit, or ⅔ of it for a pattern outside emphasis and goal in the strength and skill
        blocks (A-056 c, N-6 doctrine, bandLo) */
-    const bt=[];Object.keys(blk).forEach(a=>{const ws=blk[a];if(ws.length<3)return;const ba=ws.reduce((x,w)=>x+wk[w][q],0)/ws.length,fl=!hot&&(a==='str'||a==='skill')?Math.ceil(lo*2/3):lo;bt.push(a+' '+ba.toFixed(1));
+    const bt=[];Object.keys(blk).forEach(a=>{const ws=blk[a];if(ws.length<3)return;const ba=ws.reduce((x,w)=>x+wk[w][q],0)/ws.length,fl=lo;/* A-112: no ⅔ floor */bt.push(a+' '+ba.toFixed(1));
       if(ba>hi+tol)bt[bt.length-1]+='(>'+(hi+tol)+')';
       if(ba<fl&&q!=='core')bt[bt.length-1]+='(<'+fl+')';});
     sum.push('  blocks '+bt.join('/'));});
@@ -62,7 +62,7 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
  ['KA','KB','KC'].forEach(id=>{const c=k.ctx(TD),s=k.S(id,c),v=k.volSets(s,c,id),lb=lowb(s);
    if(v.hinge>8)issue(id+' with a full hinge band: '+v.hinge+' hinge sets');
    if(!lb||!lb.items.some(it=>it.anc))issue(id+': anchor gone');
-   s.blocks.forEach(b=>b.items.forEach(it=>{if(!k.itPat(it)||k.curVar(it,k.LOC())<0||it.f||it.iso||it.test)return;const n=k.setsOf(it,b,c,id);if(n<2)issue(id+' '+it.k+': '+n+' set(s), floor is 2');}));
+   s.blocks.forEach(b=>b.items.forEach(it=>{if(!k.itPat(it)||k.curVar(it,k.LOC())<0||it.f||it.iso||it.test)return;const n=k.setsOf(it,b,c,id),fl=it.anc||it.gx||(b.rounds&&!b.lowb)?2:1;if(n<fl)issue(id+' '+it.k+': '+n+' set(s), floor is '+fl);}));
    if(id==='KC'&&k.legSets(s,c,id)<6)issue('KC no longer a leg session: '+k.legSets(s,c,id)+' leg sets');
    if(s.min>90)issue(id+' '+s.min+' min with a full band');
    rep.push('Full hinge band, '+id+': hinge '+v.hinge+', '+s.min+' min, emphasis '+lb.items.map(it=>it.k+'×'+k.setsOf(it,lb,c,id)).join(' '));});

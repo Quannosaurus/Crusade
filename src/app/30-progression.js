@@ -49,12 +49,11 @@ function nextVar(it,v,loc){if(it.kx||it.fx||it.test||it.iso||it.f)return -1;
   /* A-037: a stage ladder ends at its highest stage ("Full …"); nothing after it is offered as the next step. */
   var top=-1;it.opts.forEach(function(o,i){if(top<0&&/^Full /i.test(o.n))top=i;});if(top>=0&&dir>0&&v>=top)return -1;
   for(var j=v+dir;j>=0&&j<it.opts.length&&!(top>=0&&dir>0&&j>top);j+=dir){var o=it.opts[j];if(a.indexOf(j)>=0&&o.req.indexOf("g")<0&&!EASYV.test(o.n))return j;}return -1;}
-/* A-037 pause rule by rhythm (L1): the gap of an exercise is measured against the usual rhythm of its movement pattern
-   (patKey), the median of its last 4 gaps. One step back only at ≥ 14 days and ≥ 1.5 × the rhythm, two steps at > 28 days
-   and ≥ 2 × the rhythm; never twice in a row unless the stepped-back target was reached in between; never under the lower
-   end of the range (unless the last value already was). With fewer than 2 known gaps the old rule holds (14 / 28 days).
-   Paused days (P-7) count for no gap. Dates per pattern come from the logs (l.ex keys), the kit days (kitD) and D.ex;
-   computed once per day and number of entries (RHC). No new data fields. */
+/* A-112 pause rule (A-037 slimmed): one step back after ≥ 14 days without the movement pattern (patKey group), two after
+   > 28 days; deload weeks and paused days (P-7) count for no gap. Never under the lower end of the range (unless the last
+   value already was). Dates per pattern come from the logs (l.ex keys), the kit days (kitD) and D.ex; computed once per day
+   and number of entries (RHC). No new data fields. */
+function gapDays(a,z){var n=diff(a,z),o=0;if(n<=0)return 0;var p=D.pause||(D.pauseH&&D.pauseH.length);for(var d=a,i=0;d<z&&i<400;d=addD(d,1),i++)if(dlDay(d)||(p&&pausedDay(d)))o++;return Math.max(0,n-o);}
 var RHC={k:"",L:null,m:null},RHN=40,VPK={pull:1,push:1,legs:1,hinge:1,core:1};
 function patDates(p){var L=D.logs,ln=L.length,ky=ln+"|"+(ln?L[ln-1].d:"")+"|"+(D.pause?D.pause.from+D.pause.to:"")+"|"+(D.pauseH||[]).length+"|"+Object.keys(D.kitD||{}).length;
   if(RHC.k!==ky||RHC.L!==L||RHC.D!==D||RHC.last!==L[ln-1]){var lm,i0=0,dp=0;if(grown(RHC,L)&&RHC.dp<8){lm=Object.create(RHC.lm);dp=RHC.dp+1;i0=RHC.n;}else lm={};
@@ -78,17 +77,7 @@ function dlDay(d){if(!D.start||d<D.start)return false;var w=Math.floor(diff(D.st
   var r=DLW.m[w];if(r===undefined)r=DLW.m[w]=(cycWk(d).ef-1)%6===5;return r;}
 /* newest logged date of a pattern group up to t (logged keys and l.vs; kitD and D.ex come live through patLast) */
 function grpLogLast(p,t){patDates(p);var a=RHC.lm[p];if(!a||!a.length)return "";var i=lbIdx(a,addD(t,1))-1;return i>=0?a[i]:"";}
-function gapDays(a,z){var n=diff(a,z),o=0;if(n<=0)return 0;var p=D.pause||(D.pauseH&&D.pauseH.length);for(var d=a,i=0;d<z&&i<400;d=addD(d,1),i++)if(dlDay(d)||(p&&pausedDay(d)))o++;return Math.max(0,n-o);}
-/* Usual rhythm of a pattern up to date d (median of the last 4 gaps up to d), null with fewer than 2 gaps. */
-function rhythm(p,d){var a=patDates(p),g=[],e=lbIdx(a,d);if(e<a.length&&a[e]===d)e++;for(var i=e-1;i>0&&g.length<4;i--)g.push(gapDays(a[i-1],a[i]));
-  if(g.length<2)return null;g.sort(function(x,y){return x-y;});var n=g.length;return n%2?g[(n-1)/2]:(g[n/2-1]+g[n/2])/2;}
-function backSteps(gap,rh){if(rh==null)return gap>=14?(gap>28?2:1):0;return gap>28&&gap>=2*rh?2:(gap>=14&&gap>=1.5*rh?1:0);}
-/* Was the last session of this variant itself a step back whose target was not reached? Then no second step back. */
-function backTwice(it,v,step){var K=it.k+"#"+v,p=patGrp(it.k),h=[];D.logs.forEach(function(l){if(l.ex&&l.ex[K]&&l.d<TODAY)h.push([l.d,l.ex[K]]);});
-  if(!h.length)return false;var last=h[h.length-1],dl=last[0],a=patDates(p),ai=lbIdx(a,dl);if(!ai)return false;
-  var pg=a[ai-1],bl=backSteps(gapDays(pg,dl),rhythm(p,pg));if(!bl)return false;var prev=h.length>1?h[h.length-2][1]:null;if(!prev)return false;
-  var rT=Math.max(Math.min(it.lo,prev[0]),Math.min(it.hi,prev[0])-bl*step),wT=prev[1]?kgRnd(prev[1]-bl*kgStep(prev[1]),prev[1]):0;
-  return !(last[1][0]>=rT&&(last[1][1]||0)>=wT);}
+function backSteps(gap){return gap>28?2:(gap>=14?1:0);}
 function target(it,v){
   var o=it.opts[v], st=D.ex[it.k+"#"+v], isS=it.unit.indexOf("s")===0, step=isS?(it.hi-it.lo>=20?5:2):1, w=null, ow=wOn(it,v);
   if(!st) return {r:it.lo,w:null,note:"",first:true};
@@ -98,15 +87,14 @@ function target(it,v){
   if(g.top&&!ow&&!holdOn("str")&&nextVar(it,v,LOC())<0&&topTwice(it,v)){var nl=ladNext(it,v);if(nl){g.lad=nl;g.note="Top of the range twice: next step “"+LADN[nl]+"”.";}}
   return g;}
 function target0(it,v,o,st,isS,step,ow){var w=null;
-  w=st.w||null; var gp=patGrp(it.k), p0=patLast(it.k,st.d), pl=grpLogLast(gp,TODAY);if(pl>p0)p0=pl;var gap=gapDays(p0,TODAY), inc=w?kgStep(w):0, rh=rhythm(gp,p0), back=backSteps(gap,rh);
-  if(back&&backTwice(it,v,step)) back=0;
+  w=st.w||null; var gp=patGrp(it.k), p0=patLast(it.k,st.d), pl=grpLogLast(gp,TODAY);if(pl>p0)p0=pl;var gap=gapDays(p0,TODAY), inc=w?kgStep(w):0, back=backSteps(gap);
   /* A-051: the exercise rested (rotation, phase change) while its pattern kept training: no weight step back, at most one rep
      less for getting used to the technique again. Only a real pause of the whole pattern steps back (below). */
-  var gk=0;if(!back){var k0=patLast(it.k,st.d,1);gk=gapDays(k0,TODAY);if(!(gk>28&&backSteps(gk,rhythm(patKey(it.k),k0))))gk=0;}
+  var gk=0;if(!back){var k0=patLast(it.k,st.d,1);gk=gapDays(k0,TODAY);if(!(gk>28))gk=0;}
   /* A-043: a rotation set that returns after a block pause steps back once, never twice (L5) */
   if(back>1&&it.rot) back=1;
   if(back){var fl=Math.max(1,Math.min(it.lo,st.r)), r0=Math.max(fl,Math.min(it.hi,st.r)-back*step), w0=(ow&&w)?kgRnd(w-back*inc,w):w;
-    return {r:r0,w:w0,back:back,note:"Last entry "+gap+" days"+(rh?" (usual rhythm about "+Math.round(rh)+" days)":"")+": "+(back===2?"two steps":"one step")+" back."};}
+    return {r:r0,w:w0,back:back,note:"Last entry "+gap+" days: "+(back===2?"two steps":"one step")+" back."};}
   if(cbInfo(TODAY).low) return {r:Math.min(it.hi,Math.max(st.r,1)),w:w,note:"Comeback after a break: same target as last time, no step up yet."};
   if(st.hold&&st.lad&&st.r===it.lo) return {r:it.lo,w:w,note:"New step: "+LADN[st.lad]+". Start at the bottom of the range."};
   if(st.hold) return {r:Math.min(it.hi,Math.max(st.r,1)),w:w,note:"At the limit last time: same target."};

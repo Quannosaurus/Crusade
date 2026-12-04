@@ -103,12 +103,12 @@ function unitD(html){const bad=[];const A=prof(html,'Captain',3);
 const nPR=pr=>JSON.stringify(Object.keys(pr||{}).sort().map(q=>[q,pr[q].r||0,pr[q].w||0,pr[q].km||0,pr[q].min||0]));
 function unitE(html){const bad=[];const A=prof(html,'Captain',3),B=prof(html,'Partner lower',9),k=B.k,D=k.D();const {code}=share(A,'KA');const t=read(B,code);if(!t.ok)return ['e: not read'];B.d.querySelector('[data-a=tgstart]').click();
   const dy=k.day(),c=k.ctx(TD),s=k.S('KA',c);s.blocks.forEach((b,bi)=>b.items.forEach((it,ii)=>{if(!it.gone&&k.curVar(it,k.LOC())>=0)dy.done['KA-'+(b.bi!=null?b.bi:bi)+'-'+ii]=true;}));dy.fin={rpe:6};k.saveTrain();
-  const lv=()=>[k.xpTotal(),k.lvUp(),k.lvLo(),nPR(D.pr)].join('|');const st0=lv(),n=D.logs.length;
+  const lv=()=>[k.xpTotal(),k.lvl(),nPR(D.pr)].join('|');const st0=lv(),n=D.logs.length;
   const z=boot(html);z.k.today(TD);z.k.restore(JSON.stringify(D),'start');const E=z.k.D();const l=E.logs.find(x=>x.tg);if(!l)bad.push('e: backup lost tg');if(E.logs.length!==n)bad.push('e: entries '+E.logs.length+' of '+n);
-  if([z.k.xpTotal(),z.k.lvUp(),z.k.lvLo(),nPR(E.pr)].join('|')!==st0)bad.push('e: level/records/XP differ after the round trip');
+  if([z.k.xpTotal(),z.k.lvl(),nPR(E.pr)].join('|')!==st0)bad.push('e: level/records/XP differ after the round trip');
   const old=JSON.parse(JSON.stringify(D));old.logs.forEach(x=>delete x.tg);delete old.opt.tg;Object.keys(old.days||{}).forEach(q=>{delete old.days[q].tg;delete old.days[q].tgs;});
   const y=boot(html);y.k.today(TD);y.k.restore(JSON.stringify(old),'start');const F=y.k.D();if(F.logs.some(x=>x.tg))bad.push('e: old backup got tg');
-  if([y.k.xpTotal(),y.k.lvUp(),y.k.lvLo(),nPR(F.pr)].join('|')!==st0)bad.push('e: old backup without tg: level/records/XP differ');
+  if([y.k.xpTotal(),y.k.lvl(),nPR(F.pr)].join('|')!==st0)bad.push('e: old backup without tg: level/records/XP differ');
   if(F.opt.tg!==false)bad.push('e: old backup: Extra not off');
   [A,B,z,y].forEach(q=>{if(q.errs.length)bad.push('e: JS errors '+q.errs.slice(0,2).join('; '));});return bad;}
 

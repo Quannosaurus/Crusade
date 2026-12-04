@@ -71,11 +71,9 @@ function S1(id,c){
   if(kitOn()) kitApply(s); else gymApply(s);
   neverApply(s);
   painApply(s);
-  if(D.short) shortLegs(s,c);
   if(id==="CH") trialDay(s,c);
   accApply(s,id,c);
   holdSk(s);
-  gymCatch(s,id);
   planDedup(s);
   design(s,id,c);
   if(planDedup(s))s.min=estMin(s,c,id);

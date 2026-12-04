@@ -37,29 +37,6 @@ function goalNextOf(g){var out=[],a=gUp(g.k,g.v),i=0;
   return out.slice(0,2);}
 function goalNextHTML(){var a=D.goal?[]:(D.goalNext||[]).filter(gOpen);if(!a.length)return "";
   return '<div class="sec gnext" role="group" aria-label="Next goal"><p class="eyebrow">'+esc(W("gdone"))+' · Next '+esc(W("goal").toLowerCase())+'?</p><div class="chips">'+a.map(function(x,i){return '<button type="button" class="chip" data-a="gnext" data-k="'+i+'">'+esc(goalName(x))+'</button>';}).join("")+'<button type="button" class="chip" data-a="gnext" data-k="none">No goal</button></div></div>';}
-/* ===== A-040 standstill without a goal: the same answer as with a goal (plateau doctrine A-035), per exercise. A check is a
-   strength log of the exercise (not past-day, comeback or simulated logs), at most one per training week; 3 checks without
-   beating the best so far and at least 21 days since the last progress (paused days not counted) → one measure: high load →
-   easy week, else +2 sets a week for its movement pattern (while the checks stay without progress, about 3 weeks); 6 checks
-   and 42 days → swap the variation. A bodyweight exercise at the top of its range is the ladder's job (A-039), not a plateau.
-   Computed from the logs (no field), kept per day and entries. */
-var NGC={k:"",D:null,r:null},HIK=null;
-function hiOf(k){if(!HIK){HIK={};var c=favCatalog();Object.keys(c).forEach(function(n){var it=c[n].it;if(it.k&&it.hi!=null&&!own(HIK,it.k))HIK[it.k]=it.hi;});}return own(HIK,k)?HIK[k]:null;}
-function plNoGoal(){if(D.goal||holdOn("str"))return null;var L=D.logs,ln=L.length,ky=TODAY+"|"+ln+"|"+(ln?L[ln-1].d+L[ln-1].id:"");if(NGC.k===ky&&NGC.D===D)return NGC.r;
-  var from=addD(TODAY,-180),i0=ln;while(i0>0&&L[i0-1].d>=from)i0--;var per={};
-  for(var i=i0;i<ln;i++){var l=L[i];if(!STR[l.id]||l.bl||l.cb||l.sim||!l.ex||l.d>TODAY)continue;var wk=blkStart(l.d);
-    for(var q in l.ex){if(!own(l.ex,q))continue;var e=l.ex[q],pk=patKey(q.split("#")[0]);if(!own(PATK,pk)||!Array.isArray(e))continue;var sc=(+e[1]||0)*1000+(+e[0]||0),a=per[q]||(per[q]=[]),z=a[a.length-1];
-      if(z&&z.wk===wk){if(sc>z.sc)z.sc=sc;}else a.push({wk:wk,d:l.d,sc:sc,bk:blkNo(l.d)});}}
-  var best=null;Object.keys(per).forEach(function(q){var a=per[q];if(a.length<4||diff(a[a.length-1].d,TODAY)>21)return;
-    var st=D.ex[q],k0=q.split("#")[0],hi=hiOf(k0);if(st&&!(st.w>0)&&hi!=null&&st.r>=hi)return;
-    /* A-051 (M-1): after an accent change (new block) or a real pause (gap ≥ 14 days) the comparison starts anew: a value
-       lowered on purpose there (new range, step back) becomes the new mark and is no standstill check. */
-    var b=a[0].sc,lp=a[0].d,np=0,fr=0;for(var j=1;j<a.length;j++){var nw=a[j].bk!==a[j-1].bk||gapDays(a[j-1].d,a[j].d)>=14;
-      if(a[j].sc>b){b=a[j].sc;lp=a[j].d;np=0;fr=0;}else if(a[j].sc<b&&(nw||fr)){b=a[j].sc;fr=nw?1:0;}else{np++;fr=0;}}
-    var age=diff(lp,TODAY)-pausedIn(lp,TODAY);if(np<3||age<21)return;
-    if(!best||np>best.np||(np===best.np&&lp<best.lp))best={q:q,n:st&&st.n||q,p:PATK[patKey(k0)],np:np,lp:lp,age:age};});
-  if(best)best.pm=best.np>=6&&best.age>=42?"v":(loadHigh()?"e":"s");
-  NGC={k:ky,D:D,r:best};return best;}
 function goalKg(rx){var m=0;[D.ex,D.pr].forEach(function(o){Object.keys(o||{}).forEach(function(k){var e=o[k];if(e&&e.n&&rx.test(e.n)&&+e.w>m)m=+e.w;});});return m;}
 function goalCur(k){var G=GOALS[k];if(!G)return 0;
   if(G.p)return +D.profile[G.p]||0;
@@ -115,37 +92,30 @@ function setGoal(k){D._gmsg="";D.goalNext=[];if(k==="none"||!k){D.goal=null;retu
    line on the Today page. */
 function goalBest(g){var v=(g.h||[]).map(function(x){return x[1];}).concat([g.b||0]);
   if(goalLow(g.k)){v=v.filter(function(x){return x>0;});return v.length?Math.min.apply(null,v):Infinity;}return Math.max.apply(null,v);}
-/* A-056 b: a run goal is checked only where its value is measurable: the long run for a distance goal, a run at least as
-   long as the goal distance for a time goal. Hold running (no check at all) and the hold season (distance lowered on
-   purpose, A-044) are no checks, like a planned lower target (A-051). */
-function runCheck(g,lg){if(!isRun(lg)||runPh(lg.d||TODAY)==="hold")return false;var G=GOALS[g.k];return G.g==="d"?lg.id==="RH":(+lg.km||0)>=G.km;}
-function goalIsCheck(g,lg){if(!lg||lg.bl||lg.sim||lg.cb)return false;var t=GOALS[g.k].g;if("srk".indexOf(t)<0)return runCheck(g,lg);
+/* A-112: run goals have no plateau check any more (the run plateau is retired) */
+function goalIsCheck(g,lg){if(!lg||lg.bl||lg.sim||lg.cb)return false;var t=GOALS[g.k].g;if("srk".indexOf(t)<0)return false;
   if(t!=="k"&&(lg.id==="CH"||lg.id==="TE"))return true;if(t==="s"||!GANCH[g.k])return false;
   var a=GANCH[g.k](),hit=false;Object.keys(lg.ex||{}).forEach(function(q){var e=lg.ex[q];if(patKey(q.split("#")[0])===a.k&&Array.isArray(e)&&+e[0]>=a.hi)hit=true;});return hit;}
 /* Plateau age: days since the goal was set or last moved forward, paused days not counted. */
-/* A-045 (L7 part 2): hold mode per area (strength, running, skills), off by default under Extras. About a third fewer sets
+/* A-045 (L7 part 2), A-112: one hold switch for strength, running and skills together (off by default under Extras; stored as
+   D.hold = {str,run,sk}, all three alike, so older builds read it too; any area held counts as held). About a third fewer sets
    or kilometres with the same load and intensity: a third to a ninth of the building volume kept strength and size over
    32 weeks [Q56]; volume may drop when intensity is kept [Q57]. No standstill step back, no plateau line, no ladder offers,
    no level-up toast. */
-function holdOn(a){return !!(D.hold&&D.hold[a]===true);}
+function holdOn(){var h=D.hold;return !!(h&&(h.str===true||h.run===true||h.sk===true));}
 function goalArea(){return gRun()?"run":gSkill()?"sk":"str";}
 function holdSk(s){if(!holdOn("sk"))return;s.blocks.forEach(function(b){if(!(b.skill||b.hsb))return;if(b.rounds)b.rounds=[Math.max(2,Math.round(b.rounds[0]*2/3)),Math.max(2,Math.round(b.rounds[1]*2/3))];
   b.items=b.items.map(function(it){var n=parseInt(String(it.sets),10);if(it.f||it.iso||it.test||isNaN(n)||n<=2)return it;var x=Object.assign({},it);x.sets=Math.max(2,Math.round(n*2/3));return x;});b.hold=1;});}
 function plAge(g){var d=g.lp&&g.lp>g.s?g.lp:g.s;return diff(d,TODAY)-pausedIn(d,TODAY);}
-function loadHigh(){var ls=loadStat();return (ls.n>=2&&ls.avg>0&&ls.cur>1.5*ls.avg)||hist(addD(TODAY,1)).lim7>=2;}
 function plStep(g,c,best){/* progress is measured against the value at the last check (g.ck), so a value that moved up through training logs
      in between still counts as progress at the next check */var ref=g.ck!=null?g.ck:(+g.b||0),up=goalLow(g.k)?(c>0&&(!ref||c<ref)):c>ref;
   if(c>0||!goalLow(g.k))g.ck=goalLow(g.k)?(ref?Math.min(ref,c):c):Math.max(ref,c);
-  if(up){if(g.pz&&pzAge(g)<21)g.pk=1;g.np=0;g.lp=TODAY;delete g.pm;return;}
-  g.np=Math.min(99,(g.np||0)+1);
-  if(!g.pm&&g.np>=3&&plAge(g)>=21){if(loadHigh())g.pm="e";else{g.pm="s";g.pz=TODAY;delete g.pk;}}
-  else if(g.pm&&g.pm!=="v"&&g.np>=6&&plAge(g)>=42)g.pm="v";}
-function platHTML(){var g=D.goal;if(g?holdOn(goalArea()):holdOn("str"))return "";if(!g){var ng=plNoGoal();if(!ng)return "";
-    var tn=ng.pm==="e"?"Take an easy week first: More → "+W("easy")+".":(ng.pm==="s"?"Keep its weekly sets for 3 more weeks with clean reps; if it still stands, the variation changes.":"Swap the variation of "+ng.n+" for a while.");
-    return '<p class="gplat" role="status"><b>'+esc(W("plat"))+'</b> · '+esc(ng.n)+': '+ng.np+' checks without progress. '+esc(tn)+'</p>';}
-  if(!GOALS[g.k]||!(g.np>=3)||!g.pm)return "";
-  var t=g.pm==="e"?"Take an easy week first: More → "+W("easy")+".":(g.pm==="s"?(goalPat()?"Keep your goal exercise's weekly sets for 3 more weeks with clean reps; if it still stands, the variation changes.":(gRun()?"Your easy runs grow by about 10 % for the next 3 weeks, within your weekly limit.":"Add one more easy run a week for the next 3 weeks.")):(gRun()?"Change of form: your interval runs switch between short fast reps and longer brisk efforts for a while.":"Swap the variation of your goal exercise for a while."));
-  return '<p class="gplat" role="status"><b>'+esc(W("plat"))+'</b> · '+g.np+' checks without progress. '+esc(t)+'</p>';}
+  if(up){g.np=0;g.lp=TODAY;return;}
+  g.np=Math.min(99,(g.np||0)+1);}
+/* A-112: the plateau is one hint line – 3 checks without progress and 21 days since the last one (paused days not counted);
+   no automatic measure, no band boost, nothing without a goal, nothing for run goals */
+function platHTML(){var g=D.goal;if(!g||!GOALS[g.k]||gRun()||holdOn())return "";if(!(g.np>=3)||plAge(g)<21)return "";
+  return '<p class="gplat" role="status"><b>'+esc(W("plat"))+'</b> · '+g.np+' checks without progress. An easy week (More → '+esc(W("easy"))+') or another variation for a while can break it.</p>';}
 function goalCheck(lg){var g=D.goal;if(!g||!GOALS[g.k])return "";var c=goalCur(g.k),h=g.h||(g.h=[]),m="",best=goalBest(g);
   /* A-035 (N-11): a kg goal set without any history takes its start value from the first logs, so the first log can never
      meet it at once; a target at or under that start moves up like a fresh goal would. */

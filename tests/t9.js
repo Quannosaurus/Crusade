@@ -28,6 +28,7 @@ if(!/&lt;img/.test(d.getElementById('app').innerHTML))issue('Text nicht maskiert
 {const c=k.cleanImport({v:3,goalNext:[{k:'<img>',v:1},{k:'pull',v:'1e9'},'x',null,{k:'d42',v:42},{k:'mu',v:3},{k:'fl',v:2}]});
  if(JSON.stringify(c.goalNext)!=='[{"k":"d42","v":42},{"k":"mu","v":3}]')issue('A-040 goalNext not cleaned: '+JSON.stringify(c.goalNext));}
 // A-045: hold takes only true booleans of its three keys
-{const c=k.cleanImport({v:3,hold:{str:'yes',run:true,sk:1,x:true}});if(JSON.stringify(c.hold)!=='{"str":false,"run":true,"sk":false}')issue('A-045 hold not cleaned: '+JSON.stringify(c.hold));
+{const c=k.cleanImport({v:3,hold:{str:'yes',run:true,sk:1,x:true}});if(JSON.stringify(c.hold)!=='{"str":true,"run":true,"sk":true}')issue('A-045/A-112 hold not cleaned into one: '+JSON.stringify(c.hold));
+ const c0=k.cleanImport({v:3,hold:{str:'yes',run:1,x:true}});if(JSON.stringify(c0.hold)!=='{"str":false,"run":false,"sk":false}')issue('A-112 junk hold switched hold on: '+JSON.stringify(c0.hold));
  const c2=k.cleanImport({v:3,hold:[true,true]});if(JSON.stringify(c2.hold)!=='{"str":false,"run":false,"sk":false}')issue('A-045 hold array accepted');}
 console.log('=== AUFFÄLLIGKEITEN ('+P.length+') ===');P.forEach(p=>console.log(' - '+p));process.exit(0);

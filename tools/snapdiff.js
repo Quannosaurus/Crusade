@@ -38,7 +38,6 @@ const SIT={
   gym_no_bar_dip_cable_machine:{set(k,D){D.gyms=[{n:'Small studio',m:['pu','dip','cab','mac']}];D.gymSel=0;}},
   gym_no_free_weights:{set(k,D){D.gyms=[{n:'Machine studio',m:['bb','ben','db','kb']}];D.gymSel=0;}},
   home:{set(k,D){D.loc='h';}},
-  limited_time:{set(k,D){D.short=true;}},
   kit_nothing:{set(k,D,dy){dy.kit=true;D.kit=[];}},
   kit_band_dumbbell:{set(k,D,dy){dy.kit=true;D.kit=['b','d'];}},
   combo:{set(k,D){D.never=['Push-ups','Goblet squat','Pull-ups'];D.pain={e:true};D.gyms=[{n:'Studio',m:['cab','mac','smi']}];D.gymSel=0;}},

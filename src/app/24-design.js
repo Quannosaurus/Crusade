@@ -8,29 +8,26 @@ function blockSec(b,c,id){if(b.warm)return (b.min||8)*60;if(b.cool)return 300;
   var t=0;its.forEach(function(it){if(it.iso){var q=isoQ(it.iso,D.profile[it.iso]);t+=q.n*(q.h+(b.rest||60));return;}if(it.test){t+=180;return;}
     var n=it.f?fSets(it.f):setsOf(it,b,c,id);t+=n*(40+(b.rest||0));});
   return t+wu;}
-function estMin(s,c,id){var t=0;s.blocks.forEach(function(b){if(D.short&&b.p>1)return;t+=blockSec(b,c,id);});if(s.ab)t+=(s.ab.rounds/2+1)*60;return Math.round(t/60);}
+function estMin(s,c,id){var t=0;s.blocks.forEach(function(b){t+=blockSec(b,c,id);});if(s.ab)t+=(s.ab.rounds/2+1)*60;return Math.round(t/60);}
 /* A-111 (D-16): a session lasts as long as its content. 45–90 min is a guideline, 90 min the cap, Express stays 30 min.
    Nothing fills a short session up; the set band decides the work (bandFit cuts sets once the 7 days of a pattern would pass
    its upper limit plus tolerance). Over 90 min a short trim list gives way in five stages: pure accessory (fewer rounds,
    then out), circuit rounds (the band-raised one first, the emphasis block down to 2 rounds, the accent's extra round last), Core Blitz (compact, then out),
    favourites down to 2, secondary blocks (a long skill block to its standard form, the emphasis extras and Shoulder stability to its compact form first; with a goal block secondary main
-   blocks may go too); as the last resort one favourite today (they take turns). Limited time, deload, test and non-strength sessions are only kept under 90 min. */
+   blocks may go too); as the last resort one favourite today (they take turns). Deload, test and non-strength sessions are only kept under 90 min. */
 var DURMAX=90,DURMIN=45,BANDIDS={KA:1,KB:1,KC:1,CH:1,HO:1};
 function isFavIt(it){var v=curVar(it,LOC());return v>=0&&(D.fav||[]).indexOf(it.opts[v].n)>=0;}
-/* Limited time keeps a needed leg block (week < 2 leg sessions or Legs & full body (KC) over 7 days ago). One upper-body round goes instead. */
-function shortLegs(s,c){var lb=s.blocks.filter(function(b){return b.legs;})[0];if(!lb||!c.legB)return;lb.p=1;
-  s.blocks.some(function(b){if(b.p===1&&b.rounds&&!b.legs&&!b.lowb&&!b.warm&&!b.cool&&b.rounds[0]>2){b.rounds=[b.rounds[0]-1,b.rounds[0]-1];return true;}});}
 /* A-047: a tired day is designed as the normal session first (same band and rounds, frozen in b.tr), then tiredCut()
-   takes about a third of the session's working sets away. A taper session keeps its taper. */
+   takes one set per exercise away (A-112). A taper session keeps its taper. */
 function design(s,id,c){if((rdDay()!==3&&!holdOn("str"))||!BANDIDS[id])return design0(s,id,c);
   RD2=true;try{s=design0(s,id,c);s.blocks.forEach(function(b){if(b.rounds&&b.tr==null&&!b.warm&&!b.cool)b.tr=rounds(b,c,id);});}finally{RD2=false;}
-  if(!NOCUT&&!s.taper&&tiredCut(s,c,id,function(){return estMin(s,c,id);}))s.min=estMin(s,c,id);return s;}
+  if(!NOCUT&&!s.taper&&tiredCut(s,c,id))s.min=estMin(s,c,id);return s;}
 /* A-097: test switch (only through the test hook): the session a Tired or Hold day is cut from, without the cut */
 var NOCUT=false;
 /* A-111: design0 in named steps. What the steps share travels in one object X: the session s, the context c, the unit id,
    the estimate est() (estMin of s) and the band caps cap (null outside the band units; set after the goal anchor step).
    Order: dzTrims (the list of dzTrimList while over 90 min), dzGoalAnchor (M-3), bandFit, dzTaper (ends the design), the
-   early returns (Limited time, non-band unit, deload, comeback), dzEmphExtra. */
+   early returns (non-band unit, deload, comeback), dzEmphExtra. */
 function dzBlk(s,f){return s.blocks.filter(f)[0];}
 function dzDrop(s,f){for(var j=s.blocks.length-1;j>=0;j--){if(f(s.blocks[j])){s.blocks.splice(j,1);return true;}}return false;}
 function dzFree(b){return !b.warm&&!b.cool&&!b.legs&&!b.lowb&&!b.fav&&!b.sh&&!b.acc&&!b.gx;}
@@ -47,8 +44,6 @@ function dzTrimList(X){var s=X.s,c=X.c,id=X.id;
     function(){return low(function(b){return b.p>1&&!b.lowb&&!b.legs;});},
     function(){return low(function(b){return !b.lowb&&!b.legs;});},
     function(){var b=dzBlk(s,function(x){return x.lowb;});if(b&&b.rounds&&b.rounds[1]>2){b.rounds=[2,2];return true;}},
-    /* A-042: the strength block's extra round / set gives way, so the accent never breaks 90 min */
-    function(){var ch=false;s.blocks.forEach(function(b){if(b.accP&&b.rounds){b.rounds=[b.rounds[0]-1,b.rounds[1]-1];b.accP=0;ch=true;}b.items.forEach(function(it){if(it.accP&&it.ts==null){it.sets=Math.max(2,parseInt(String(it.sets),10)-1);it.accP=0;ch=true;}});});return ch;},
     /* 3 Core Blitz: compact, then out */
     function(){if(s.ab&&!s.ab.mini){s.ab.rounds=4;s.ab.mini=true;return true;}},
     function(){if(s.ab){s.ab=null;return true;}},
@@ -99,7 +94,7 @@ function design0(s,id,c){s.ab=absFor(id);
   dzGoalAnchor(X);
   var cap=X.cap=BANDIDS[id]?bandCaps(id):null;if(cap&&bandFit(s,c,id,cap,est))s.min=est();
   if(gTaper()){dzTaper(X);return s;}
-  if(D.short||!BANDIDS[id]||dlWk(TODAY,c)||cbInfo(TODAY).low)return s;
+  if(!BANDIDS[id]||dlWk(TODAY,c)||cbInfo(TODAY).low)return s;
   dzEmphExtra(X);
   return s;}
 /* Skill Trial (P-3): test items for the goal and the active skills (values go into the profile and the log's tv), with a

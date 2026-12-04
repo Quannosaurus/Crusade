@@ -52,14 +52,9 @@ function setup(k,p,start,td){const D=k.D();Object.assign(D.profile,p.prof);D.foc
 // 3 Extras: off by default, toggles
 {const z=boot(),k=z.k,D=setup(k,prof('Partner lower'),'2026-10-05',TD);if(D.opt.rest||D.opt.oa||D.opt.ready)issue('extras not off by default '+JSON.stringify(D.opt));
  D.tab='start';k.render();if(z.$('[data-tab=other]'))issue('other activity link visible while off');
- D.tab='mehr';k.render();if(!/Extras/.test(z.txt()))issue('no Extras section');['rest','oa'].forEach(x=>{const b=z.$('[data-a=opt][data-k='+x+']');if(!b||b.getAttribute('aria-pressed')!=='false')issue('extra '+x+' toggle');});
+ D.tab='mehr';k.render();if(!/Extras/.test(z.txt()))issue('no Extras section');['oa'].forEach(x=>{if(z.$('[data-a=opt][data-k=rest]'))issue('rest-day switch still in Extras (A-112)');const b=z.$('[data-a=opt][data-k='+x+']');if(!b||b.getAttribute('aria-pressed')!=='false')issue('extra '+x+' toggle');});
  if(!z.$('[data-a=easy]'))issue('no "Easy week now"');z.click('[data-a=opt][data-k=oa]');if(!D.opt.oa)issue('oa toggle');D.tab='start';k.render();if(!z.$('[data-tab=other]'))issue('other activity link missing when on');}
-// 4 weekly rest day: ≤ 6 active days in 7 (simulation, overachiever = every recommendation done)
-['Captain','Partner glutes','Runner'].forEach(pn=>{const {k,errs}=boot(),D=setup(k,prof(pn));D.opt.rest=true;const act=[];
-  sim(k,56,START,(r,s)=>{const l=k.D().logs.filter(x=>x.d===s);act.push(l.some(x=>x.id!=='MO'&&x.id!=='RS')?1:0);});
-  for(let i=6;i<act.length;i++){const n=act.slice(i-6,i+1).reduce((a,b)=>a+b,0);if(n>6){issue(pn+': 7 active days up to day '+(i+1)+' with the rest day on');break;}}
-  const {k:k2}=boot(),D2=setup(k2,prof(pn));const act2=[];sim(k2,56,START,(r,s)=>{act2.push(k2.D().logs.some(x=>x.d===s&&x.id!=='MO'&&x.id!=='RS')?1:0);});
-  rep.push(pn+' active days/8 wks: rest on '+act.reduce((a,b)=>a+b,0)+', off '+act2.reduce((a,b)=>a+b,0));if(errs.length)issue(pn+' JS errors '+errs.join('; '));});
+// 4 A-112: the weekly rest-day reminder is retired (an old opt.rest is not read)
 // 5 other activity: hiking 3 h hard → next day no Strength C / hard run (recommendation and week preview), then back
 {const z=boot(),k=z.k,D=setup(k,prof('Partner lower'),'2026-10-05','2026-11-10');D.opt.oa=true;
  // history so that Strength C and a hard run are due tomorrow
@@ -110,11 +105,11 @@ function setup(k,p,start,td){const D=k.D();Object.assign(D.profile,p.prof);D.foc
 {const z=boot(),k=z.k,D=setup(k,prof('Captain'),'2026-10-05',TD);Object.assign(D.opt,{rest:true,oa:true});D.easy='2026-11-23';D.easyP='';
  D.logs.push({d:'2026-11-14',id:'OA',t:'Hiking',rpe:8,min:180},{d:'2026-11-13',id:'KI',t:'Kickboxing',rpe:8,min:75},{d:'2026-11-12',id:'KA',t:'Strength A',rpe:6,min:68});k.day().fin={dur:'80',oan:'Climbing'};
  const js=k.bkJSON(),y=boot();y.k.today(TD);if(!y.k.restore(js))issue('backup refused');else{const E=y.k.D();
-   if(!E.opt.rest||!E.opt.oa||E.opt.ready)issue('opt lost '+JSON.stringify(E.opt));if(E.easy!=='2026-11-23')issue('easy lost '+E.easy);
+   if(!E.opt.oa||'rest' in E.opt||'ready' in E.opt)issue('opt lost or retired fields kept '+JSON.stringify(E.opt));if(E.easy!=='2026-11-23')issue('easy lost '+E.easy);
    const oa=E.logs.find(l=>l.id==='OA');if(!oa||oa.t!=='Hiking'||oa.min!==180)issue('OA log lost '+JSON.stringify(oa));if(E.logs.find(l=>l.id==='KI').min!==75)issue('KI min lost');
    const f=(E.days[TD]||{}).fin||{};if(f.dur!=='80'||f.oan!=='Climbing')issue('day fin lost '+JSON.stringify(f));if(y.k.ctx('2026-11-24').cyc!==k.ctx('2026-11-24').cyc)issue('cycle differs after restore');}
  const bad=JSON.parse(js);bad.opt={rest:'yes',oa:1,ready:true,evil:'<b>'};bad.easy='<script>';bad.easyP=5;bad.logs.push({d:'2026-11-15',id:'OA',t:'x'.repeat(500),rpe:99,min:'<b>'});
- const y2=boot();y2.k.today(TD);if(!y2.k.restore(JSON.stringify(bad)))issue('junk backup refused completely');else{const E=y2.k.D();if(E.opt.rest!==false||E.opt.oa!==false||E.opt.ready!==true||E.opt.evil)issue('junk opt '+JSON.stringify(E.opt));
+ const y2=boot();y2.k.today(TD);if(!y2.k.restore(JSON.stringify(bad)))issue('junk backup refused completely');else{const E=y2.k.D();if(E.opt.oa!==false||'rest' in E.opt||'ready' in E.opt||E.opt.evil)issue('junk opt '+JSON.stringify(E.opt));
    if(E.easy||E.easyP)issue('junk easy kept');const j=E.logs.find(l=>l.d==='2026-11-15');if(j&&(j.t.length>60||j.rpe>10||typeof j.min!=='number'))issue('junk log '+JSON.stringify(j));
    ['verlauf','start','mehr'].forEach(t=>{E.tab=t;y2.k.render();});if(y2.errs.length)issue('junk JS errors '+y2.errs.join('; '));}
  const old={v:3,onb:true,start:'2026-08-03',profile:{pull:6,dips:10,push:20},logs:[{d:'2026-11-02',id:'KA',t:'Strength A',rpe:7},{d:'2026-11-03',id:'KI',t:'Kickboxing',rpe:8},{d:'2026-11-05',id:'RH',t:'Hard run',rpe:8,km:8}],kickDays:[2,5],focus:'bal',theme:'templar'};

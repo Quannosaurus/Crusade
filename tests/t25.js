@@ -1,7 +1,7 @@
 // @name session-design
 // A-013: sessions are designed for 60–90 min instead of being trimmed afterwards.
 // Simulates 6 weeks for the three audit profiles plus the captain with 6 favourites (real recommender + saveTrain) and
-// checks that every strength session (Limited time, deload, test and recovery excepted) is estimated at 60–90 min with
+// checks that every strength session (deload, test and recovery excepted) is estimated at 60–90 min with
 // warm-up, cool-down and anchor in place, Shoulder stability at least in its compact form on Strength A, at least two
 // favourites on Strength C while pure accessory work is present, no trim list anywhere, the duration still in the header,
 // the leg block surviving Limited time when the week needs it (and allowed to go when it does not), and old backups.
@@ -52,26 +52,11 @@ if(checked<40)issue('only '+checked+' strength sessions checked');
  const dur=w.document.querySelector('.dur'),txt=w.document.getElementById('app').textContent;
  if(!dur||!/≈ \d+ min/.test(dur.textContent))issue('header: no duration');if(/trimmed|to stay within/i.test(txt))issue('header: trim wording still shown');
  if(errs.length)issue('header: JS errors '+errs.join('; '));}
-// Limited time: a week with only one leg session keeps the leg block; with two it may go
-function shortCase(logs,today){const {w,k,errs}=boot();const D=setup(k,PROF[0]);D.start='2026-11-09';D.logs=logs;D.short=true;k.today(today);
-  const c=k.ctx(today),S=k.S('KA',c);D.tab='train';k.day().pick='KA';k.render();const txt=w.document.getElementById('app').textContent;
-  return {w,k,D,c,S,txt,errs};}
-{const L1=[{d:'2026-11-10',id:'KC',t:'x',rpe:6,lg:1}];const r=shortCase(L1,'2026-11-12');const lb=r.S.blocks.find(b=>b.legs);
- if(!r.c.legB)issue('limited time 1 leg session: leg block not needed?');
- if(!lb||lb.p!==1)issue('limited time 1 leg session: leg block dropped');
- if(!/Compact legs/.test(r.txt))issue('limited time 1 leg session: leg block not rendered');
- const ls=r.k.legSets(r.S,r.c,'KA');if(ls<6)issue('limited time: legSets '+ls);
- // the upper-body round goes instead: compare with the same day without the leg block
- const full=shortCase([{d:'2026-11-10',id:'KC',t:'x',rpe:6,lg:1},{d:'2026-11-11',id:'KB',t:'x',rpe:6,lg:1}],'2026-11-12');
- const rd=s=>s.blocks.filter(b=>b.p===1&&b.rounds&&!b.legs&&!b.lowb).map(b=>b.rounds[0]).reduce((a,b)=>a+b,0);
- if(!(rd(r.S)<rd(full.S)))issue('limited time: no upper-body round traded for the leg block ('+rd(r.S)+' vs '+rd(full.S)+')');
- if(r.S.min!==r.k.estMin(r.S,r.c,'KA'))issue('limited time: estimate inconsistent');
- // log carries the leg flag
- const dy=r.k.day();dy.fin={rpe:6};r.S.blocks.forEach((b,bi)=>{if(r.D.short&&b.p>1)return;b.items.forEach((it,ii)=>{dy.done['KA-'+bi+'-'+ii]=true;});});r.k.saveTrain();
- const lg=r.D.logs[r.D.logs.length-1];if(lg.id!=='KA'||lg.lg!==1)issue('limited time: log without leg flag '+JSON.stringify({id:lg.id,lg:lg.lg}));
- if(full.c.legB)issue('limited time 2 leg sessions: leg block still marked as needed');
- if(full.S.blocks.some(b=>b.legs&&b.p===1))issue('limited time 2 leg sessions: leg block forced');
- [r,full].forEach(x=>{if(x.errs.length)issue('limited time: JS errors '+x.errs.join('; '));});}
+// A-112: Limited time is retired – no chip, and an old stored D.short changes nothing
+{const {w,k,errs}=boot();const D=setup(k,PROF[0]);D.start='2026-11-09';D.logs=[{d:'2026-11-10',id:'KC',t:'x',rpe:6,lg:1}];k.today('2026-11-12');const c=k.ctx('2026-11-12');
+ const a=JSON.stringify(k.S('KA',c));D.short=true;const b=JSON.stringify(k.S('KA',c));if(a!==b)issue('an old D.short still changes the plan');
+ D.tab='train';k.day().pick='KA';k.render();if(w.document.querySelector('[data-a=short]'))issue('Limited time chip still shown');
+ if(errs.length)issue('JS errors '+errs.join('; '));}
 // Old backups load and design fine
 {const old={v:3,start:'2026-09-07',onb:true,emph:'glutes',fav:['Hip thrust machine','Cable kickbacks'],profile:{pull:4,dips:6,push:15},logs:[{d:'2026-11-09',id:'KC',t:'x',rpe:6},{d:'2026-11-11',id:'KA',t:'x',rpe:6,lg:1}],days:{},ex:{},vr:{},pain:{},home:{}};
  const {w,k,errs}=boot();k.today('2026-11-16');k.restore(JSON.stringify(old));const D=k.D();D.loc='g';

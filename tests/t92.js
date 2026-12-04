@@ -186,42 +186,29 @@ function unitH(html){const bad=[];const z=boot(html),k=z.k,D=z.D;D.gyms=[{n:'Hom
 // j) A-092: only the test exercise waits
 function unitJ(html){const bad=[];const z=boot(html,null,{focus:'str',emph:'lower'}),k=z.k,D=z.D;D.gyms=[{n:'No bar',m:['pu']}];
   const chs=[],kas=[];let hint='';
-  sim.sim(k,30,'2026-09-01',row=>{if(row.id==='CH'){chs.push(row.d);hint=row.why||'';}if(row.s&&/^(KA|KB)$/.test(row.id)&&row.s.blocks.some(b=>b.gyc||b.items.some(it=>it.gyc)))kas.push(row.d);});
+  let ngy=0;sim.sim(k,30,'2026-09-01',row=>{if(row.id==='CH'){chs.push(row.d);hint=row.why||'';if(row.s)row.s.blocks.forEach(b=>b.items.forEach(it=>{if(it.test&&/^(pull|hang|neg)$/.test(it.test)&&!it.gyt)ngy++;if(b.trial&&it.gyx&&!it.gone)ngy++;}));}if(row.s&&/^(KA|KB)$/.test(row.id)&&row.s.blocks.some(b=>b.gyc||b.items.some(it=>it.gyc)))kas.push(row.d);});
   if(!chs.length){bad.push('j: no Skill Trial in 30 days without pull-up bar');return bad;}
+  if(ngy)bad.push('j: the pull-up test without a bar is not marked as left out (gyt)');
   const gap=Math.round((Date.parse(chs[0])-Date.parse('2026-09-01'))/864e5);if(gap<12||gap>16)bad.push('j: first trial on '+chs[0]+' (day '+gap+'), not 14 ± 2');
   if(hint!=='Skill Trial today without the pull-up test – No bar has no pull-up bar.')bad.push('j: Today hint "'+hint+'"');
   const lc=D.logs.filter(l=>l.id==='CH');const l0=lc[0];
-  if(!l0||JSON.stringify(l0.gw)!=='["pull"]')bad.push('j: trial log without marker gw '+JSON.stringify(l0&&l0.gw));
+  if(l0&&l0.gw)bad.push('j: A-112: trial log still writes the marker gw '+JSON.stringify(l0.gw));
   if(l0&&l0.tv&&l0.tv.pull!=null)bad.push('j: pull-up test value without a bar');
   if(!l0||!Object.keys(l0.tv||{}).some(t=>/^lb/.test(t)))bad.push('j: the lower-body test did not count '+JSON.stringify(l0&&l0.tv));
-  const op=k.gymOpen();if(op.pull!==chs[0])bad.push('j: marker '+JSON.stringify(op)+' not "open since '+chs[0]+'"');
   if(kas.length)bad.push('j: catch-up test offered without a bar ('+kas[0]+')');
-  if(chs.length>1&&k.gymOpen().pull!==chs[0])bad.push('j: marker date moved with the second trial');
-  // a gym with a bar: next fitting session brings the open test as one set, then the marker is gone
-  D.gyms=[{n:'Full',m:[]}];let got=null,after=null,day0='2026-10-01';
-  sim.sim(k,10,day0,row=>{if(got||!row.s)return;if(!/^(KA|KB)$/.test(row.id))return;const x=row.s.blocks.reduce((a,b)=>a.concat(b.items),[]).find(it=>it.gyc&&!it.gone);if(x){got={d:row.d,c:x.c,tsv:!!x.tsv,test:x.test||(x.tsv&&x.tsv.t)};after=JSON.stringify(k.gymOpen());}});
-  const lab=k.dLabY?k.dLabY(chs[0]):null;
-  if(!got)bad.push('j: open pull-up test not offered in the next Pull & push / Volume day with a bar');
-  else{if(!/^Pull-up test from /.test(got.c)||!/your gym has a pull-up bar today/.test(got.c))bad.push('j: catch-up cue "'+got.c.slice(0,90)+'"');
-    if(!/pull|hang|neg/.test(got.test||''))bad.push('j: catch-up test is '+got.test);
-    if(after!=='{}')bad.push('j: marker stays after the catch-up set '+after);}
-  if(Object.keys(k.gymOpen()).length)bad.push('j: marker never expires '+JSON.stringify(k.gymOpen()));
-  // a regular trial ends a marker too
-  const z2=boot(html),k2=z2.k,D2=z2.D;D2.logs=[{d:'2026-11-01',id:'CH',t:'CH',rpe:7,tv:{lb:9},gw:['pull','mu']},{d:'2026-11-10',id:'CH',t:'CH',rpe:7,tv:{pull:6}}];
-  const o2=k2.gymOpen();if(o2.pull||o2.mu!=='2026-11-01')bad.push('j: regular test does not end the marker (or ends the wrong one) '+JSON.stringify(o2));
+  // A-112: with a bar the next sessions bring no catch-up test
+  D.gyms=[{n:'Full',m:[]}];let got=null;sim.sim(k,10,'2026-10-01',row=>{if(got||!row.s)return;const x=row.s.blocks.reduce((a,b)=>a.concat(b.items),[]).find(it=>it.gyc&&!it.gone);if(x)got=row.d;});
+  if(got)bad.push('j: catch-up test still offered on '+got);
   // goal check: a pull-up goal waits without a bar, other goals do not
   const z3=boot(html,null,{focus:'str',emph:'lower'}),k3=z3.k,D3=z3.D;D3.gyms=[{n:'No bar',m:['pu']}];
   const G=g=>{D3.goal={k:g,v:20,b:5,s:'2026-11-01',h:[],st:[],d:TD};return k3.goalBlocked(TD);};
   if(!G('pull'))bad.push('j: pull-up goal check runs without a bar');
   ['dips','push','sq','hs'].forEach(g=>{if(G(g))bad.push('j: goal '+g+' blocked by the missing pull-up bar');});
   D3.gyms[0].m=[];if(G('pull'))bad.push('j: pull-up goal still blocked with a bar');
-  // data: gw in the backup; old build drops only gw
-  const z4=boot(html),k4=z4.k,D4=z4.D;D4.logs=[{d:'2026-11-01',id:'CH',t:'Skill Trial',rpe:7,tv:{lb:9},gw:['pull','xyz','__proto__','pull']},{d:'2026-11-02',id:'KA',t:'Pull & push',rpe:6,gw:['pull']}];
-  const bk=k4.bkJSON(),b=k4.cleanImport(JSON.parse(bk));
-  if(JSON.stringify(b.logs[0].gw)!=='["pull"]')bad.push('j: cleanImport gw '+JSON.stringify(b.logs[0].gw));if(b.logs[1].gw!==undefined)bad.push('j: gw kept on a non-test log');
-  const old=html.replace(/\/\*A-092>\*\/[\s\S]*?\/\*<A-092\*\//,'');if(old===html)bad.push('j: A-092 markers missing in cleanImport');else{const bo=boot(old).k.cleanImport(JSON.parse(bk));
-    if(bo.logs[0].gw!==undefined)bad.push('j: old build keeps gw');const b2=JSON.parse(JSON.stringify(b));delete b2.logs[0].gw;if(JSON.stringify(bo)!==JSON.stringify(b2))bad.push('j: old build differs beyond gw');}
-  if(!bad.length)rep.push('j: trial on day '+gap+' without the pull-up test ("'+hint+'"), lower-body test counted, marker since '+chs[0]+'; with a bar the test set came on '+got.d+(got.tsv?' (merged into the slot)':' (catch-up block)')+', marker gone; pull-up goal waits, dips/push/sq/hs do not; gw backup-safe');
+  // data: an old gw is dropped on import (A-112)
+  const z4=boot(html),k4=z4.k,D4=z4.D;D4.logs=[{d:'2026-11-01',id:'CH',t:'Skill Trial',rpe:7,tv:{lb:9},gw:['pull']}];
+  const b=k4.cleanImport(JSON.parse(k4.bkJSON()));if(b.logs[0].gw!==undefined)bad.push('j: cleanImport keeps the retired gw');
+  if(!bad.length)rep.push('j: trial on day '+gap+' without the pull-up test ("'+hint+'"), lower-body test counted, no marker, no catch-up test (A-112), pull-up goal waits without a bar');
   return bad;}
 const UNITS=[unitI,unitA,unitB,unitC,unitD,unitE,unitF,unitG,unitH,unitJ];
 function runAll(html){let bad=[];for(const u of UNITS){try{bad=bad.concat(u(html));}catch(e){bad.push(u.name+': crash '+String(e&&e.message||e).slice(0,140));}}return bad;}
@@ -236,8 +223,6 @@ const MUT=[
   ['Test mit fehlendem Gerät statt ausgelassen','if(it.test){var t=gymCp(it);t.gone=1;t.gyt=1;return t;}','if(it.test)return it;',[unitF,unitJ]],
   ['ganzer Testtag wartet','chAB=chDue(s,h)&&!cb.noTest&&!painU("test")&&!h.oaY&&(!kickT||chGap(s,h)>=16)?','chAB=chDue(s,h)&&!cb.noTest&&!painU("test")&&!h.oaY&&(!kickT||chGap(s,h)>=16)&&!gymTest("CH")?',[unitJ]],
   ['Ersatztest statt Auslassen','if(it.test){var t=gymCp(it);t.gone=1;t.gyt=1;return t;}','if(it.test&&!it.test){}',[unitF,unitJ]],
-  ['Merker verfällt nie','if(l.tv)Object.keys(l.tv).forEach(function(t){cl[tFam(t)]=1;});','',[unitJ]],
-  ['Testsatz nicht nachgeholt','gymCatch(s,id);\n','',[unitJ]],
   ['anderes Ziel blockiert','return !!f&&gymTestT("CH").indexOf(f)>=0;','return gymTestT("CH").length>0;',[unitJ]],
   ['Skill-Stand sinkt / Skill-Tag zählt','if(b.items.some(function(it){return it.gsk||it.gyt;}))return;','',[unitF]],
   ['Swap bietet Fehlendes an','if((it.gyf&&loc==="g")||can(o,loc))a.push(i);','if(loc==="g"||can(o,loc))a.push(i);',[unitG]],

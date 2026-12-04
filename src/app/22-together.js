@@ -18,7 +18,7 @@ function tgKey(it,v){if(!it||!it.opts||!it.opts[v])return "";var n=it.opts[v].n;
   if(it.k&&/^mx_/.test(it.k)&&it.kx&&KPOOL[it.kx]){var i=KPOOL[it.kx].map(function(x){return O(x).n;}).indexOf(n);return i>=0?"x:"+it.kx+"#"+i:"";}
   if(it.k&&it.k!=="add_x")return "k:"+patKey(it.k)+"#"+n;return "";}
 function tgSk(b){return b.skill&&/^(hs|mu|ls|fl|pl)$/.test(b.skill)?b.skill:(b.mu||b.name==="Muscle-up transition"||b.name==="Muscle-Up EMOM"?"mu":(/^Handstand/.test(b.name||"")?"hs":""));}
-/* role of a main block for the accent rules: m main (accMain), s secondary (accSide, dropped by Limited time), x other */
+/* role of a main block for the accent rules: m main (accMain), s secondary (accSide), x other */
 function tgBT(b){if(b.tgb)return b.tgb;return (b.rounds?b.rounds.join("-"):"s")+"|"+(b.rest||0)+"|"+(b.ser?1:0)+"|"+tgSk(b)+"|"+(b.tgr||(accMain(b)?"m":(accSide(b)?"s":"x")));}
 function tgHash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return (h^(h>>>16))&4095;}
 function tgReg(){if(TGR)return TGR;var R={w:{},c:{},m:{},bt:{}},sD=D,sT=TODAY,sW=WK.sim;
@@ -52,7 +52,7 @@ function tgReg(){if(TGR)return TGR;var R={w:{},c:{},m:{},bt:{}},sD=D,sT=TODAY,sW
 function tgBits(n){var b=1;while((1<<b)<n)b++;return b;}
 /* Code from a session (phone 1): miss = items no dictionary knows (left out, said on the card). */
 function tgMake(id,s){var R=tgReg(),loc=LOC(),W=[],C=[],M=[],ab=s.ab?1:0,ck=0,miss=0,bmiss=0;
-  s.blocks.forEach(function(b){if(D.short&&b.p>1)return;var L=[];b.items.forEach(function(it){if(it.gone)return;var v=curVar(it,loc);if(v<0)return;var q=tgKey(it,v),P=b.warm?R.w:(b.cool?R.c:R.m);if(q&&own(P,q))L.push(q);else miss++;});
+  s.blocks.forEach(function(b){var L=[];b.items.forEach(function(it){if(it.gone)return;var v=curVar(it,loc);if(v<0)return;var q=tgKey(it,v),P=b.warm?R.w:(b.cool?R.c:R.m);if(q&&own(P,q))L.push(q);else miss++;});
     if(b.warm)W=W.concat(L);else if(b.cool){C=C.concat(L);ck=Math.max(0,R.ck.indexOf(b.cool));}
     else if(L.length){var bt=tgBT(b);if(R.btl.indexOf(bt)<0){bt=R.btl[0];bmiss++;}for(var i=0;i<L.length;i+=7)M.push([bt,L.slice(i,i+7)]);}});
   W=W.slice(0,15);C=C.slice(0,7);M=M.slice(0,15);
@@ -122,7 +122,7 @@ function tgS(id,c,tg){var R=tgReg(),loc=LOC(),s={id:id,goal:"The same exercises 
   s.blocks=s.blocks.filter(function(b){return b.items.length;});
   painApply(s);if(BANDIDS[id])accApply(s,id,c);holdSk(s);planDedup(s);var bn=0;s.blocks.forEach(function(b){if(/^Together · block /.test(b.name))b.name="Together · block "+(++bn);});
   s.ab=tg.ab?absFor(id):null;
-  if(BANDIDS[id]&&(rdDay()===3||holdOn("str"))){RD2=true;try{s.blocks.forEach(function(b){if(b.rounds&&b.tr==null&&!b.warm&&!b.cool)b.tr=rounds(b,c,id);});}finally{RD2=false;}tiredCut(s,c,id,function(){return estMin(s,c,id);});}
+  if(BANDIDS[id]&&(rdDay()===3||holdOn("str"))){RD2=true;try{s.blocks.forEach(function(b){if(b.rounds&&b.tr==null&&!b.warm&&!b.cool)b.tr=rounds(b,c,id);});}finally{RD2=false;}tiredCut(s,c,id);}
   s.min=estMin(s,c,id);if(swapOpts(s))s.min=estMin(s,c,id);gymThaw(s,id);return s;}
 function tgDose(it,b,c,id,loc){var v=curVar(it,loc);if(v<0)return "";if(it.f)return it.f;
   if(it.iso){var q=isoQ(it.iso,D.profile[it.iso]);return q.n+" × "+q.h+" s";}if(it.test)return "max";

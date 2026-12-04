@@ -13,7 +13,7 @@ function session(k,r,s,issue,pre){if(!r.s)return;const D=k.D(),bl=r.s.blocks;pre
   if(STR.includes(r.id)){const wi=bl.findIndex(b=>b.warm),ci=bl.findIndex(b=>b.cool);
     if(wi!==0)issue(pre+s+' '+r.id+': warm-up not first');if(ci!==bl.length-1)issue(pre+s+' '+r.id+': cool-down not last');}
   const c=k.ctx(s);bl.forEach(b=>{if(D.short&&b.p>1)return;b.items.forEach(it=>{if(it.gone||!k.itPat(it)||k.curVar(it,k.LOC())<0)return;const n=k.setsOf(it,b,c,r.id);
-    if(n<2)issue(pre+s+' '+r.id+' '+it.k+': '+n+' working set(s), floor is 2');});});}
+    const fl=it.anc||it.gx||(b.rounds&&!b.lowb)?2:1;/* A-112: over the limit a single exercise (not the anchor) gives down to 1 set */if(n<fl)issue(pre+s+' '+r.id+' '+it.k+': '+n+' working set(s), floor is '+fl);});});}
 // Band per pattern from the app (state at the end of the run); hot = the 12–20 band of an emphasis/goal pattern.
 function tolerance(k,start,days,issue,pre,out){const D=k.D();pre=pre||'';const wk={};
   D.logs.forEach(l=>{const w=Math.floor(dayN(l.d,start)/7);const x=wk[w]||(wk[w]={pull:0,push:0,legs:0,hinge:0,core:0,dl:false});if(l.id==='DL'||l.id==='TE')x.dl=true;if(l.vs&&!l.bl)V.forEach(q=>x[q]+=l.vs[q]);});

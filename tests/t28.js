@@ -80,9 +80,8 @@ PROF.forEach(p=>{const {k,errs}=boot();setup(k,p);const D=k.D(),T=k.today();
   k.today(addD(T,1));if(k.kitOn())issue('kit still on the next day');if(k.LOC()!=='g')issue('location not back to gym the next day');
   const s2=k.S('KA',k.ctx(addD(T,1)));if(s2.blocks.some(b=>b.items.some(it=>it.kx)))issue('replacements the next day');
   k.today(T);
-  // Limited time combined
-  D.short=true;dy.kit=true;const s3=k.S('KA',k.ctx(T));if(s3.min>90)issue('kit + Limited time over 90 min');
-  if(k.ctx(T).legB&&!s3.blocks.some(b=>b.legs&&b.p===1))issue('kit + Limited time dropped a needed leg block');
+  // A-112: Limited time retired – the kit day alone stays within 90 min
+  dy.kit=true;const s3=k.S('KA',k.ctx(T));if(s3.min>90)issue('kit day over 90 min');
   D.short=false;
   // backups: round trip keeps the kit, junk is refused, old backup loads
   const bk=k.bkJSON(),o=JSON.parse(bk);if(JSON.stringify(o.kit)!=='["k"]')issue('kit not in the backup');

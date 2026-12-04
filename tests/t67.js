@@ -37,7 +37,7 @@ rep.push('playwright pin '+pin+', installed '+(inst||'–'));
 // wiring of the new stones
 {const t49=rd('tests/t49.js');if(!/ACTIVE=\[[^\]]*'A-057'/.test(t49))issue('t49: A-057 stones not active');['wkh','mix'].forEach(x=>{if(!new RegExp(x+":'A-057'").test(t49))issue('t49: stone '+x+' not mapped to A-057');});
   if(!/hold\.sk=/.test(t49))issue('t49 mixed course without skill hold');if(!/pauseEnd\(/.test(t49))issue('t49 pause does not end like the app (pauseEnd)');
-  const t42=rd('tests/t42.js');if(!/accOf\(/.test(t42)||!/Math\.ceil\(lo\*2\/3\)/.test(t42))issue('t42 does not measure the band per accent block with the ⅔ floor');
+  const t42=rd('tests/t42.js');if(!/accOf\(/.test(t42))issue('t42 does not measure the band per accent block');/* A-112: no ⅔ floor */
   const t24=rd('tests/t24.js'),m=t24.match(/const BAN=\[([\s\S]*?)\];/);const n=m?(m[1].match(/'[^']+'/g)||[]).length:0;if(n<60)issue('t24 ban list '+n+' terms (< 60)');rep.push('t24 ban list '+n+' terms');
   if(!/theme:'plain'/.test(t24))issue('t24 does not scan the Plain theme');
   const t48=rd('tests/t48.js');if(!/400/.test(t48)||!/THEMES/.test(t48)||!/rankline/.test(t48))issue('t48 lacks the extreme rank line check');}

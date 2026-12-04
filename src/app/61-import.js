@@ -116,7 +116,7 @@ function impOk(i,mode){var it=IMP.items[i];if(!it||it.st)return;var a=it.a,k=imp
     else o={d:a.d,id:"OA",t:impName(a),rpe:it.rpe,min:Math.max(1,Math.round(mn))||60,note:""};
     if(a.d<TODAY)o.bl=1;impVals(o,a,k==="run");addLog(o);afterLog(rk0,prs,o.bl?undefined:o);
     it.st="ok";it.msg="Logged for "+dLab(a.d)+": "+o.t+"."+(D._toastX?" "+D._toastX:"");D._toastX="";}
-  CWC.k=RHC.k=HSC.k=ODC.k=IDI.k=TDI.k="";lvClr();}
+  CWC.k=RHC.k=HSC.k=ODC.k=IDI.k=TDI.k="";}
 function impAct(a,t){impRead();var i=+t.dataset.i;
   if(a==="impok")impOk(i,t.dataset.m||"");
   else if(a==="impx"){if(IMP&&IMP.items[i]&&!IMP.items[i].st)IMP.items[i].st="x";}
