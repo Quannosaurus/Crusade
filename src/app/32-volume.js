@@ -8,15 +8,14 @@ var VSEST={KA:{pull:8,push:8,core:3},KB:{pull:8,push:8,core:3},KC:{legs:9,hinge:
    forearms, mobility and skill holds count for no pattern. Leg keys match LEGK. */
 /* A-026: hip abduction (abductor machine, banded abduction, side-lying leg raises, fire hydrants: key g_ab) is leg
    accessory and counts for no pattern, like the running prehab abduction c_gm; it is no hip hinge. Logs written since
-   carry vm = VMAP; for older logs logVs() reads their sets by the new mapping (the logs themselves stay as they are). */
+   carry vm = VMAP. */
 /* A-027 mapping (doctrine): hip extension = hinge (x_be bench, a_hyp); knee flexion (leg curl, Nordic curl) = legs (A-064: hinge);
    by variant: b_jump (swing hinge, jumps legs), x_be (home variants superman holds and bird dog core), u_cur (only chin-up
    negatives pull), u_tri push. Calf raises (c_calf) and hip abduction (g_ab) are leg accessory without a pattern and do not
    count for legs + hinge ≥ 10 or the 6 leg sets of a leg session. The Core Blitz counts for core (rounds / 2 sets), fixed
    items with real load by their pattern (it.fp, it.fv sets: one set per started 10 reps of the dose).
-   Logs written since carry vm = VMAP (3 since A-035); older logs are read through logVs() by this mapping, the logs stay unchanged. */
-/* A-035: triceps work of Volume day (KB) (b2_tr) counts as pressing too (VMAP 3); logs before carry it under no pattern. */
-var VMAP=4,V1P={c_calf:"legs",x_be:"core",u_tri:"",u_cur:"",b_jump:"hinge",c_rdl:"hinge",h_ham:"hinge",b2_tr:""};
+   Logs carry vm = VMAP (4). */
+var VMAP=4;
 var PATK=(function(){var m={},t={pull:"a2_com a2_row a2_wpu a_expu a_lat a_row b2_lr b2_sw b_er b_fr b_neg c_pu ch_row fl_pull gl_pull h_pull mu_neg mu_pro u_row r_ur1 r_ur2 y_bor y_smr y_apm y_wch y_chu z_mhr",
   push:"z_ibp z_dfl z_lhf z_arn z_tkb z_kcp y_bp y_cgb y_ohp y_idp y_cfly y_fepu y_cot y_sip y_fly a2_dtp a2_fl a2_ww a_pike a_sbd b2_am b2_dl b2_dp b2_tr b_pk b_pu c_dip ch_push gl_dip gl_push h_dip h_pike h_pu pl_pu u_sh u_tri",
   legs:"z_smq z_rnd z_srl z_sld y_fsq y_slp y_sss y_brl y_hs y_le l_sq c_lu g_bss g_su gl_sq h_sq r_lu1 r_lu2 r_bs1 r_bs2 r_su1 r_su2",hinge:"z_rkp z_ssd z_ghr y_tbd y_drd y_bht y_slht y_smht y_dl c_rdl g_ht g_kb g_rdl g_fp g_45 h_ham b_gl b_jump a_hyp gl_ht gl_rdl x_be r_rd1 r_rd2 r_kb1 r_kb2 r_fp1 r_fp2 r_45a r_45b",
@@ -38,20 +37,9 @@ function poolPat(g,n){return own(PATN,n)?PATN[n]:(GRPP[g]||"");}
 function fPat(it){return it&&it.f&&it.fp?it.fp:"";}
 function blitzSets(ab){return ab?Math.round(ab.rounds/2):0;}
 function vsZero(){return {pull:0,push:0,legs:0,hinge:0,core:0};}
-/* Sets per pattern of a strength log by today's mapping. A log from before A-026 (no vm) still counts the sets of a
-   remapped exercise under its old pattern; they are taken off it (its default 3 sets, as the log keeps no set count). */
-/* Old logs by today's mapping: an exercise whose pattern changed has its sets (its default 3, the log keeps no set count)
-   moved from the old pattern to the new one; a done Core Blitz adds its core sets. Field kit copies ("mx_") keep their key. */
-var KEYV=null;function keyVar(k,i){if(!KEYV){KEYV={c_rdl:["Romanian deadlift","Leg curl machine","Nordic Curls","Seated leg curl","Lying leg curl"]};var cat=favCatalog();Object.keys(cat).forEach(function(n){var it=cat[n].it;if(it.k&&!KEYV[it.k])KEYV[it.k]=it.opts.map(function(o){return o.n;});});}var a=KEYV[k];return a&&a[i]||"";}
-function oldPat(k,vm){if(k==="g_ab")return vm<1?"hinge":"";if(own(V1P,k))return V1P[k];return own(PATK,k)?PATK[k]:"";}
-/* A-064: patterns of variants before VMAP 4 (knee flexion counted for legs, the adductor plank for core). */
-var V4N={"Leg curl machine":"legs","Nordic Curls":"legs","Nordic curls, feet under the sofa":"legs","Short-lever adductor plank":"core"};
-function oldPat4(q,b){var h=q.split("#");if(/^mx_/.test(h[0]))return b;var n=keyVar(patKey(h[0]),+h[1]);return own(V4N,n)?V4N[n]:b;}
-function newPat(q){var h=q.split("#"),k=patKey(h[0]),n=/^mx_/.test(h[0])?"":keyVar(k,+h[1]);return own(PATN,n)?PATN[n]:(own(PATK,k)?PATK[k]:"");}
-function logVs(l){var v=l.vs;if(!v)return VSEST[l.id]||null;var vm=l.vm||0;if(vm>=VMAP)return v;var o={pull:v.pull||0,push:v.push||0,legs:v.legs||0,hinge:v.hinge||0,core:v.core||0},ch=false;
-  if(l.ex)Object.keys(l.ex).forEach(function(q){var k=patKey(q.split("#")[0]),b=/^mx_/.test(q)?(own(PATK,k)?PATK[k]:""):newPat(q),a=vm>=2?(k==="b2_tr"&&vm<3?"":oldPat4(q,b)):oldPat(k,vm);if(a===b)return;ch=true;if(a)o[a]=Math.max(0,o[a]-3);if(b)o[b]=Math.min(60,o[b]+3);});
-  if(l.abs&&vm<2){o.core=Math.min(60,o.core+({CH:1,TE:1,DL:1}[l.id]?2:4));ch=true;}
-  return ch?o:v;}
+/* Sets per pattern of a strength log (l.vs, written with VMAP 4); a log without vs counts its estimate VSEST (A-113: the
+   readings of logs from before VMAP 4 are retired with the other old-data paths). */
+function logVs(l){return l.vs||VSEST[l.id]||null;}
 function volSets(s,c,id){var t=vsZero();s.blocks.forEach(function(b){b.items.forEach(function(it){var q=curVar(it,LOC()),p=itPat(it,q),fp=fPat(it);if(q<0||painHit(it.opts[q].n))return;if(fp){t[fp]+=it.fv||1;return;}if(!p)return;t[p]+=setsOf(it,b,c,id);});});
   t.core+=blitzSets(s.ab);
   VPAT.forEach(function(p){t[p]=Math.min(60,t[p]);});return t;}
@@ -99,8 +87,8 @@ function legKeep(id,lg0){if(lg0<6)return false;var e=emph();if(id==="KC"||(e!=="
    tolerance (cap). Order: pure accessory → secondary blocks → main blocks → favourites → leg block → emphasis block (its
    exercises one by one, the anchor last); a unit is cut first only while every pattern it trains is over. Then the Core
    Blitz gives (full → compact → none) while core is over, and last a circuit that holds an over pattern gives a round even
-   when another of its patterns has room, as long as that one keeps its band floor (bandLo) over the 7 days. Never below 2 sets or rounds, and a leg session keeps ≥ 6 leg sets (A-009,
-   legKeep). Favourites stay and give sets down to 2 at most. Warm-up, cool-down, skill blocks, tests, fixed load items, the
+   when another of its patterns has room, as long as that one keeps its band floor (bandLo) over the 7 days. Floor 2 sets or rounds (D-17: over the limit 1, see below), and a leg session keeps ≥ 6 leg sets (A-009,
+   legKeep). Favourites and anchors stay in the session. Warm-up, cool-down, skill blocks, tests, fixed load items, the
    goal anchor and the user's additions are never cut. No time floor: the session lasts as long as its content (D-16). */
 function bandFit(s,c,id,cap,est){var U=[],ch=false,lg0=legSets(s,c,id);
   s.blocks.forEach(function(b,bi){
@@ -113,21 +101,21 @@ function bandFit(s,c,id,cap,est){var U=[],ch=false,lg0=legSets(s,c,id);
   function legOK(){return !(legKeep(id,lg0)&&legSets(s,c,id)<6);}
   /* a mixed circuit gives a round only while each of its patterns with room keeps its band floor over the 7 days (bandLo) */
   function loOK(x,v){var n={};x.its.forEach(function(it){var p=itPat(it);n[p]=(n[p]||0)+1;});return Object.keys(n).every(function(p){return v[p]>cap[p]||cap._u[p]+v[p]-n[p]>=bandLo(p);});}
-  /* A-112 (floors over the limit, decision of the Captain 04.12.2026): once nothing gives at the floor of 2, a single exercise
-     other than the anchor and the favourites (emphasis companions included) gives down to 1 set; then a circuit leaves out one exercise of an over pattern for
-     today (it.gone + it.bcut, a note on the training page) – never the anchor, goal anchor, a favourite, the leg blocks or the
-     last exercise of the circuit */
+  /* D-17 (decision of the Captain 04.12.2026): once nothing gives at the floor of 2, every single exercise of an over pattern
+     gives down to 1 set in the order normal → favourites → anchor; they all stay in the session (a circuit keeps 2 rounds). Then a
+     circuit leaves out one exercise of an over pattern for today (it.gone + it.bcut, a note on the training page) – never the
+     anchor, goal anchor, a favourite, the leg blocks or the last exercise of the circuit */
   function bcDrop(over){var pick=null;U.forEach(function(x){if(!x.r||x.b.legs||x.b.lowb||x.b.fav)return;var live=x.its.filter(function(it){return !it.gone;});if(live.length<2)return;
       var c=live.filter(function(it){return over.indexOf(itPat(it))>=0&&!it.anc&&!it.gx&&!it.fp&&!it.test&&!isFavIt(it);});if(!c.length)return;
       if(!pick||x.pr<pick.x.pr||(x.pr===pick.x.pr&&x.i>pick.x.i))pick={x:x,it:c[c.length-1]};});
     if(!pick)return false;pick.it.bcut=pick.it.opts[curVar(pick.it,LOC())].n;pick.it.gone=1;if(!legOK()){delete pick.it.gone;delete pick.it.bcut;return false;}ch=true;return true;}
-  var F=2;function fl(x){return x.r||x.its[0].anc||x.b.fav||isFavIt(x.its[0])?2:F;}
+  var F=0;function fl(x){if(x.r)return 2;var k=x.its[0].anc?3:(x.b.fav||isFavIt(x.its[0])?2:1);return F>=k?1:2;}
   for(var g=0;g<300;g++){var v=volSets(s,c,id),over=VPAT.filter(function(p){return v[p]>cap[p];});if(!over.length)break;
     var best=null,mix=null;U.forEach(function(x){if(x.no||cur(x)<=fl(x))return;var all=x.its.every(function(it){return over.indexOf(itPat(it))>=0;});
       if(all){if(!best||x.pr<best.pr||(x.pr===best.pr&&x.i>best.i))best=x;}
       else if(x.r&&x.its.some(function(it){return over.indexOf(itPat(it))>=0;})&&loOK(x,v)&&(!mix||x.pr<mix.pr||(x.pr===mix.pr&&x.i>mix.i)))mix=x;});
     if(!best&&over.indexOf("core")>=0&&s.ab){var ab0=s.ab,ar=ab0.rounds,am=ab0.mini;if(am)s.ab=null;else{ab0.rounds=4;ab0.mini=true;}ch=true;continue;}
-    best=best||mix;if(!best){if(F===2){F=1;continue;}if(bcDrop(over))continue;break;}
+    best=best||mix;if(!best){if(F<3){F++;continue;}if(bcDrop(over))continue;break;}
     var o=best.r?best.b.tr:best.its[0].ts,n=cur(best)-1;if(best.r)best.b.tr=n;else best.its[0].ts=n;
     if(!legOK()){if(best.r){if(o==null)delete best.b.tr;else best.b.tr=o;}else{if(o==null)delete best.its[0].ts;else best.its[0].ts=o;}best.no=1;}else ch=true;}
   return ch;}

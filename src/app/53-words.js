@@ -118,8 +118,6 @@ function loveKeyRaw(){try{return localStorage.getItem(LOVEKK)||LV.mem;}catch(e){
 function loveKeyGet(){var e=loveEnc(),k=loveKeyRaw();if(!e||typeof k!=="string")return null;var p="2:"+e.salt+":";return k.indexOf(p)===0&&k.length>p.length?k.slice(p.length):null;}
 function loveKeySet(kb){LV.mem="2:"+loveEnc().salt+":"+kb;try{localStorage.setItem(LOVEKK,LV.mem);}catch(e){}}
 function loveKeyDrop(){LV.mem=null;try{localStorage.removeItem(LOVEKK);}catch(e){}}
-// Old devices (A-006) hold a bare key from the retired code: drop it quietly, the new code is asked once.
-(function(){var k=loveKeyRaw();if(typeof k==="string"&&k.indexOf("2:")!==0)loveKeyDrop();})();
 function loveOn(){return !!loveKeyGet()&&!LV.keyBad;}
 function loveDerive(code,enc){enc=enc||loveEnc();if(!loveOK(enc))return Promise.resolve(null);var te=new TextEncoder(),cs=crypto.subtle;
   return cs.importKey("raw",te.encode(String(code).trim()),"PBKDF2",false,["deriveBits"]).then(function(k){

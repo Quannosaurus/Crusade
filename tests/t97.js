@@ -10,12 +10,8 @@
 //     side-lying forms; new: the studio block at home without band and dumbbells shows the form without weight instead of
 //     nothing). A back squat logged with 80 kg leaves the split squat without a weight target.
 // (c) 6 simulated weeks: each store keeps one exercise name for good.
-// (d) Migration of stored data (migKeys): entries by their weight summary, else by their session; stores by the name they
-//     keep, the exercise that lost its store gets its newest values back from the entries; records; Swap choices; kit days;
-//     idempotent; the same through a stored state (app update) and through a backup import; an entry an older build writes
-//     later is migrated on its own.
-// Mutations must turn red: compact block in the old order, shoulder block in the old order, entries not told apart by their
-// session, the lost store not rebuilt.
+// (d) retired by A-113 (the key migration of old data, migKeys, is gone with the other old-data paths).
+// Mutations must turn red: compact block in the old order, shoulder block in the old order.
 const fs=require('fs'),path=require('path');
 const TB=require('./boot');const clock=require('./clock'),TD='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const HTML=TB.html();
@@ -73,69 +69,11 @@ function forms(html){const out=[];const want=(lab,r,name,idx)=>{if(!r)out.push(l
   rep.push('(c) 6 weeks: '+kinds.join(' · '));}
 
 /* (d) migration */
-function oldState(){return {v:3,onb:true,start:'2026-10-05',theme:'plain',profile:{pull:8,dips:10,push:20},focus:'bal',loc:'g',kickDays:[],
-  logs:[
-    {d:'2026-11-03',id:'KC',t:'Legs & full body',rpe:7,sum:BS+' 70 kg × 8',ex:{'c_sq#0':[8,70],'g_ht#0':[10,60]},exs:{'c_sq#0':[8,8,8]}},
-    {d:'2026-11-05',id:'KA',t:'Pull & push',rpe:7,sum:'',ex:{'c_sq#0':[10,18],'sh_er#0':[12,10],'c_pu#0':[8,0]},exs:{'c_sq#0':[10,10,9],'sh_er#0':[12,12]}},
-    {d:'2026-11-07',id:'KB',t:'Volume day',rpe:7,sum:'Lat pulldown 50 kg × 10',ex:{'c_sq#1':[6,65],'sh_er#1':[15,0]},exs:{'c_sq#1':[6,6,6]}},
-    {d:'2026-11-08',id:'HO',t:'Home · upper body first',rpe:6,sum:'',ex:{'sh_er#0':[14,0],'sh_er#2':[13,0]}},
-    {d:'2026-11-09',id:'SK',t:'Skill session',rpe:6,sum:'',ex:{'sh_er#2':[12,5]}},
-    {d:'2026-11-10',id:'KC',t:'Legs & full body',rpe:7,sum:BS+' 80 kg × 7',ex:{'c_sq#0':[8,80]},exs:{'c_sq#0':[8,7,7]}},
-    {d:'2026-11-11',id:'KC',t:'Legs & full body',rpe:7,sum:'',ex:{'c_sq#2':[10,120],'mx_c_sq#2':[12,0]}},
-    {d:'2026-11-12',id:'EX',t:'Express · 30 min',rpe:7,xa:'l',sum:BSS+' 22 kg × 9, Barbell hip thrust 60 kg × 8',ex:{'c_sq#0':[9,22]}},
-    {d:'2026-11-13',id:'EX',t:'Express · 30 min',rpe:7,xa:'f',sum:BS+' 75 kg × 8',ex:{'c_sq#0':[8,75]}},
-    {d:'2026-11-14',id:'OW',t:'Own workout',rpe:6,sum:'',ex:{'sh_er#2':[15,0],'c_sq#3':[8,0]}},
-    {d:'2026-11-15',id:'OW',t:'Own workout',rpe:6,sum:SLD+' 4 kg × 12',ex:{'sh_er#2':[12,4]}},
-    {d:'2026-11-20',id:'KA',t:'Pull & push',rpe:7,sum:'',ex:{'c_sq#0':[10,20]},exs:{'c_sq#0':[10,10,10]},ws:{'c_sq#0':[18,20,20]}}],
-  ex:{'c_sq#0':{r:10,w:20,d:'2026-11-20',hold:false,n:BSS,stall:1,s:[10,10]},'c_sq#1':{r:6,w:65,d:'2026-11-07',hold:false,n:BS,stall:0,s:[6,6,6]},'c_sq#2':{r:10,w:120,d:'2026-11-11',hold:false,n:LP,stall:0},
-    'mx_c_sq#2':{r:12,w:0,d:'2026-11-11',hold:false,n:'Bodyweight squat'},'sh_er#0':{r:14,w:0,d:'2026-11-08',hold:false,n:BAND},'sh_er#1':{r:15,w:0,d:'2026-11-07',hold:false,n:BAND},
-    'sh_er#2':{r:12,w:4,d:'2026-11-15',hold:false,n:SLD},'g_ht#0':{r:10,w:60,d:'2026-11-03',hold:false,n:'Barbell hip thrust'}},
-  pr:{'c_sq#0':{sc:80008,r:8,w:80,d:'2026-11-10',n:BS},'c_sq#2':{sc:120010,r:10,w:120,d:'2026-11-11',n:LP},'sh_er#0':{sc:10012,r:12,w:10,d:'2026-11-05',n:CAB},'g_ht#0':{sc:60010,r:10,w:60,d:'2026-11-03',n:'Barbell hip thrust'}},
-  vr:{'g|c_sq':1,'h|sh_er':1,'m|mx_c_sq':1,'g|g_ht':1},kitD:{c_sq:'2026-11-11',sh_er:'2026-11-02',b_pu:'2026-11-01'}};}
-const canon=v=>JSON.stringify(v,(q,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,z)=>(o[z]=x[z],o),{}):x);
-function checkMig(st,lab){const out=[],L=st.logs,by=d=>L.find(l=>l.d===d),keys=l=>Object.keys(l.ex).sort().join(',');
-  const want=(d,exp,why)=>{const l=by(d);if(!l)return out.push(lab+' entry '+d+' missing');if(keys(l)!==exp.split(',').sort().join(','))out.push(lab+' entry '+d+' ('+why+'): '+keys(l)+', expected '+exp);};
-  want('2026-11-03','l_sq#0,g_ht#0','leg day, summary names the back squat');want('2026-11-05','l_sq#1,s_er#3,c_pu#0','compact block and studio shoulder block');
-  want('2026-11-07','l_sq#0,s_er#0','compact block swapped to the back squat, band');want('2026-11-08','s_er#0,s_er#2','home session keeps its indices');
-  want('2026-11-09','s_er#1','skill session, side-lying dumbbell');want('2026-11-10','l_sq#0','leg day');want('2026-11-11','l_sq#2,mx_l_sq#2','leg press and Field kit copy');
-  want('2026-11-12','l_sq#1','Express, summary names the split squat');want('2026-11-13','l_sq#0','Express, summary names the back squat');
-  want('2026-11-14','s_er#2,l_sq#3','own workout without weight');want('2026-11-15','s_er#1','own workout with weight');want('2026-11-20','l_sq#1','compact block');
-  const l20=by('2026-11-20');if(l20&&(canon(l20.exs)!==canon({'l_sq#1':[10,10,10]})||canon(l20.ws)!==canon({'l_sq#1':[18,20,20]})))out.push(lab+' sets and set weights of 20.11. did not move together: '+canon(l20.exs)+' '+canon(l20.ws));
-  if(L.some(l=>['ex','exs','ws'].some(f=>l[f]&&Object.keys(l[f]).some(q=>/(^|_)(c_sq|sh_er)#/.test(q)))))out.push(lab+' an entry still carries an old key');
-  const E=st.ex,eq=(q,o)=>{const e=E[q];if(!e)return out.push(lab+' store '+q+' missing');Object.keys(o).forEach(f=>{if(canon(e[f])!==canon(o[f]))out.push(lab+' store '+q+'.'+f+' = '+canon(e[f])+', expected '+canon(o[f]));});};
-  eq('l_sq#1',{r:10,w:20,d:'2026-11-20',n:BSS,stall:1,s:[10,10]});               /* the split squat keeps what it logged last */
-  eq('l_sq#0',{r:8,w:75,d:'2026-11-13',n:BS,stall:0});                           /* the back squat gets its newest entry back */
-  eq('l_sq#2',{r:10,w:120,n:LP});eq('mx_l_sq#2',{n:'Bodyweight squat'});eq('s_er#0',{r:14,w:0,d:'2026-11-08',n:BAND});eq('s_er#1',{r:12,w:4,d:'2026-11-15',n:SLD});
-  eq('s_er#3',{r:12,w:10,d:'2026-11-05',n:CAB});eq('s_er#2',{r:15,w:0,d:'2026-11-14',n:SLN});eq('g_ht#0',{r:10,w:60});
-  if(Object.keys(E).some(q=>/(^|_)(c_sq|sh_er)#/.test(q)))out.push(lab+' a store still has an old key: '+Object.keys(E).join(','));
-  const R=st.pr,rq=(q,sc,n)=>{const e=R[q];if(!e||e.sc!==sc||e.n!==n)out.push(lab+' record '+q+' = '+canon(e)+', expected '+sc+' '+n);};
-  rq('l_sq#0',80008,BS);rq('l_sq#1',22009,BSS);rq('l_sq#2',120010,LP);rq('s_er#3',10012,CAB);rq('s_er#1',5012,SLD);rq('g_ht#0',60010,'Barbell hip thrust');
-  if(Object.keys(R).some(q=>/(^|_)(c_sq|sh_er)#/.test(q)))out.push(lab+' a record still has an old key');
-  if(canon(st.vr)!==canon({'m|mx_l_sq':1,'g|g_ht':1}))out.push(lab+' Swap choices: '+canon(st.vr));
-  if(canon(st.kitD)!==canon({l_sq:'2026-11-11',s_er:'2026-11-02',b_pu:'2026-11-01'}))out.push(lab+' kit days: '+canon(st.kitD));
-  return out;}
-function migration(html){const out=[];
-  {const {k}=boot(html),st=oldState(),n=k.migKeys(st);if(!n)out.push('direct: nothing migrated');checkMig(st,'direct').forEach(m=>out.push(m));
-    const snap=canon(st),n2=k.migKeys(st);if(n2||canon(st)!==snap)out.push('direct: second run changed the state ('+n2+')');
-    /* an older build writes one more entry under the old key: only that entry moves */
-    st.logs.push({d:'2026-11-25',id:'KA',t:'Pull & push',rpe:7,sum:'',ex:{'c_sq#0':[9,22]},exs:{'c_sq#0':[9,9,9]}});st.ex['c_sq#0']={r:9,w:22,d:'2026-11-25',hold:false,n:BSS,stall:0,s:[9,9,9]};
-    k.migKeys(st);const l=st.logs[st.logs.length-1];if(!l.ex['l_sq#1']||l.ex['c_sq#0'])out.push('late entry: '+canon(l.ex));if(!st.ex['l_sq#1']||st.ex['l_sq#1'].d!=='2026-11-25'||st.ex['l_sq#0'].w!==75)out.push('late entry: stores '+canon(st.ex['l_sq#1'])+' / '+canon(st.ex['l_sq#0']));}
-  {const x=boot(html,{kz_app_v3:JSON.stringify(oldState())}),D=x.k.D();checkMig(D,'app update').forEach(m=>out.push(m));
-    const stored=JSON.parse(x.w.localStorage.getItem('kz_app_v3'));if(/"(mx_)?(c_sq|sh_er)#/.test(JSON.stringify(stored)))out.push('app update: the stored state still has old keys');
-    const y=boot(html,{kz_app_v3:JSON.stringify(stored)});if(canon(y.k.D().logs)!==canon(stored.logs)||canon(y.k.D().ex)!==canon(stored.ex))out.push('app update: second start changed the state');}
-  {const {k}=boot(html),b=k.cleanImport(oldState());checkMig(b,'import').forEach(m=>out.push(m));const b2=k.cleanImport(JSON.parse(JSON.stringify(b)));
-    if(canon(b2.logs)!==canon(b.logs)||canon(b2.ex)!==canon(b.ex)||canon(b2.pr)!==canon(b.pr)||canon(b2.vr)!==canon(b.vr))out.push('import: second import changed the state');
-    /* a Swap choice with an unambiguous index stays */
-    const o2=oldState();o2.vr={'g|c_sq':2};const b3=k.cleanImport(o2);if(canon(b3.vr)!==canon({'g|l_sq':2}))out.push('import: Swap choice leg press '+canon(b3.vr));}
-  return out;}
-{const m=migration();m.forEach(x=>issue('(d) '+x));rep.push('(d) migration: '+(m.length?m.length+' issue(s)':'entries, stores, records, Swap choices and kit days moved; idempotent; app update and import alike'));}
 
 // 4 mutations: each must turn the check red
 const M=[
   ['compact block in the old order','["Barbell back squat|g|w","Dumbbell Bulgarian split squat|g|w","Leg press|g|w","Assisted pistol squat"],"more weight","3",[3,1]);it.def=function(){return lvl()===0?3:1;};','["Dumbbell Bulgarian split squat|g|w","Barbell back squat|g|w","Leg press|g|w","Assisted pistol squat"],"more weight","3",[3,0]);',h=>invariant(h,1).bad.concat(forms(h))],
-  ['shoulder block in the old order','["Band external rotation|b","Side-lying dumbbell external rotation|d|w","Side-lying external rotation, no weight","Cable external rotation|g|w"],"more weight","2");it.def=function(){return 3;};','["Cable external rotation|g|w","Band external rotation|b","Side-lying dumbbell external rotation|d|w"],"more weight","2");',h=>invariant(h,1).bad],
-  ['entries not told apart by their session','j=e>=0?e:(l&&own(M.std,l.id)?i:alt());','j=e>=0?e:alt();',h=>migration(h)],
-  ['the lost store is not rebuilt','if(c){var X=st.ex&&typeof st.ex==="object"?st.ex:null','if(0){var X=st.ex&&typeof st.ex==="object"?st.ex:null',h=>migration(h)]];
+  ['shoulder block in the old order','["Band external rotation|b","Side-lying dumbbell external rotation|d|w","Side-lying external rotation, no weight","Cable external rotation|g|w"],"more weight","2");it.def=function(){return 3;};','["Cable external rotation|g|w","Band external rotation|b","Side-lying dumbbell external rotation|d|w"],"more weight","2");',h=>invariant(h,1).bad]];
 M.forEach(([tag,a,b,f])=>{if(!HTML.includes(a)){issue('mutation '+tag+': code not found');return;}let red=[];try{red=f(HTML.replace(a,b));}catch(e){red=['error '+e.message];}
   rep.push('mutation "'+tag+'": '+(red.length?'red ('+String(red[0]).slice(0,110)+')':'GREEN'));if(!red.length)issue('mutation "'+tag+'" stays green');});
 

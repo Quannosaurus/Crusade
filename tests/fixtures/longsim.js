@@ -4,7 +4,7 @@
 // repeated), an offered next variation is taken every second time, test values rise fast at first, then rarely, easy
 // runs are often rated "Easy"; the Core Blitz is done with the session (A-051: it counts for the core pattern); an offered ladder rung (A-039) is taken every second time, the load rung logs a weight. Course "still" (standstill): always the last value, runs always "Fine".
 // cb(ev) receives {type:'target'|'session'|'run'|'day', …} for the measurements of t49. A-054: opts.day(k,i,s) runs before each
-// day (Tired, Hold, Limited time, pause …), opts.w0(key) gives the first weight of a weighted exercise (default 20 kg).
+// day (Tired, Hold, Limited time, pause …), opts.w0(key) gives the first weight of a weighted exercise (default 20 kg); A-113: opts.pick(k,s,r) may name another strength session (a focus choice).
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 function rng(seed){let x=seed>>>0||1;return()=>{x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return (x%100000)/100000;};}
 function train(k,id,s,i,days,course,rnd,cb,o){o=o||{};const D=k.D(),dy=k.day(),loc=k.LOC();dy.pick=id;dy.fin={rpe:6};const c=k.ctx(s),S=k.S(id,c);
@@ -32,7 +32,7 @@ function longSim(k,days,start,course,seed,cb,o){o=o||{};const D=k.D(),rnd=rng(se
     else if(r.btn==='kick')D.logs.push({d:s,id:'KI',t:'KI',rpe:6,min:90});
     else if(r.btn==='run')run(k,r.id,s,i,days,course,rnd,cb);
     else if(r.id==='RS'||!r.id)D.logs.push({d:s,id:'RS',t:'RS',rpe:4});
-    else train(k,r.id,s,i,days,course,rnd,cb,o);
+    else train(k,o.pick?o.pick(k,s,r):r.id,s,i,days,course,rnd,cb,o);
     if(i%7<5)D.logs.push({d:s,id:'MO',t:'MO'});
     if(cb)cb({type:'day',d:s,i,r});}}
 module.exports={longSim,addD,rng};

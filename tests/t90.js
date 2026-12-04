@@ -7,9 +7,7 @@
 //    Bar/Added exactly for the bar lifts (A-072), trap bar starts at 25 kg, pain regions as in the table.
 // c) no catalogue form appears in a generated session (gym and home, balanced / upper / lower, 42 days).
 // d) no duplicate names in the catalogue, ignoring case, and no singular/plural pair.
-// e) migration: old spellings in favourites, Never, favourite question, Own workout templates, additions, bar weights, Swap
-//    choices of fixed items, D.ex / D.pr names and log summaries become the kept name – on restore and on load; values stay;
-//    a second pass changes nothing.
+// e) retired by A-113 (the name migration of old data is gone with the other old-data paths).
 // f) Hollow body hold and Plank log seconds through the Own workout form (D.ex, record, seconds label).
 // g) Cable curls is the last option of u_cur and b2_cu; the options before it keep their order.
 // One mutation per point must turn it red.
@@ -69,28 +67,6 @@ function unitD(html){const bad=[];const {k}=boot(html),N=Object.keys(k.favCatalo
   N.forEach(n=>{const l=n.toLowerCase();if(low[l+'s'])bad.push('d: singular/plural "'+n+'" / "'+low[l+'s']+'"');});
   Object.keys(OLD).forEach(o=>{if(N.indexOf(o)>=0)bad.push('d: old name in the catalogue: '+o);});
   if(!bad.length)rep.push('d: '+N.length+' names, no duplicate (case-insensitive), no singular/plural pair');return bad;}
-function oldState(k){const D=k.D();D.fav=['Band Pull-Aparts','Band pull-aparts','Dumbbell curls'];D.never=['Reverse Butterfly','Push-Ups'];D.favAsk=['Single-leg glute bridges'];D.favQ=['Band row'];
-  D.owT=[{nm:'Pump',ex:['Diamond Push-Ups','Pike Push-Ups','Chin-Ups']}];D.days[TD]=Object.assign(D.days[TD]||{},{add:['Reverse Hyperextension','Hollow Body Hold']});
-  D.bar={'Reverse Butterfly':5,'Barbell hip thrust':20};D.vr={'g|f:Band Pull-Aparts':1,'h|f:Chin-Ups':2,'g|u_rd':1};
-  D.ex={'h_fp#0':{r:12,w:0,d:'2026-11-20',hold:false,n:'Band Pull-Aparts',stall:0},'c_rf#0':{r:10,w:15,d:'2026-11-21',hold:false,n:'Reverse Butterfly',stall:0}};
-  D.pr={'c_rf#0':{sc:15010,r:10,w:15,d:'2026-11-21',n:'Reverse Butterfly'}};
-  D.logs=[{d:'2026-11-21',id:'OW',t:'Own workout',rpe:6,min:60,sum:'Reverse Butterfly 15 kg × 10, Frenchie Chin-Ups 0 kg × 3',ex:{'c_rf#0':[10,15]}}];return JSON.stringify(D);}
-function checkMig(D,tag){const bad=[];const has=(a,n)=>Array.isArray(a)&&a.indexOf(n)>=0,J=JSON.stringify(D);
-  if(!(has(D.fav,'Band pull-aparts')&&D.fav.filter(x=>x==='Band pull-aparts').length===1&&has(D.fav,'Dumbbell curls')))bad.push('e '+tag+': fav '+JSON.stringify(D.fav));
-  if(!(has(D.never,'Reverse fly machine')&&has(D.never,'Push-ups')))bad.push('e '+tag+': never '+JSON.stringify(D.never));
-  if(!has(D.favAsk,'Single-leg glute bridge')||!has(D.favQ,'Band rows'))bad.push('e '+tag+': favourite question');
-  const t=(D.owT||[])[0];if(!t||t.ex.join('/')!=='Diamond push-ups/Pike push-ups/Chin-ups')bad.push('e '+tag+': template '+JSON.stringify(t));
-  const dy=(D.days||{})[TD];if(!dy||!dy.add||dy.add.join('/')!=='Reverse hyperextension/Hollow body hold')bad.push('e '+tag+': additions '+JSON.stringify(dy&&dy.add));
-  if(!D.bar||D.bar['Reverse fly machine']!==5||D.bar['Barbell hip thrust']!==20)bad.push('e '+tag+': bar '+JSON.stringify(D.bar));
-  if(!D.vr||D.vr['g|f:Band pull-aparts']!==1||D.vr['h|f:Chin-ups']!==2||D.vr['g|u_rd']!==1)bad.push('e '+tag+': vr '+JSON.stringify(D.vr));
-  if(!D.ex||D.ex['h_fp#0'].n!=='Band pull-aparts'||D.ex['h_fp#0'].r!==12||D.ex['c_rf#0'].n!=='Reverse fly machine'||D.ex['c_rf#0'].w!==15)bad.push('e '+tag+': D.ex '+JSON.stringify(D.ex));
-  if(!D.pr||D.pr['c_rf#0'].n!=='Reverse fly machine'||D.pr['c_rf#0'].sc!==15010)bad.push('e '+tag+': D.pr');
-  const l=(D.logs||[])[0];if(!l||l.sum!=='Reverse fly machine 15 kg × 10, Frenchie Chin-Ups 0 kg × 3')bad.push('e '+tag+': log summary '+(l&&l.sum));
-  Object.keys(OLD).forEach(o=>{if(o==='Chin-Ups')return;if(J.indexOf('"'+o+'"')>=0)bad.push('e '+tag+': old name left: '+o);});return bad;}
-function unitE(html){let bad=[];const z=boot(html),st=oldState(z.k);
-  const p=z.k.parseBk(st);if(!p)bad.push('e: restore failed');else{bad=bad.concat(checkMig(p,'restore'));const c2=JSON.parse(JSON.stringify(p));if(z.k.migNames(c2)!==0)bad.push('e: second pass changes something');}
-  const z2=boot(html,st);bad=bad.concat(checkMig(z2.k.D(),'load'));
-  if(!bad.length)rep.push('e: old names migrated on restore and on load (10 spellings, 10 places), values kept, idempotent');return bad;}
 function unitF(html){const bad=[];const z=boot(html),{k,d,D}=z;D.tab='verlauf';k.render();btn(d,'owopen').click();
   for(const [n,sec] of [['Hollow body hold',35],['Plank',50]]){btn(d,'owpick').click();const r=btn(d,'owx',b=>b.dataset.n===n);if(!r){bad.push('f: picker has no '+n);continue;}r.click();}
   const lab=[...d.querySelectorAll('#owf [data-ows]')].map(e=>e.getAttribute('aria-label'));if(!lab.length||!lab.every(a=>/seconds$/.test(a)))bad.push('f: set fields not in seconds: '+lab.slice(0,2).join(' | '));
@@ -104,13 +80,12 @@ function unitG(html){const bad=[];const {k}=boot(html),cat=k.favCatalog();
   let b2=null;['KB'].forEach(id=>[1,2].forEach(ph=>{const s=k.S0(id,{phase:ph,week:2,cyc:2,lowFreq:false});s.blocks.forEach(b=>b.items.forEach(it=>{if(it.k==='b2_cu')b2=it.opts.map(o=>o.n).join('/');}));}));
   if(b2!=='Dumbbell curls/Hammer Curls/Bodyweight Bar Curls/Cable curls')bad.push('g: b2_cu options '+b2);
   if(!bad.length)rep.push('g: Cable curls last in u_cur and b2_cu, order kept');return bad;}
-function run(html,quick){return [].concat(unitA(html),unitB(html),quick?[]:unitC(html),unitD(html),unitE(html),unitF(html),unitG(html));}
+function run(html,quick){return [].concat(unitA(html),unitB(html),quick?[]:unitC(html),unitD(html),unitF(html),unitG(html));}
 run(HTML0,false).forEach(issue);
 const MUT=[['a','CATPLAN().forEach(function(x){add(x[0],x[1]);});','','a'],
   ['b','z_ghr y_tbd y_drd','z_ghr y_drd','b'],['b2','|adductors?|adduction|cossack|','|adductors?|cossack|','b'],
   ['c','["EZ-bar curls|g|w","Dumbbell curls|d|w","Band curls|b","Chin-up negatives|k","Cable curls|g|w"]','["Cable curls|g|w","EZ-bar curls|g|w","Dumbbell curls|d|w","Band curls|b","Chin-up negatives|k"]','c',false],
   ['d','"Band pull-aparts|b","Prone Y-T-W"','"Band Pull-"+"Aparts|b","Prone Y-T-W"','d'],
-  ['e','  migNames(b);\n  return b;}','  return b;}','e'],
   ['f','30,60,"s","Forearms under','30,60,"reps","Forearms under','f'],
   ['g','"Bodyweight Bar Curls","Cable curls|g|w"]','"Bodyweight Bar Curls"]','g']];
 MUT.forEach(([n,a,b,u,quick])=>{const m=HTML0.split(a).join(b);if(m===HTML0){issue('mutation '+n+': code not found ('+a.slice(0,40)+')');return;}

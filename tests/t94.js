@@ -1,8 +1,8 @@
 // @name catalogue-3
 // A-089: forms from the comparison with common training apps join the catalogue – catalogue only (Own workout, Swap,
 // favourites), never in a generated plan.
-// a) every new form is in the picker exactly once, in its group; catalogue = 313 + 31; every one of the 313 older names keeps its
-//    item (tests/fixtures/catalogue-313.json); each new lead leads its own item, the alternatives are catalogue names; Rope
+// a) every new form is in the picker exactly once, in its group; catalogue = 313 + 31 (A-113: the fixture of the 313 older names is
+//    retired with the old-data paths); each new lead leads its own item, the alternatives are catalogue names; Rope
 //    pushdown and Seated / Lying leg curl are the last options of their items (u_tri#4, c_rdl#3, c_rdl#4); no duplicate names.
 // b) movement pattern by the doctrine table (fixtures/pattern-table.js, written by hand) and the table below, one own technique
 //    note each (HOW89, it wins), studio gear (gymReq), weight type (kg / bodyweight / seconds), Bar/Added exactly for the bar
@@ -16,7 +16,7 @@
 // g) the pain regions hit through the app's central check painOK (one region switched on at a time).
 // One mutation per point must turn it red.
 const TB=require('./boot');const fs=require('fs'),path=require('path');const sim=require('./fixtures/sim.js');
-const TBL=require('./fixtures/pattern-table.js');const OLD313=require('./fixtures/catalogue-313.json');
+const TBL=require('./fixtures/pattern-table.js');
 const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const HTML0=TB.html();
 const P=[];const issue=m=>P.push(m);const rep=[];const TD='2026-12-01';
@@ -66,8 +66,6 @@ function unitA(html){const bad=[];const {k}=boot(html),cat=k.favCatalog(),G=k.fa
   NEW.forEach(([n,key,,gr])=>{const hits=G.filter(g=>g[1].some(o=>o.n===n));if(hits.length!==1)bad.push('a: '+n+' in '+hits.length+' picker groups');
     else if(hits[0][0]!==gr)bad.push('a: '+n+' in "'+hits[0][0]+'" (expected '+gr+')');
     const c=cat[n];if(!c||c.it.k+'#'+c.v!==key)bad.push('a: '+n+' → '+(c?c.it.k+'#'+c.v:'missing')+' (expected '+key+')');});
-  let moved=0;Object.keys(OLD313).forEach(n=>{const c=cat[n];if(!c||c.it.k+'#'+c.v!==OLD313[n]){moved++;if(moved<4)bad.push('a: old name '+n+' → '+(c?c.it.k+'#'+c.v:'missing')+' (was '+OLD313[n]+')');}});
-  if(Object.keys(OLD313).length!==313)bad.push('a: fixture holds '+Object.keys(OLD313).length+' names');
   k.GYMX3().forEach(it=>{const lead=it.opts[0].n,c=cat[lead];if(!c||c.it.k!==it.k||c.v!==0)bad.push('a: '+lead+' is not the lead of its own item');
     it.opts.forEach(o=>{if(!cat[o.n])bad.push('a: alternative '+o.n+' of '+lead+' is no catalogue name');});});
   const N=Object.keys(cat),low={};N.forEach(n=>{const l=n.toLowerCase();if(low[l])bad.push('a: duplicate "'+n+'"');low[l]=n;});
@@ -126,7 +124,6 @@ function unitG(html){const bad=[];const {k,D}=boot(html);let n=0;
 function run(html,quick){return [].concat(unitA(html),unitB(html),unitC(html),unitD(html),quick?[]:unitE(html),unitF(html),unitG(html));}
 run(HTML0,false).forEach(issue);
 const MUT=[['a','var g3=GYMX3();g3.forEach(function(it){add(it,0);});','var g3=[];','a'],
-  ['a2','GLUTES().concat(GLUTEX(),UPPERX(),COREX(),GYMX())','GYMX3().concat(GLUTES(),GLUTEX(),UPPERX(),COREX(),GYMX())','a'],
   ['a3','|lateral raise|front raise|upright row|','|lateral raise|upright row|','a'],
   ['b','hinge:"z_rkp z_ssd z_ghr','hinge:"z_rkp z_ghr','b'],
   ['b2','var HOWTO=HOW89.concat(HOW84,','var HOWTO=HOW84.concat(HOW89,','b'],

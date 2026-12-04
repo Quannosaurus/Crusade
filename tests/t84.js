@@ -1,7 +1,7 @@
 // @name text-and-theme-fixes
 // A-078: findings of the review A-076.
 // a) "How?" explains "N × M" only for sets × reps: not for breaths, "a/b/c s" sequences or arrow sequences; "1 × 5" says "1 set of 5 reps".
-// b) a stored state or a backup without a valid theme keeps templar; only a new install (fresh()) starts in Plain.
+// b) A-113: a stored state or a backup without a valid theme gets the default of fresh() (Plain), like a new install.
 // c) the Bar/Added pair sits on its own row (div.barp) in training and in Own workout, so the set boxes do not break around it.
 // d) the six gym catalogue forms of A-069 appear in no generated session (gym and home, 60 days).
 // One mutation per point must turn it red.
@@ -21,9 +21,9 @@ function run(html,quick){const bad=[];
    const one=k.termNote('1 × 5 easier');if(!/1 set of 5 reps/.test(one))bad.push('a: "1 × 5" → '+one);
    const r=k.termNote('3 × 8–12');if(!/3 sets of 8 to 12 reps/.test(r))bad.push('a: "3 × 8–12" → '+r);}
   {const z=boot(html);const st=JSON.parse(JSON.stringify(z.D));delete st.theme;st.logs=[{d:'2026-11-01',id:'KA',t:'Pull & push',rpe:6}];
-   const z2=boot(html,JSON.stringify(st));if(z2.k.D().theme!=='templar')bad.push('b: stored state without theme → '+z2.k.D().theme);
-   const bk=JSON.parse(z.k.bkJSON());delete bk.theme;const p=z.k.parseBk(JSON.stringify(bk));if(!p||p.theme!=='templar')bad.push('b: backup without theme → '+(p&&p.theme));
-   bk.theme='nope';const p2=z.k.parseBk(JSON.stringify(bk));if(!p2||p2.theme!=='templar')bad.push('b: backup with unknown theme → '+(p2&&p2.theme));
+   const z2=boot(html,JSON.stringify(st));if(z2.k.D().theme!=='plain')bad.push('b: stored state without theme → '+z2.k.D().theme);
+   const bk=JSON.parse(z.k.bkJSON());delete bk.theme;const p=z.k.parseBk(JSON.stringify(bk));if(!p||p.theme!=='plain')bad.push('b: backup without theme → '+(p&&p.theme));
+   bk.theme='nope';const p2=z.k.parseBk(JSON.stringify(bk));if(!p2||p2.theme!=='plain')bad.push('b: backup with unknown theme → '+(p2&&p2.theme));
    bk.theme='sang';const p3=z.k.parseBk(JSON.stringify(bk));if(p3&&z.k.THEMES.sang&&p3.theme!=='sang')bad.push('b: valid theme not kept');
    const f=boot(html);if(f.k.D().theme!=='plain')bad.push('b: new install starts in '+f.k.D().theme);}
   {const z=boot(html),{k,d,D}=z;D.fav=[BAR];let x=null;for(const id of ['KA','KB','KC']){const s=k.S(id,k.ctx(TD));s.blocks.forEach((b,bi)=>b.items.forEach((it,ii)=>{const v=k.curVar(it,'g');if(!x&&b.fav&&!it.gone&&v>=0&&it.opts[v].n===BAR)x={id,iid:id+'-'+(b.bi!=null?b.bi:bi)+'-'+ii};}));if(x)break;}
@@ -37,8 +37,7 @@ function run(html,quick){const bad=[];
   return bad;}
 run(HTML0).forEach(issue);
 const MUT=[['a','(?! breaths?\\b)(?! ?→)',''.toString(),'a',true],['a2','(m[1]==="1"?" set of ":" sets of ")','" sets of "','a',true],
-  ['b','if(own(THEMES,n.theme))b.theme=n.theme;else b.theme="templar";','if(own(THEMES,n.theme))b.theme=n.theme;','b',true],
-  ['b2','if(v.theme==null)v.theme="templar";','','b',true],
+  ['b','if(own(THEMES,n.theme))b.theme=n.theme;','if(own(THEMES,n.theme))b.theme=n.theme;else b.theme="templar";','b',true],
   ['c','<div class="barp"><label>Bar kg<input type="number" step="0.5" min="0" inputmode="decimal" data-inp="bar"','<div><label>Bar kg<input type="number" step="0.5" min="0" inputmode="decimal" data-inp="bar"','c',true],
   ['d','["y_hs"','["y_hs","Hack squat"]&&["y_hs"','d',false]];
 MUT.forEach(([n,a,b,u,quick])=>{let m;

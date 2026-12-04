@@ -85,8 +85,8 @@ function shapes(html,fault){const out=[],g=()=>good(6);
     if(x.k.D().logs.length!==keep)out.push(lab+': Repair kept '+x.k.D().logs.length+' entries, expected '+keep);
     let s2=null;try{s2=JSON.parse(stored(x));}catch(e){}if(!s2||!Array.isArray(s2.logs)||s2.logs.length!==keep)out.push(lab+': repaired state not stored');
     let kept=null;try{kept=JSON.parse(x.w.localStorage.getItem(BADK));}catch(e){}if(!kept||kept.raw!==raw)out.push(lab+': original text not kept');});
-  /* a start step that throws (here: the name migration, by an injected fault) */
-  {const a='function migNames(st){var c=0;';if(!(html||HTML).includes(a))out.push('fault injection: code not found');else{const h=(html||HTML).replace(a,'function migNames(st){if(st&&st.start==="2026-10-05"&&!st._ok)throw new Error("fault");var c=0;'),raw=JSON.stringify(g());
+  /* a start step that throws (here: the defaults step, by an injected fault) */
+  {const a='(function(){try{delete D.short;';if(!(html||HTML).includes(a))out.push('fault injection: code not found');else{const h=(html||HTML).replace(a,'(function(){try{if(D&&D.start==="2026-10-05"&&!D._ok)throw new Error("fault");delete D.short;'),raw=JSON.stringify(g());
     let x=null;try{x=boot(h,{[KEY]:raw});}catch(e){out.push('start step throws: the start itself throws '+String(e.message).slice(0,60));}
     if(x){if(!x.app.hasAttribute('data-bad'))out.push('start step throws: no damaged-data page');if(stored(x)!==raw)out.push('start step throws: stored text changed');if(!x.d.querySelector('[data-a=badfix]'))out.push('start step throws: no Repair');}}}
   return out;}
@@ -97,9 +97,9 @@ function healthy(html){const out=[];const run=(lab,ls,n)=>{let x;try{x=boot(html
     if(x.app.hasAttribute('data-bad')||x.k.bad())out.push(lab+': damaged-data page on a healthy state');if(x.app.hasAttribute('data-rescue'))out.push(lab+': rescue page');
     if(n!=null&&x.k.D().logs.length!==n)out.push(lab+': '+x.k.D().logs.length+' entries, expected '+n);if(x.d.getElementById('svwarn'))out.push(lab+': save note without a failed save');};
   run('empty storage',null,0);run('full state',{[KEY]:JSON.stringify(good(6))},6);
-  run('minimal old state',{[KEY]:JSON.stringify({profile:{pull:5},logs:[{d:'2026-11-20',id:'KA',t:'Strength A'}],onb:true,start:'2026-10-05'})},1);
+  run('minimal state',{[KEY]:JSON.stringify({profile:{pull:5},logs:[{d:'2026-11-20',id:'KA',t:'Pull & push'}],onb:true,start:'2026-10-05'})},1);
   run('optional fields null',{[KEY]:JSON.stringify(Object.assign(good(4),{days:null,ex:null,pr:null,vr:null}))},4);
-  run('text null',{[KEY]:'null'},0);run('empty object',{[KEY]:'{}'},0);run('bare value',{[KEY]:'"x"'},0);run('v2 state only',{kz_app_v2:JSON.stringify({profile:{pull:5},logs:[{d:'2026-11-20',id:'KA',t:'x'}]})},1);
+  run('text null',{[KEY]:'null'},0);run('empty object',{[KEY]:'{}'},0);run('bare value',{[KEY]:'"x"'},0);run('v2 state only (A-113: no longer read)',{kz_app_v2:JSON.stringify({profile:{pull:5},logs:[{d:'2026-11-20',id:'KA',t:'x'}]})},0);
   return out;}
 {const f=healthy();f.forEach(m=>issue('(d) '+m));{const x=boot(null,{[KEY]:'{"logs":[{"d":"2026-11-20","id":"KA"}]}'});if(!x.app.hasAttribute('data-bad'))issue('(d) entries without a profile: no damaged-data page');}
   rep.push('(d) healthy states: '+(f.length?f.length+' issue(s)':'8 states start normally'));}
@@ -128,7 +128,7 @@ const M=[
   ['save writes over damaged data','function save(){if(holdSave||BAD)return;','function save(){if(holdSave)return;',damaged],
   ['damaged text not kept','function badKeep(){if(!BAD||typeof BAD.raw!=="string")return false;try{','function badKeep(){return false;try{',damaged],
   ['shape not checked','if(v&&v.profile){if(!shapeOK(v)){BAD={raw:raw,v:v};return fresh();}','if(v&&v.profile){',shapes],
-  ['failing start step not caught','(function(){try{if(migNames(D))save();}catch(e){bootBad();}})();','(function(){if(migNames(D))save();})();',h=>shapes(h,1)],
+  ['failing start step not caught','}catch(e){bootBad();}})();','}catch(e){throw e;}})();',h=>shapes(h,1)],
   ['esc without the apostrophe','replace(/[&<>"\']/g,function(c)','replace(/[&<>"]/g,function(c)',rules],
   ['import keeps 140 days of day progress','K=/^[A-Za-z0-9_:#-]{1,40}$/,cut=addD(TODAY,-14)','K=/^[A-Za-z0-9_:#-]{1,40}$/,cut=addD(TODAY,-140)',rules],
   ['start keeps 140 days of day progress','(function(){var cut=addD(TODAY,-14);','(function(){var cut=addD(TODAY,-140);',rules],

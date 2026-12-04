@@ -61,7 +61,7 @@ function sweep(html,profs,opt){opt=opt||{};const bad=[],cnt={l:0,u:0,f:0,leg:0,s
       for(const fo of ['l','u','f']){const dy=k.day();dy.fo=fo;const t=k.trainId(dy);if(t.fo!==fo){bad.push(n+' '+s+' '+fo+': trainId ignores the choice');delete dy.fo;continue;}
         const c1=k.ctx(s),S=k.S(t.id,c1),v=k.volSets(S,c1,t.id),loc=k.LOC(),tag=n+' '+s+' '+fo+' '+t.id;cnt[fo]++;
         if(fo!=='u'&&t.id!=='KC')bad.push(tag+': not Legs & full body');
-        if(fo==='u'&&t.id!=='KA'&&t.id!=='KB')bad.push(tag+': not KA/KB');
+        if(fo==='u'&&t.id!==(k.chOpen(s,k.hist(s))?'CH':t.id==='KB'?'KB':'KA'))bad.push(tag+': not '+(k.chOpen(s,k.hist(s))?'the due Skill Trial (A-113)':'KA/KB'));
         if(S.min>90)bad.push(tag+' '+S.min+' min');
         S.blocks.forEach(b=>{if(b.warm||b.cool)return;b.items.forEach(it=>{if(!vis(k,it))return;const q=k.curVar(it,loc),p=it.fp||k.itPat(it,q),x=k.foCls(it),nm=it.opts[q].n;
           if(fo==='l'&&(p==='push'||p==='pull'||x==='up'))bad.push(tag+': Legs has '+nm+' ('+(p||x)+')');
@@ -117,10 +117,9 @@ function sec5(html){const out=[];
    const n0=D.logs.length;k.S('KC',k.ctx(td));if(D.logs.length!==n0)out.push('the preview stored entries');
    dy.fo='u';const p2=k.weekPlan();if(p2[0].fo!=='u'||(p2[0].id!=='KA'&&p2[0].id!=='KB'))out.push('week preview: Upper not today');
    delete dy.fo;if(k.weekPlan().map(e=>e.id).join()!==p0)out.push('Back to plan: the preview differs from before');}
-  /* a due Skill Trial stays due after an Upper body choice */
+  /* A-113: a due Skill Trial comes on the Upper body day itself (foId → CH) */
   {const {k}=boot(html),D=PK.setup(k,PK.PROF.Captain,START);let td=null;longSim(k,DAYS,START,'prog',7,null,{day:(k,i,s)=>{if(td||i<HIST)return;const r=k.recAll(s,false);if(r&&r.id==='CH'){td=s;k.day().fo='u';}}});
-   if(!td)out.push('no trial day found');else{const L=D.logs.filter(l=>l.d===td);if(!L.some(l=>l.fo==='u'))out.push('trial day '+td+': Upper not logged with fo');const nx=D.logs.filter(l=>l.d>td&&l.id==='CH')[0];
-     if(!nx)out.push('trial after Upper on '+td+' never came');else{const g=Math.round((Date.parse(nx.d)-Date.parse(td))/864e5);rep.push('5 trial day '+td+' Upper → trial '+nx.d+' (+'+g+')');if(g>10)out.push('trial moved '+g+' days after Upper');/* A-112: without I-80 the trial waits for the next upper-body day that is not before kickboxing */}}}
+   if(!td)out.push('no trial day found');else{const L=D.logs.filter(l=>l.d===td);if(!L.some(l=>l.id==='CH'&&l.fo==='u'))out.push('trial day '+td+': Upper did not bring the Skill Trial ('+L.map(l=>l.id+(l.fo?'/'+l.fo:'')).join()+')');else rep.push('5 trial day '+td+' Upper → Skill Trial that day');}}
   /* UI, Plain and Templar */
   for(const th of ['plain','templar']){const {k,d,w}=boot(html),D=PK.setup(k,PK.PROF.Captain,START);longSim(k,40,START,'prog',7);k.today(addD(START,40));D.theme=th;D.tab='train';k.render();
    const q=d.querySelector('details.foq');if(!q){out.push(th+': no focus question');continue;}const chips=[...q.querySelectorAll('[data-a="fosel"]')].map(b=>b.textContent);

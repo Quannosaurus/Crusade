@@ -3,13 +3,11 @@
 // a) No rendered view (every tab, every theme, the week preview and each tapped day, How it works, the picker, the training
 //    page of every strength session incl. both home variants, with and without the muscle-up skill) shows "Strength A",
 //    "Strength B", "Strength C", "Home strength A", "Home strength B" or "From your plan".
-// b) A fixture backup with old titles imports and the Chronicle shows only the new names; a second import and a reload
-//    change nothing; level, records, XP and stats are the same before (old titles in memory) and after the migration;
-//    other fields, free titles (OA) and notes stay untouched.
+// b) retired by A-113 (the title migration of old backups is gone with the other old-data paths).
 // c) Picker: the groups are exactly Pull · Push · Arms & shoulders · Squat & lunge · Glutes & hamstrings · Adductors (A-064) · Calves · Core in
 //    this order (empty ones left out), the entries add up to the size of favCatalog, every exercise appears exactly once,
 //    one sample per group lies in the right group, the rendered picker shows the same groups and counts.
-// Mutations: an old name back in NAMES → (a) red; the migration switched off → (b) red; an exercise dropped from the grouping
+// Mutations: an old name back in NAMES → (a) red; an exercise dropped from the grouping
 // or a rest group appended → (c) red.
 const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-11-18';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
@@ -58,50 +56,6 @@ function unitA(html){const hits=new Set(),errs=[];
     if(z.errs.length)errs.push(...z.errs);}));
   return {bad:[...hits].slice(0,10),errs};}
 
-// ---------- b) migration of old titles ----------
-function vals(k){const D=k.D();return JSON.stringify({lv:k.lvl(),xp:k.xpTotal(),pr:D.pr,ex:D.ex,n:D.logs.length});}
-const strip=L=>L.map(l=>{const o=Object.assign({},l);delete o.t;return o;});
-function unitB(html){const bad=[];
-  const z0=boot(html);z0.k.today(TD);const B=oldState(z0.k),raw=JSON.stringify(B);
-  /* before: the old state in memory, no import, no migration */
-  const zb=boot(html);zb.k.today(TD);Object.assign(zb.k.D(),JSON.parse(raw));const before=vals(zb.k);
-  zb.k.D().tab='stand';zb.k.render();const stB=zb.d.getElementById('app').textContent.replace(/Pull & push|Muscle-up day|Volume day|Legs & full body/g,'X');
-  /* after: import through the real restore */
-  const z=boot(html);z.k.today(TD);z.k.restore(raw,'start');const D=z.k.D();
-  const unit=D.logs.filter(l=>/^(KA|KB|KC|HO)$/.test(l.id));
-  unit.forEach(l=>{if(OLD.test(l.t)||/^Strength [ABC]$|^Home strength$/.test(l.t))bad.push('b: title stays old: '+l.id+' "'+l.t+'"');});
-  const exp={KA:/^(Muscle-up day|Pull & push)$/,KB:/^Volume day$/,KC:/^Legs & full body$/,HO:/^Home · (upper body|legs) first$/};
-  unit.forEach(l=>{if(!exp[l.id].test(l.t))bad.push('b: '+l.id+' got "'+l.t+'"');});
-  const ka=D.logs.filter(l=>l.id==='KA').map(l=>l.t),ho=D.logs.filter(l=>l.id==='HO').map(l=>l.t);
-  if(ka[0]!=='Muscle-up day'||ka[1]!=='Pull & push'||ka[2]!=='Pull & push')bad.push('b: KA mapping '+ka.slice(0,3).join(' | '));
-  if(ho[0]!=='Home · upper body first'||ho[1]!=='Home · legs first'||ho[2]!=='Home · upper body first'||ho[5]!=='Home · legs first')bad.push('b: HO mapping '+ho.slice(0,6).join(' | '));
-  if(JSON.stringify(strip(D.logs))!==JSON.stringify(strip(JSON.parse(z.k.bkJSON()).logs)))bad.push('b: export differs');
-  /* other fields, free titles and notes untouched */
-  {const B2=JSON.parse(raw);B2.logs.forEach(l=>{l.t='zz';});const zc=boot(html);zc.k.today(TD);zc.k.restore(JSON.stringify(B2),'start');
-   if(JSON.stringify(strip(D.logs))!==JSON.stringify(strip(zc.k.D().logs)))bad.push('b: other fields changed');if(zc.errs.length)bad.push('b: JS errors '+zc.errs.join('; '));}
-  D.logs.filter(l=>l.id==='OA').forEach(l=>{if(l.t!=='Strength A')bad.push('b: free OA title changed to "'+l.t+'"');});
-  if(!D.logs.find(l=>l.note==='Strength A felt good'))bad.push('b: note changed');
-  /* Chronicle: only new names as unit titles */
-  D.tab='verlauf';z.k.render();z.d.querySelectorAll('[data-a=chmore]').forEach(b=>b.click());
-  const tt=[...z.d.querySelectorAll('.log b')].map(b=>b.textContent);if(!tt.length)bad.push('b: Chronicle shows no entries');
-  tt.forEach(t=>{if(OLD.test(t)&&t!=='Strength A')bad.push('b: Chronicle shows "'+t+'"');});
-  if(!tt.includes('Legs & full body')||!tt.includes('Home · legs first'))bad.push('b: Chronicle lacks new names');
-  /* level, records, XP and stats unchanged */
-  const after=vals(z.k);if(after!==before)bad.push('b: values before '+before.slice(0,120)+' ≠ after '+after.slice(0,120));
-  D.tab='stand';z.k.render();const stA=z.d.getElementById('app').textContent.replace(/Pull & push|Muscle-up day|Volume day|Legs & full body/g,'X');
-  if(stA.replace(/\d+/g,'')!==stB.replace(/\d+/g,'')||(stA.match(/\d+/g)||[]).join()!==(stB.match(/\d+/g)||[]).join())bad.push('b: Status/stats differ after the migration');
-  /* idempotent: second import and a reload change nothing */
-  const once=JSON.stringify(D.logs);
-  if(z.k.migTitles(D.logs)!==0||JSON.stringify(D.logs)!==once)bad.push('b: second migration pass changes titles');
-  const z2=boot(html);z2.k.today(TD);z2.k.restore(z.k.bkJSON(),'start');if(JSON.stringify(z2.k.D().logs)!==once)bad.push('b: second import changes logs');
-  const z3=boot(html,z.k.D());if(JSON.stringify(z3.k.D().logs)!==once)bad.push('b: reload changes logs');
-  /* load: an old state in localStorage is migrated on load */
-  const z4=boot(html,JSON.parse(raw));if(z4.k.D().logs.some(l=>/^(KA|KB|KC|HO)$/.test(l.id)&&OLD.test(l.t)))bad.push('b: load keeps old titles');
-  else if(JSON.stringify(z4.k.D().logs.map(l=>l.t))!==JSON.stringify(D.logs.map(l=>l.t)))bad.push('b: load and import migrate differently');
-  [z0,zb,z,z2,z3,z4].forEach(x=>{if(x.errs.length)bad.push('b: JS errors '+x.errs.join('; '));});
-  return bad;}
-
-// ---------- c) picker by movement and muscle ----------
 const ORDER=['Pull','Push','Arms & shoulders','Squat & lunge','Glutes & hamstrings','Adductors','Calves','Core'];
 const SAMPLE={'Pull-ups':'Pull','Dips':'Push','Dumbbell lateral raises':'Arms & shoulders','Dumbbell curls':'Arms & shoulders','Barbell back squat':'Squat & lunge',
   'Barbell hip thrust':'Glutes & hamstrings','Banded hip abduction':'Glutes & hamstrings','Standing calf raises':'Calves','Side plank':'Core',
@@ -128,11 +82,10 @@ function unitC(html){const bad=[];const z=boot(html);z.k.today(TD);const D=z.k.D
 
 // ---------- main run ----------
 const A=unitA(HTML);A.bad.forEach(issue);if(A.errs.length)issue('a: JS errors '+[...new Set(A.errs)].slice(0,3).join('; '));
-unitB(HTML).forEach(issue);unitC(HTML).forEach(issue);
+unitC(HTML).forEach(issue);
 // ---------- mutations ----------
 const mut=(name,a,b,unit)=>{if(!HTML.includes(a)){issue('mutation '+name+': anchor not found');return;}const h=HTML.split(a).join(b);const r=unit(h);if(!r.length)issue('mutation '+name+' stays green');else console.log('mutation '+name+': red ('+r.length+') – '+String(r[0]).slice(0,90));};
 mut('a old name','KB:"Volume day"','KB:"Strength B: Volume"',h=>unitA(h).bad);
-mut('b no migration','function migTitles(L){','function migTitles(L){return 0;',unitB);
 mut('c drop one','by[g]=by[g]||[]).push(cat[n].it.opts[cat[n].v]);','by[g]=by[g]||[]).push(cat[n].it.opts[cat[n].v]);if(n==="Side plank")by[g].pop();',unitC);
 mut('c rest group','return [g[1],by[g[0]].sort(','return [g[1],by[g[0]].concat(g[0]==="core"?[{n:"Rest",req:""}]:[]).sort(',unitC);
 mut('c rest group 2','.localeCompare(b.n.toLowerCase(),"en");})];});}','.localeCompare(b.n.toLowerCase(),"en");})];}).concat([["From your plan",[{n:"Rest x",req:""}]]]);}',unitC);

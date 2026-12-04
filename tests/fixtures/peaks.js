@@ -18,7 +18,7 @@ function setup(k,p,start){const D=k.D();if(p.startP)D.startP=p.startP;Object.ass
   D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
   Object.assign(D,{kickDays:p.kick.slice(),loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start,short:false,fav:(p.fav||[]).slice(),never:[],gyms:[{n:'Studio',m:[]}],gymSel:0});
   k.today(start);return D;}
-function limits(k){const o={hi:{},lo:{},hot:{},vol:k.accNow()==='vol'};V.forEach(q=>{o.hi[q]=k.vBand(q)[1];o.lo[q]=k.vBand(q)[0];o.hot[q]=!!k.vHot(q);});return o;}
+function limits(k){const o={hi:{},lo:{},hot:{}};V.forEach(q=>{o.hi[q]=k.vBand(q)[1];o.lo[q]=k.vBand(q)[0];o.hot[q]=!!k.vHot(q);});return o;}
 /* why a session is no plain planned unit: Limited time, Tired, Hold, deload, comeback, taper (Express has its own id) */
 function flags(k,d,id){const D=k.D(),c=k.ctx(d),dy=k.day();return [D.short?'short':'',dy.ready===3?'tired':'',k.hold('str')?'hold':'',k.dlWk(d,c)?'deload':'',(k.cbInfo(d)||{}).low?'comeback':'',k.gTaper(d)?'taper':''].filter(Boolean).join(',');}
 function run(k,p,start,days,seed){const D=setup(k,p,start),ses=[],lim={};
@@ -26,10 +26,11 @@ function run(k,p,start,days,seed){const D=setup(k,p,start),ses=[],lim={};
     if(ev.type==='session'){lim[ev.d]=limits(k);ses.push({d:ev.d,id:ev.id,i:ev.i,min:ev.s.min,flags:flags(k,ev.d,ev.id),fav:favOut(k,ev.s,ev.d,ev.id),favs:(k.D().fav||[]).filter(n=>ev.s.blocks.some(b=>b.items.some(it=>!it.gone&&k.curVar(it,k.LOC())>=0&&it.opts[k.curVar(it,k.LOC())].n===n))),s:ev.s});}
     else if(ev.type==='day'&&!lim[ev.d])lim[ev.d]=limits(k);});
   return {D,ses,lim};}
-/* A-111: every favourite in the session is in with ≥ 2 sets – none left out */
+/* A-111, D-17 (A-113): every favourite in the session is in – none left out; over the limit it may give down to 1 set */
 function favOut(k,s,d,id){const c=k.ctx(d),loc=k.LOC(),out=[];s.blocks.forEach(b=>b.items.forEach(it=>{if(!k.isFavIt(it))return;const v=k.curVar(it,loc);if(v<0)return;
-  if(it.gone)out.push(it.opts[v].n+' left out');else if(!it.gone&&!it.f&&!it.iso&&!it.test&&k.setsOf(it,b,c,id)<2)out.push(it.opts[v].n+' '+k.setsOf(it,b,c,id)+' set');}));return out;}
-function limOf(x,q){const hi=x.hi[q]-(x.hot[q]&&x.vol?2:0);return q==='core'?hi:hi+(x.hot[q]?2:4);}
+  if(it.gone)out.push(it.opts[v].n+' left out');else if(!it.gone&&!it.f&&!it.iso&&!it.test&&k.setsOf(it,b,c,id)<1)out.push(it.opts[v].n+' '+k.setsOf(it,b,c,id)+' set');}));return out;}
+/* A-113: the band no longer shifts in a volume block (A-112), so the limit is the band upper limit + tolerance in every block */
+function limOf(x,q){const hi=x.hi[q];return q==='core'?hi:hi+(x.hot[q]?2:4);}
 function peaks(r,start){const D=r.D,day=d=>Math.round((Date.parse(d)-Date.parse(start))/864e5),L=D.logs.filter(l=>l.vs&&!l.bl),out=[];
   const ends=[...new Set(L.map(l=>l.d))].sort();
   ends.forEach(d=>{const i=day(d),w=L.filter(l=>{const x=day(l.d);return x>i-7&&x<=i;}),x=r.lim[d];if(!x)return;

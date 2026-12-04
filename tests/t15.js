@@ -1,6 +1,6 @@
 // @name love-lock
 // A-008 love-lock: no code hash ships; the love theme opens only with a code whose PBKDF2 key decrypts the verifier in love.enc.json; min. 12 characters,
-// text input; without love.enc.json it stays locked with a hint; A-006 devices (old key / loveOK flag) keep theme choice + logs and ask once for the new code.
+// text input; without love.enc.json it stays locked with a hint; a stored love choice without a key keeps theme choice + logs and asks once for the code (A-113: the A-006 key paths are retired).
 const TB=require('./boot');const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path'),cp=require('child_process');
 const R=path.resolve(__dirname,'..');const iss=[];const errs=[];
@@ -45,13 +45,12 @@ await p.waitForFunction(()=>document.body.getAttribute('data-theme')==='love',nu
 if(!await p.$('input[value=love]'))iss.push('love not selectable after unlock');
 const k1=await p.evaluate(()=>localStorage.getItem('kz_love_k'));if(!k1||k1.indexOf('2:'+E.salt+':')!==0)iss.push('key not stored with salt');
 await p.reload();await p.waitForTimeout(300);if(await theme()!=='love')iss.push('love lost after restart');if(await p.$('#o_code'))iss.push('code asked again after restart');
-// 3) A-006 device: theme love + loveOK + old bare key -> no error, theme kept as choice, asked once on start, logs kept
+// 3) theme love chosen, no key on the device -> no error, theme kept as choice, asked once on start, logs kept
 const errs0=errs.length;
-await set(U('t15e.html'),Object.assign({},base,{theme:"love",loveOK:true}),'q8Zr0bWw2xJx0hZQ4Xh1kq5bqf6x4v4t0aV0nUj3n3k=');
+await set(U('t15e.html'),Object.assign({},base,{theme:"love"}));
 if(errs.length>errs0)iss.push('migration: page error');
-if(await theme()==='love')iss.push('migration: love open with old key');
-let st=await p.evaluate(()=>window.__kz.D());if(st.theme!=='love')iss.push('migration: theme choice lost ('+st.theme+')');if(st.logs.length!==3)iss.push('migration: logs lost');if('loveOK' in st)iss.push('migration: loveOK kept');
-if(await p.evaluate(()=>localStorage.getItem('kz_love_k')))iss.push('migration: old key not dropped');
+if(await theme()==='love')iss.push('migration: love open without key');
+let st=await p.evaluate(()=>window.__kz.D());if(st.theme!=='love')iss.push('migration: theme choice lost ('+st.theme+')');if(st.logs.length!==3)iss.push('migration: logs lost');
 if(!await p.$('#love_code'))iss.push('migration: no code field on start');
 if(await p.$('input[value=love]'))iss.push('migration: love radio without code');
 await p.screenshot({path:'/tmp/love-code.png'});
@@ -64,7 +63,7 @@ st=await p.evaluate(()=>window.__kz.D());if(st.logs.length!==3)iss.push('migrati
 await set(U('t15e.html'),Object.assign({},base,{theme:"love"}));if(await theme()==='love')iss.push('love without key');
 await set(U('t15e.html'),Object.assign({},base,{theme:"love"}),'2:'+E.salt+':'+Buffer.alloc(32,7).toString('base64'));await p.waitForTimeout(400);
 if(await theme()==='love')iss.push('forged key opens love');if(await p.evaluate(()=>localStorage.getItem('kz_love_k')))iss.push('forged key not dropped');
-// 5) old backup (with loveOK) still restores, flag grants nothing
+// 5) a backup with a foreign flag (loveOK) restores, the flag is dropped and grants nothing
 const ok=await p.evaluate(t=>window.__kz.restore(t,"start"),JSON.stringify(Object.assign({},base,{theme:"templar",loveOK:true})));
 if(ok!==true)iss.push('old backup restore '+ok);st=await p.evaluate(()=>window.__kz.D());if(st.logs.length!==3||st.loveOK)iss.push('restore state '+JSON.stringify({n:st.logs.length,l:st.loveOK}));
 if(await p.$('input[value=love]'))iss.push('restored loveOK unlocks');

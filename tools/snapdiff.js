@@ -46,7 +46,7 @@ const SIT={
   tired:{set(k,D,dy){D.opt.ready=true;dy.ready=3;},units:STRU},
   hold_strength:{set(k,D){D.hold={str:true,run:false,sk:false};},units:STRU},
   focus_legs:{set(k,D,dy){D.loc='g';dy.fo='l';},units:['KA','KB','KC']},
-  focus_upper:{set(k,D,dy){D.loc='g';dy.fo='u';},units:['KA','KB','KC']},
+  focus_upper:{set(k,D,dy){D.loc='g';dy.fo='u';},units:['KA','KB','CH']},/* A-113: Upper body acts on the unit it picks – KA, KB or a due Skill Trial (CH); KC never */
   together:{set(k,D,dy,x){D.opt.tg=true;},units:['TG:KA','TG:KC','TG:CH']},
   /* A-104: situations in which each replacement search fires often (marks(): ≥ 100 units per search) */
   never_wide:{set(k,D,dy,TD){D.never=neverList(k,TD,STRU,4,2);}},
@@ -88,7 +88,7 @@ const SIT={
   /* a bare profile at the gym (no favourites, no emphasis, no skills): since A-111 the session keeps its content (no fill) */
   bare:{set(k,D){bareSet(D);},units:STRU},
   bare_focus_legs:{set(k,D,dy){bareSet(D);dy.fo='l';},units:['KA','KB','KC']},
-  bare_focus_upper:{set(k,D,dy){bareSet(D);dy.fo='u';},units:['KA','KB','KC']},
+  bare_focus_upper:{set(k,D,dy){bareSet(D);dy.fo='u';},units:['KA','KB','KC','CH']},
 };
 const FAVS=['Barbell hip thrust','Romanian deadlift','Pull-ups','Dips','Barbell back squat','Leg extension','Hanging leg raises','Dumbbell lateral raises','Barbell bench press','Leg press'];
 const FAVG=['Goblet box squat','Machine hip extension','Barbell glute bridge','Seated good mornings','Dumbbell curtsy lunges','Dumbbell step-ups'];

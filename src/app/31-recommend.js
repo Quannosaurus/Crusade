@@ -167,6 +167,9 @@ function chGap(s,h){if(!D.logs.some(function(l){return STR[l.id]&&diff(l.d,s)>=1
   var g=h.CH;if(g<13)return g;for(var q=1;q<h.CH&&q<60;q++)if(ctxCyc(addD(s,-q))===6||pausedDay(addD(s,-q)))g--;return g;}
 /* A-035 (N-5): the run focus has only 2 strength slots a week, so its trial may take one from day 12 (14 − 2) on. */
 function chDue(s,h){return chGap(s,h)>=(D.focus==="run"?12:13);}
+/* the trial may take today's upper-body slot: due, no comeback test pause, no test pain, no hard other activity yesterday,
+   not the day before kickboxing (unless 16 days old). A-113: the focus choice Upper body takes it too (foId). */
+function chOpen(s,h){return chDue(s,h)&&!cbInfo(s).noTest&&!painU("test")&&!h.oaY&&(!isKick(addD(s,1))||chGap(s,h)>=16);}
 /* A-035 (N-4): a deload cycle week that a comeback stands in for is no deload week: its sessions are designed like any
    other (unless the comeback keeps them low) and the header shows no "Deload". */
 function dlWk(s,c){return (c||ctx(s)).cyc===6&&!gNear(s)&&!cbInfo(s).on;}
@@ -243,7 +246,7 @@ function raCands(Q){var s=Q.s,h=Q.h,c=Q.c,F=Q.F,cb=Q.cb,kickT=Q.kickT,strOK=Q.st
      Legs & full body (KC); the leg block of KA/KB comes along via ctx().legB;, not the day before kickboxing (unless it is 16 days old, so
      plans with kickboxing on alternate days still get it); it needs 2 weeks of strength
      history first. Deload weeks keep their own plan (returned above). */
-  var lowE=em0==="lower"||em0==="glutes",chAB=chDue(s,h)&&!cb.noTest&&!painU("test")&&!h.oaY&&(!kickT||chGap(s,h)>=16)?(cap(h.KA)>=cap(h.KB)?"KA":"KB"):"",chG=chAB?gymTest("CH"):"",chW=chG||"The skill trial has been due for 2 weeks.";/* A-092: due as without a gym profile, only the test without its gear drops out (Today says which) */
+  var lowE=em0==="lower"||em0==="glutes",chAB=chOpen(s,h)?(cap(h.KA)>=cap(h.KB)?"KA":"KB"):"",chG=chAB?gymTest("CH"):"",chW=chG||"The skill trial has been due for 2 weeks.";/* A-092: due as without a gym profile, only the test without its gear drops out (Today says which) */
   /* A due trial counts as a week-old session from its due day on and grows more urgent each day (A-024), so a recent
      Pull & push / Volume day (KA/KB) does not hold it back past 14 ± 2 days. */
   var chS=chAB?7+chGap(s,h)-13:0;

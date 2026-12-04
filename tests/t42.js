@@ -34,7 +34,7 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
   sim(k,336,START,(r,s)=>{if(!r.s||Date.parse(s)-Date.parse(START)>=336*864e5)return;if(['KA','KB','KC','CH','HO'].includes(r.id)&&!D.short&&(r.min>90))issue(p.n+' '+s+' '+r.id+': '+r.min+' min');
     const lb=lowb(r.s),gxp=r.s.blocks.some(b=>b.gx&&b.items.some(it=>it.gx&&k.curVar(it,k.LOC())>=0&&hotP.includes(k.itPat(it))));
     if(hotP.length&&['lower','glutes'].includes(p.emph)&&['KA','KB','KC','CH'].includes(r.id)&&(!lb||!lb.items.some(it=>it.anc))&&!gxp)issue(p.n+' '+s+' '+r.id+': emphasis block without its anchor (and no goal anchor of its pattern)');
-    const c=k.ctx(s);r.s.blocks.forEach(b=>{b.items.forEach(it=>{if(!k.itPat(it)||k.curVar(it,k.LOC())<0)return;const n=k.setsOf(it,b,c,r.id),fl=it.anc||it.gx||(b.rounds&&!b.lowb)?2:1;/* A-112: over the limit a single exercise (not the anchor) gives down to 1 set */if(n<fl)issue(p.n+' '+s+' '+r.id+' '+it.k+': '+n+' working set(s), floor is '+fl);});});});
+    const c=k.ctx(s);r.s.blocks.forEach(b=>{b.items.forEach(it=>{if(!k.itPat(it)||k.curVar(it,k.LOC())<0)return;const n=k.setsOf(it,b,c,r.id),fl=it.gx||(b.rounds&&!b.lowb)?2:1;/* A-112, D-17 (A-113): over the limit a single exercise – anchors and favourites too – gives down to 1 set */if(n<fl)issue(p.n+' '+s+' '+r.id+' '+it.k+': '+n+' working set(s), floor is '+fl);});});});
   const day=d=>Math.round((Date.parse(d)-Date.parse(START))/864e5);
   const wk={};D.logs.forEach(l=>{const w=Math.floor(day(l.d)/7),x=wk[w]||(wk[w]={pull:0,push:0,legs:0,hinge:0,core:0,dl:false,lg:0});if(l.id==='DL'||l.id==='TE')x.dl=true;if(l.vs)V.forEach(q=>x[q]+=l.vs[q]);if(l.lg)x.lg++;});
   const tw=Object.keys(wk).filter(w=>!wk[w].dl&&+w<11),tw24=Object.keys(wk).filter(w=>!wk[w].dl&&+w<47),sum=[],blk={};
@@ -62,7 +62,7 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
  ['KA','KB','KC'].forEach(id=>{const c=k.ctx(TD),s=k.S(id,c),v=k.volSets(s,c,id),lb=lowb(s);
    if(v.hinge>8)issue(id+' with a full hinge band: '+v.hinge+' hinge sets');
    if(!lb||!lb.items.some(it=>it.anc))issue(id+': anchor gone');
-   s.blocks.forEach(b=>b.items.forEach(it=>{if(!k.itPat(it)||k.curVar(it,k.LOC())<0||it.f||it.iso||it.test)return;const n=k.setsOf(it,b,c,id),fl=it.anc||it.gx||(b.rounds&&!b.lowb)?2:1;if(n<fl)issue(id+' '+it.k+': '+n+' set(s), floor is '+fl);}));
+   s.blocks.forEach(b=>b.items.forEach(it=>{if(!k.itPat(it)||k.curVar(it,k.LOC())<0||it.f||it.iso||it.test)return;const n=k.setsOf(it,b,c,id),fl=it.gx||(b.rounds&&!b.lowb)?2:1;if(n<fl)issue(id+' '+it.k+': '+n+' set(s), floor is '+fl);}));
    if(id==='KC'&&k.legSets(s,c,id)<6)issue('KC no longer a leg session: '+k.legSets(s,c,id)+' leg sets');
    if(s.min>90)issue(id+' '+s.min+' min with a full band');
    rep.push('Full hinge band, '+id+': hinge '+v.hinge+', '+s.min+' min, emphasis '+lb.items.map(it=>it.k+'×'+k.setsOf(it,lb,c,id)).join(' '));});
@@ -121,7 +121,7 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
  const old={d:addD(TD,-1),id:'KB',t:'KB',rpe:6,vs:{pull:4,push:4,legs:4,hinge:10,core:0},ex:{'g_ab#0':[15,30],'g_45#0':[12,0]}};
  const neu={d:addD(TD,-2),id:'KA',t:'KA',rpe:6,vs:{pull:4,push:4,legs:0,hinge:6,core:0},vm:1,ex:{'g_ab#0':[15,30]}};
  D.logs=[vlog('2026-10-20','KA',{}),neu,old];const snap=JSON.stringify(D.logs);
- const t=k.vs7(TD);if(t.hinge!==13)issue('old log not read by the new mapping: hinge '+t.hinge+' (expected 7 + 6)');
+ const t=k.vs7(TD);if(t.hinge!==16)issue('logs not read as logged (A-113: no old mapping): hinge '+t.hinge+' (expected 10 + 6)');
  if(JSON.stringify(D.logs)!==snap)issue('reading the stats changed the logs');
  const ci=k.cleanImport({v:3,logs:[neu,old]});if(!ci||ci.logs[0].vm!==1||ci.logs[1].vm!=null)issue('cleanImport: vm not kept/added as sent');
  const ci2=k.cleanImport({v:3,logs:[Object.assign({},neu,{vm:'<b>'}),Object.assign({},neu,{vm:99})]});if(!ci2||ci2.logs.some(l=>l.vm!=null&&!(l.vm>=0&&l.vm<=4)))issue('cleanImport: junk vm accepted');

@@ -3,7 +3,7 @@
 // __proto__ or toString are dropped, no pollution); a restore is rendered in memory first and the old state stays when
 // that fails; a damaged saved state still starts with Backup and Reset reachable (also ?theme=… on a fresh install);
 // the replaced state is kept one generation (kz_app_v3_prev) with "Undo restore" for 1 day and a preview line before
-// the confirm tap; the old kickDay field migrates like load(); distance/minutes have limits (also saveRun); dates are real
+// the confirm tap; kick days are checked (A-113: the old kickDay field is retired); distance/minutes have limits (also saveRun); dates are real
 // calendar dates; the run file import has a size limit; the love key stays outside backups; old backups still load.
 const TB=require('./boot');require('./domguard').expectRescue();/* A-054: this test draws the rescue page on purpose */const fs=require('fs');
 const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
@@ -31,7 +31,7 @@ const polluted=w=>({}).polluted!==undefined||({}).x!==undefined||w.eval('({}).po
    '"kit":["'+nm+'"],"kickDays":["'+nm+'",1]}';
   let b;try{b=ci(JSON.parse(raw));}catch(e){issue(nm+': cleanImport throws '+e.message);return;}
   const l=b.logs[0]||{};
-  if(b.theme!=='templar')issue(nm+': theme taken');  /* A-078: a backup without a valid theme keeps templar (only fresh() starts in Plain) */if(b.startP!=='s1')issue(nm+': startP taken');if(b.emph!==undefined)issue(nm+': emph taken');
+  if(b.theme!=='plain')issue(nm+': theme taken');  /* A-113: a backup without a valid theme gets the default of fresh() (Plain) */if(b.startP!=='s1')issue(nm+': startP taken');if(b.emph!==undefined)issue(nm+': emph taken');
   if(b.focus!=='bal'||b.loc!=='g'||b.mlen!=='n')issue(nm+': focus/loc/mlen taken');
   const dd=b.days['2026-11-15']||{};if(dd.run!==null)issue(nm+': days.run taken');if(dd.pick!==null)issue(nm+': days.pick taken');
   ['done','skip','open','inp'].forEach(f=>{if(dd[f]&&own(dd[f],nm))issue(nm+': days.'+f+' key kept');if(dd[f]&&Object.getPrototypeOf(dd[f])!==WOP)issue(nm+': days.'+f+' prototype changed');});
@@ -48,7 +48,7 @@ const polluted=w=>({}).polluted!==undefined||({}).x!==undefined||w.eval('({}).po
  if(polluted(x.w))issue('prototype polluted');
  // the restored state renders with the default theme
  const D=base(x.k);x.k.setD(Object.assign(ci(JSON.parse('{"profile":{},"logs":[],"theme":"constructor","onb":true}')),{tab:'mehr'}));x.k.render();
- if(x.$('body').getAttribute('data-theme')!=='templar')issue('restored proto theme not the backup fallback (templar)');if(x.errs.length)issue('JS errors (1): '+x.errs.join('; '));}
+ if(x.$('body').getAttribute('data-theme')!=='plain')issue('restored proto theme not the default (plain)');if(x.errs.length)issue('JS errors (1): '+x.errs.join('; '));}
 
 // 1b A-034: the remaining whitelist fields (profile, fav, honSeen, never, favAsk, favQ, favP, seenFav, onb, runKm/runI,
 // logs.sk/rd, days.add/ready/fin, pause, pauseH, easy/easyP, bkDate, goal.s0 and the other goal fields, top-level
@@ -141,10 +141,10 @@ const polluted=w=>({}).polluted!==undefined||({}).x!==undefined||w.eval('({}).po
  const z=boot();z.k.today(TD);Object.assign(z.k.D(),{onb:true,tab:'mehr'});z.k.render();z.$('#bk').value=bk;z.$('[data-a=imp]').click();if(z.k.D().logs.length!==5)issue('fresh restore needs a second tap');
  [x,y,z].forEach((q,i)=>{if(q.errs.length)issue('JS errors (4.'+i+'): '+q.errs.join('; '));});}
 
-// 5 N-7: kickDay migration, limits, dates, run file size
+// 5 N-7: kick days, limits, dates, run file size (A-113: the old kickDay field is retired and dropped like any unknown field)
 {const x=boot();x.k.today(TD);const ci=x.k.cleanImport;
- [[{kickDay:4},'4'],[{kickDay:2},'2,5'],[{kickDay:null},'2,5'],[{kickDay:-1},''],[{kickDay:'x'},''],[{kickDays:[1,1,3],kickDay:4},'1,3'],[{},'']].forEach(([f,want])=>{
-   const b=ci(Object.assign({profile:{},logs:[]},f));if(b.kickDays.join()!==want)issue('kickDay '+JSON.stringify(f)+' → '+b.kickDays.join()+' (want '+want+')');});
+ [[{kickDays:[4]},'4'],[{kickDays:[1,1,3]},'1,3'],[{kickDays:[9,-1,'x']},''],[{kickDay:4},''],[{},'']].forEach(([f,want])=>{
+   const b=ci(Object.assign({profile:{},logs:[]},f));if(b.kickDays.join()!==want)issue('kickDays '+JSON.stringify(f)+' → '+b.kickDays.join()+' (want '+want+')');});
  const b=ci({profile:{},logs:[{d:'2026-11-10',id:'RE',km:-5,min:-3},{d:'2026-11-11',id:'RE',km:1e6,min:1e9},{d:'2026-11-12',id:'RE',km:'7.5',min:'40'}],pr:{'run:long':{km:-2,d:'2026-11-10'},'run:t5':{min:1e7,d:'2026-11-10'}}});
  const L=b.logs;if(L[0].km!==0||L[0].min!==0)issue('negative km/min kept');if(L[1].km!==300||L[1].min!==1440)issue('km/min not capped: '+L[1].km+'/'+L[1].min);if(L[2].km!==7.5||L[2].min!==40)issue('real km/min changed');
  if(b.pr['run:long'].km!==0||b.pr['run:t5'].min!==1440)issue('record km/min not limited');
@@ -173,18 +173,18 @@ const polluted=w=>({}).polluted!==undefined||({}).x!==undefined||w.eval('({}).po
    Object.defineProperty(inp,'files',{value:[{size:2000,name:'ok.gpx'}],configurable:true});const i2=x.$('#gfile');Object.defineProperty(i2,'files',{value:[{size:2000,name:'ok.gpx'}],configurable:true});i2.dispatchEvent(new x.w.Event('change',{bubbles:true}));if(!read)issue('normal run file not read');}
  if(x.errs.length)issue('JS errors (5): '+x.errs.join('; '));}
 
-// 6 love key outside backups; old backups load
+// 6 love key outside backups; a sparse backup loads
 {const x=boot(null,null,w=>w.localStorage.setItem('kz_love_k','2:abc:def'));const D=base(x.k);D.logs=logs(2);
  const bk=x.k.bkJSON();if(/kz_love_k|2:abc:def/.test(bk))issue('love key in backup');
  x.k.D().tab='mehr';x.k.render();x.$('#bk').value=bk;x.$('[data-a=imp]').click();x.$('[data-a=rsok]')&&x.$('[data-a=rsok]').click();
  if(x.w.localStorage.getItem('kz_love_k')!=='2:abc:def')issue('restore touched the love key');
  if(JSON.parse(x.w.localStorage.getItem('kz_app_v3_prev')||'{"s":{}}').s.kz_love_k)issue('love key in prev');
- // old backup (A-006 era): kickDay, abs, no days/bkTs, loveOK, CH logs
- const oldBk=JSON.stringify({v:3,onb:true,start:'2026-03-02',profile:{pull:6,dips:9,push:20},logs:[{d:'2026-03-10',id:'KA',t:'Strength A',rpe:8,abs:1},{d:'2026-03-12',id:'CH',t:'Skill check',rpe:6,tv:{pull:7}},{d:'2026-03-14',id:'RE',t:'Easy run',km:5.2,min:33}],
-   ex:{'p_pull#0':{r:8,w:0,d:'2026-03-10',n:'Pull-ups'}},kickDay:3,abs:4,loveOK:true,theme:'templar',focus:'run'});
+ // a sparse backup: abs, no days/bkTs, a foreign flag (loveOK), CH logs
+ const oldBk=JSON.stringify({v:3,onb:true,start:'2026-03-02',profile:{pull:6,dips:9,push:20},logs:[{d:'2026-03-10',id:'KA',t:'Pull & push',rpe:8,abs:1},{d:'2026-03-12',id:'CH',t:'Skill Trial',rpe:6,tv:{pull:7}},{d:'2026-03-14',id:'RE',t:'Easy run',km:5.2,min:33}],
+   ex:{'p_pull#0':{r:8,w:0,d:'2026-03-10',n:'Pull-ups'}},kickDays:[3],abs:4,loveOK:true,theme:'templar',focus:'run'});
  const y=boot();y.k.today(TD);Object.assign(y.k.D(),{onb:true,tab:'mehr'});y.k.render();y.$('#bk').value=oldBk;y.$('[data-a=imp]').click();
- const E=y.k.D();if(E.logs.length!==3||E.kickDays.join()!=='3'||E.focus!=='run'||!E.ex['p_pull#0']||E.loveOK)issue('old backup: '+JSON.stringify({n:E.logs.length,k:E.kickDays,f:E.focus,lo:E.loveOK}));
- E.tab='verlauf';y.k.render();E.tab='start';y.k.render();if(!y.$('#nav button'))issue('old backup: no normal page');
+ const E=y.k.D();if(E.logs.length!==3||E.kickDays.join()!=='3'||E.focus!=='run'||!E.ex['p_pull#0']||E.loveOK)issue('sparse backup: '+JSON.stringify({n:E.logs.length,k:E.kickDays,f:E.focus,lo:E.loveOK}));
+ E.tab='verlauf';y.k.render();E.tab='start';y.k.render();if(!y.$('#nav button'))issue('sparse backup: no normal page');
  // a current backup with every field still round-trips through the file input
  const src=boot();const S=base(src.k);S.logs=logs(4);S.kickDays=[2,5];S.goal={k:'pull',v:12,b:5,s:'2026-10-01',h:[['2026-11-01',6]],st:0};const f2=src.k.bkJSON();
  const z=boot();z.k.today(TD);Object.assign(z.k.D(),{onb:true,tab:'mehr'});z.k.render();

@@ -17,9 +17,7 @@ const BAN=['venus','tabata','garmin','body battery',
   'wendler','rippetoe','galloway','higdon','pfitzinger','daniels','lydiard','athlean','nippard','israetel','renaissance periodization','thenx','barstarzz','calisthenicmovement','sommer',
   // A-065: old session names with letters and the old catch-all picker group (A-062 renamed them; no letter labels anywhere)
   'strength a','strength b','strength c','home strength a','home strength b','str a','str b','str c','from your plan','gym a','gym b'];
-// A-065: the only place that still has to recognise the old titles is migTitles(). Its pattern is written with character classes
-// ("Strength [ABC]", "Home strength(?: [AB])?"), so no banned literal appears there either and there is no allowlist: the ban
-// holds for every byte of src/ and the build. t71 (b) proves that migTitles still recognises every old form.
+// A-065: there is no allowlist – the ban holds for every byte of src/ and the build (A-113: the title migration is retired).
 const OLDN=['strength a','strength b','strength c','home strength a','home strength b','str a','str b','str c','from your plan','gym a','gym b'];
 const BANRX=BAN.map(b=>[b,new RegExp('(^|[^a-z0-9])'+b.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')+'(?![a-z0-9])','i')]);
 // The encrypted love notes are ciphertext and not display text: cut them out before scanning.
@@ -32,15 +30,11 @@ files.forEach(f=>{if(!fs.existsSync(R(f))){issue('missing '+f);return;}let t=fs.
   BANRX.forEach(([b,rx])=>{const x=rx.exec(t);if(x){const m=x.index;issue(f+': forbidden term "'+b+'" near "'+t.slice(Math.max(0,m-30),m+30).replace(/\s+/g,' ')+'"');}});});
 if(BAN.length<60)issue('ban list too short: '+BAN.length);
 // A-084: one name per exercise. The old spellings are banned as stand-alone names (a string literal "Name" or "Name|req…"),
-// case-sensitive, because the kept name differs only in case or one letter. migNames() writes them in character classes.
+// case-sensitive, because the kept name differs only in case or one letter (A-113: the name migration is retired).
 const OLDX=['Band Pull-Aparts','Diamond Push-Ups','Pike Push-Ups','Reverse Hyperextension','Band row','Single-leg glute bridges','Reverse Butterfly','Chin-Ups','Push-Ups','Hollow Body Hold'];
 const OLDXRX=OLDX.map(b=>[b,new RegExp('"'+b.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')+'[|"]')]);
 files.forEach(f=>{if(!fs.existsSync(R(f)))return;let t=fs.readFileSync(R(f),'utf8');OLDXRX.forEach(([b,rx])=>{if(rx.test(t))issue(f+': old exercise name "'+b+'" (A-084)');});});
-{const src=require('./appsrc').text(),i=src.indexOf('var MIGN=');if(i<0)issue('A-084: MIGN missing');else{const body=src.slice(i,src.indexOf(';',i));if((body.match(/\[\/\^/g)||[]).length!==OLDX.length)issue('A-084: MIGN does not hold one pattern per old name');}}
 OLDN.forEach(n=>{if(BAN.indexOf(n)<0)issue('A-065: old name missing in BAN: '+n);});
-// A-065: migTitles keeps its recognition pattern without banned literals (character classes), and stays the only old-name matcher
-{const src=require('./appsrc').text(),i=src.indexOf('function migTitles');if(i<0)issue('migTitles missing');
-  else{const body=src.slice(i,src.indexOf('\nfunction ',i+10));if(!/Strength \[ABC\]/.test(body)||!/Home strength\(\?: \[AB\]\)\?/.test(body))issue('migTitles pattern changed – keep it in character classes');}}
 // CLAUDE.md carries the naming glossary and the rule
 const cm=fs.readFileSync(R('CLAUDE.md'),'utf8');if(!/## Naming/.test(cm))issue('CLAUDE.md: Naming glossary missing');
 // Old backup: abs sessions, CH sessions, templar theme. Must load unchanged and keep counting.

@@ -112,7 +112,7 @@ PROF.forEach(p=>{const z=boot(),k=z.k,D=setup(k,p,START);let strDays=0,runDays=0
 //   weekly legs + hinge floor is checked over the week in t37)
 PROF.forEach(p=>{const z=boot(),k=z.k,D=setup(k,p,START);sim(k,28,START);const td=addD(START,28);k.today(td);D.opt.ready=true;const c=k.ctx(td);let under60=0;
  ['KA','KB','KC'].forEach(id=>{k.day().ready=2;const sn=k.S(id,c);k.day().ready=3;const st=k.S(id,c);if(st.min<45&&sn.min>=45)issue(p.n+' '+id+': tired '+st.min+' min (< 45)');if(st.min<60)under60++;
-   st.blocks.forEach(b=>b.items.forEach(it=>{if(!k.itPat(it)||k.curVar(it,'g')<0)return;const fl=it.anc||it.gx||(b.rounds&&!b.lowb)?2:1;if(k.setsOf(it,b,c,id)<fl)issue(p.n+' '+id+' '+it.k+': tired under '+fl+' sets');}));
+   st.blocks.forEach(b=>b.items.forEach(it=>{if(!k.itPat(it)||k.curVar(it,'g')<0)return;const fl=it.gx||(b.rounds&&!b.lowb)?2:1;if(k.setsOf(it,b,c,id)<fl)issue(p.n+' '+id+' '+it.k+': tired under '+fl+' sets');}));
    if(k.legSets(sn,c,id)>=6&&k.legSets(st,c,id)<4)issue(p.n+' '+id+': tired leg session under 4 leg sets (A-047)');
    const lb=st.blocks.find(b=>b.lowb);if(sn.blocks.some(b=>b.lowb&&b.items.some(it=>it.anc))&&!(lb&&lb.items.some(it=>it.anc)))issue(p.n+' '+id+': tired lost the anchor');
    rep.push(p.n+' '+id+': normal '+sn.min+' · tired '+st.min+' min');});
@@ -138,10 +138,8 @@ PROF.forEach(p=>{const z=boot(),k=z.k,D=setup(k,p,START);sim(k,28,START);const t
  if(v>=0&&TBL.group(it.k,it.opts[v].n)!=='knee'&&k.kitGroup(it)!=='knee')issue('addition replacement out of its group: '+it.opts[v].n);
  D.tab='train';k.day().pick='KA';k.render();if(v<0&&!/Sumo squats: removed today/.test(z.txt()))issue('removed addition without a hint');
  D.pain={};k.day().add=[];
- // b2_tr counts as push (doctrine table, volSets, old logs)
+ // b2_tr counts as push (doctrine table, volSets)
  const b2={k:'b2_tr',opts:[{n:'Cable triceps pushdown',req:'',w:true}]};if(k.itPat(b2,0)!=='push'||TBL.pattern('b2_tr','Cable triceps pushdown')!=='push')issue('b2_tr is not push: app '+k.itPat(b2,0)+' / table '+TBL.pattern('b2_tr','Cable triceps pushdown'));
- const old={d:addD(TD,-2),id:'KB',t:'KB',rpe:6,vm:2,vs:{pull:6,push:6,legs:0,hinge:0,core:0},ex:{'b2_tr#0':[12,20]}};const lv=k.logVs(old);if(!lv||lv.push!==9||lv.pull!==6)issue('old log: b2_tr sets not read as push '+JSON.stringify(lv));
- if(JSON.stringify(old.vs)!=='{"pull":6,"push":6,"legs":0,"hinge":0,"core":0}')issue('old log changed');
  if(z.errs.length)issue('rests JS errors '+z.errs.join('; '));}
 
 console.log(rep.join('\n'));console.log('=== AUFFÄLLIGKEITEN ('+P.length+') ===');P.forEach(m=>console.log(' - '+m));process.exit(0);

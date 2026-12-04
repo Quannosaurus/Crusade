@@ -1,7 +1,8 @@
 // @name trial-gap-pause-steps
 // A-112: (a) Skill Trial about every 14 days on the next upper-body day (I-80 retired): 4 profiles (Captain, Partner legs,
 // Partner glutes, Runner) over 4 weeks of history + 12 weeks, every day follows recAll – every gap between two Skill
-// Trials 12–16 days (deload days not counted). (b) step back after a pause of the movement pattern only after ≥ 14 days,
+// Trials 12–16 days (deload days not counted). (a2) A-113: the same with the focus choice Upper body on every day the trial
+// is due – the trial comes on that day (foId), every gap ≤ 16 days. (b) step back after a pause of the movement pattern only after ≥ 14 days,
 // two steps after > 28 days, deload days not counted (backSteps, gapDays): unit values plus a real target – an exercise
 // whose pattern trained 13 days ago holds its target, one at 14 days steps back once, one at 29 days twice; a rested
 // exercise whose pattern kept training only gives the rep of `ret`. (c) the Wochensatz proof of A-111 is t103.
@@ -18,6 +19,18 @@ const START='2026-01-05',DAYS=16*7,HIST=28;
   if(gaps.length<4)issue(n+': only '+gaps.length+' trial gaps in 12 weeks');
   gaps.forEach(g=>{if(g<12||g>16)issue(n+': trial gap '+g+' days (deload days not counted)');});
   rep.push(n+': trial gaps '+gaps.join('/'));if(errs.length)issue(n+' JS errors '+errs.join('; '));});
+// (a2) A-113: the user picks Upper body (focus choice) on every day the trial is due – the trial comes on that day, gaps ≤ 16
+function upper(html,issue,rep){['Captain','Partner','PartnerG','Runner'].forEach(n=>{const w=TB.window(html,CLK),errs=TB.errs(w);TB.run(w,html);const k=w.__kz;const D=PK.setup(k,PK.PROF[n],START);let up=0,upCH=0;
+  const pick=(k,s,r)=>{if(!k.chOpen(s,k.hist(s)))return r.id;const dy=k.day();dy.fo='u';const id=k.trainId(dy).id;up++;if(id==='CH')upCH++;return id;};
+  longSim(k,DAYS,START,'prog',7,null,{pick});const ch=D.logs.filter(l=>l.id==='CH'&&!l.sim).map(l=>l.d),gaps=[];
+  for(let i=1;i<ch.length;i++){if(ch[i]<addD(START,HIST))continue;const dd=Math.round((Date.parse(ch[i])-Date.parse(ch[i-1]))/864e5);let dl=0;for(let x=1;x<dd;x++){const q=addD(ch[i-1],x);if(k.dlWk(q,k.ctx(q)))dl++;}gaps.push(dd-dl);}
+  if(gaps.length<4)issue(n+' (Upper choice): only '+gaps.length+' trial gaps in 12 weeks');
+  gaps.forEach(g=>{if(g>16)issue(n+' (Upper choice): trial gap '+g+' days (deload days not counted)');});
+  if(up&&upCH!==up)issue(n+' (Upper choice): '+(up-upCH)+' of '+up+' Upper days with a due trial were no Skill Trial');
+  if(!up)issue(n+' (Upper choice): the trial was never due on a strength day');
+  rep(n+' with Upper choice on '+up+' trial days: trial gaps '+gaps.join('/'));if(errs.length)issue(n+' JS errors '+errs.join('; '));});}
+upper(HTML,issue,m=>rep.push(m));
+{const a='return chOpen(s||TODAY,h)?"CH":',h=HTML.split(a).join('return false?"CH":'),red=[];if(h===HTML)issue('mutation "trial not on the Upper day": code not found');else{upper(h,m=>red.push(m),()=>{});rep.push('mutation "trial not on the Upper day": '+(red.length?'red ('+red[0]+')':'GREEN'));if(!red.length)issue('mutation "trial not on the Upper day" stays green');}}
 // (b) pause steps
 {const w=TB.window(HTML,CLK),errs=TB.errs(w);TB.run(w,HTML);const k=w.__kz;
   [[13,0],[14,1],[28,1],[29,2],[60,2]].forEach(([g,e])=>{if(k.backSteps(g)!==e)issue('backSteps('+g+') = '+k.backSteps(g)+', expected '+e);});

@@ -118,7 +118,7 @@ function pace(l){return mss(l.min/l.km)+"/km";}
    training are equal at equal volume (Ramos-Campo et al., J Strength Cond Res 2024); every muscle group ≥ 2× a week
    (Schoenfeld et al., Sports Med 2016). A warning is a hint only, never a block. */
 var FOV={l:"Legs",u:"Upper body",f:"Full body"},FOC="",FOPAT={l:["legs","hinge"],u:["pull","push"],f:["legs","hinge","pull","push"]};
-function foId(fo,s){if(fo!=="u")return "KC";var h=hist(s||TODAY);return cap(h.KA)>=cap(h.KB)?"KA":"KB";}
+function foId(fo,s){if(fo!=="u")return "KC";var h=hist(s||TODAY);return chOpen(s||TODAY,h)?"CH":(cap(h.KA)>=cap(h.KB)?"KA":"KB");}/* A-113: a due Skill Trial comes on the Upper body day */
 function foDay(dy){dy=dy||day();return D.loc==="g"&&typeof dy.fo==="string"&&own(FOV,dy.fo)&&!(dy.ex&&own(EXA,dy.ex))&&!(dy.tg&&tgOn())?dy.fo:"";}
 /* the focus that acts on a build of id today (the week preview sees it for today only: later days have no choice) */
 function foCur(id){if(id==="EX"||!BANDIDS[id])return "";var f=foDay(day(TODAY));return f&&foId(f)===id?f:"";}

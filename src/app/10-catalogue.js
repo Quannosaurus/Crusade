@@ -75,8 +75,7 @@ function gymReq(o){if(typeof o==="string")o=O(o);var ck=o.n+"|"+o.req+"|"+(o.w?1
   GRC[ck]=r;return r;}
 function gymSet(){return Array.isArray(D.gyms)?D.gyms:[];}
 function gymAct(){var g=gymSet();if(!g.length)return null;if(g.length===1)return g[0];var i=D.gymSel;return g[typeof i==="number"&&i>=0&&i<g.length?i:0];}
-var GYMO=null;/* frozen missing list while rebuilding a started session (gymFz) */
-function gymMiss(){if(GYMO)return GYMO;var a=gymAct();return a&&Array.isArray(a.m)?a.m:[];}
+function gymMiss(){var a=gymAct();return a&&Array.isArray(a.m)?a.m:[];}
 function gymOn(){return gymMiss().length>0;}
 function gymKey(){var a=gymAct();return a?a.n+":"+gymMiss().join(","):"";}
 function gymOK(o){var m=gymMiss();if(!m.length)return true;return gymReq(o).every(function(cl){return cl.split("/").some(function(alt){return alt.split("+").every(function(id){return m.indexOf(id)<0;});});});}
