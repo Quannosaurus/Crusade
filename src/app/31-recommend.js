@@ -33,7 +33,7 @@ function ctx(s){
    essential). The block comes from the training week (cycWk().ef), no new field; the running cycle carries on without a
    break (weeks 1–6 = block 1). An active goal co-decides: a kg/rep goal turns the skill block into a strength block, a
    skill goal turns the volume block into a skill block. The accent changes ranges, sets and rests only, never the
-   60–90 min, warm-up or cool-down; deload week and goal taper have no accent. Rests [Q3]: 2–3 min for heavy multi-joint
+   90 min cap, warm-up or cool-down; deload week and goal taper have no accent. Rests [Q3]: 2–3 min for heavy multi-joint
    sets in strength work, 1–2 min for hypertrophy work. */
 var ACCK=["base","str","vol","skill"],
     ACCW={templar:["Foundation","Wrath","Endurance","Precision"],sanguine:["Foundation","Fury","Thirst","Grace"],sisters:["Devotion","Zeal","Endurance","Grace"],
@@ -49,7 +49,7 @@ function accSide(b){return b.tgr?b.tgr==="s":!b.warm&&!b.cool&&!b.trial&&!b.jump
 function accRange(it,a){var v=curVar(it,LOC());if(v<0||!wOn(it,v)||it.hi-it.lo<2)return it;var mid=it.lo+Math.floor((it.hi-it.lo)/2),n=Object.assign({},it);
   n.lo0=it.lo;if(a==="str")n.hi=Math.max(it.lo+1,mid);else n.lo=Math.min(it.hi-1,mid);return n;}
 function accSets(it,d){if(it.f||it.iso||it.test||it.ts!=null)return it;var n=parseInt(String(it.sets),10);if(isNaN(n)||n<=0)return it;var x=Object.assign({},it);x.sets=Math.max(2,n+d);if(d>0)x.accP=1;return x;}
-/* applied in S() after the filters and before design(): design() and the band then keep 60–90 min and the caps */
+/* applied in S() after the filters and before design(): design() and the band then keep the 90 min cap and the band limits */
 function accApply(s,id,c){var a=c&&c.acc;if(!a||a==="base"||!BANDIDS[id]||c.cyc>5||gTaper(TODAY))return;s.acc=a;
   s.blocks.forEach(function(b){
     if(a==="str"){
@@ -71,7 +71,7 @@ function accApply(s,id,c){var a=c&&c.acc;if(!a||a==="base"||!BANDIDS[id]||c.cyc>
     if(a==="skill"&&accMain(b))b.info+=" · skill block: lift fast, lower under control";});}
 /* ===== P-8 daily readiness (off by default, D.opt.ready): one tap before training, day().ready 1 good, 2 normal, 3 tired.
    Tired: the low round count, one set fewer per exercise and no extra favourites or emphasis exercises, never under the floors
-   (60 min, 2 working sets, legs + hinge ≥ 10, a leg session keeps 6 leg sets). Good: the high round count where every
+   (2 working sets, a leg session keeps 6 leg sets). Good: the high round count where every
    pattern of the block has room in the week (bandFit still holds the caps); level 0 is never raised. Off or no tap:
    nothing changes. The log keeps rd for a passive line in the stats. ===== */
 var RD2=false;
@@ -175,7 +175,7 @@ function chGap(s,h){if(!D.logs.some(function(l){return STR[l.id]&&diff(l.d,s)>=1
 /* A-035 (N-5): the run focus has only 2 strength slots a week, so its trial may take one from day 12 (14 − 2) on. */
 function chDue(s,h){return chGap(s,h)>=(D.focus==="run"?12:13);}
 /* A-035 (N-4): a deload cycle week that a comeback stands in for is no deload week: its sessions are designed like any
-   other (filled up to 60 min unless the comeback keeps them low) and the header shows no "Deload". */
+   other (unless the comeback keeps them low) and the header shows no "Deload". */
 function dlWk(s,c){return (c||ctx(s)).cyc===6&&!gNear(s)&&!cbInfo(s).on;}
 function ctxCyc(s){return (cycWk(s).ef-1)%6+1;}
 /* Easy week now (P-4): the current training week if it has no training yet, else the next one. Undo while it has not begun. */

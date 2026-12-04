@@ -1,10 +1,8 @@
 // @name band-design
-// A-059: two design faults from the 24-week probe of A-057 stay fixed. 1) No exercise and no function twice in a session:
-// the band swap brought "Abductor machine" next to an emphasis "Abductor machine" (Partner glutes, Strength B, weeks 13–24),
-// because the under-60 fill later took it from the emphasis list; every step that brings an exercise in now asks sesHas()
-// and leaves it out without a valid one. 2) The 7-day hinge peak of the goal profiles (Partner glutes + Hip thrust, Partner
-// lower + Squat) and of the glute/lower profiles stays at the upper limit 20 + 2 also in the volume block (peakGuard: goal
-// and anchor stay, companions of the pattern give way, the time goes to patterns with room). 48 weeks, every accent block.
+// A-059/A-111: 1) No exercise and no function twice in a session: every step that brings an exercise in (the emphasis
+// extra, planDedup) asks sesHas() and leaves it out without a valid one. 2) The 7-day hinge sums of the goal profiles
+// (Partner glutes + Hip thrust, Partner lower + Squat) and of the glute/lower profiles against the one upper limit of D-16
+// (20 + 2) over 48 weeks are reported (t103 is the proof that names every sum over it); no session over 90 min.
 const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const html=TB.html();
@@ -34,16 +32,12 @@ RUNS.forEach(([n,gk])=>{const {k,errs}=boot(),D=setup(k,prof(n)),pn=n+(gk?' + go
   let dup=0,ses=0;
   sim(k,336,START,(r,s)=>{if(!r.s||!['KA','KB','KC','CH','HO'].includes(r.id))return;ses++;const seen={},fun={};
     r.s.blocks.forEach(b=>{if(b.warm||b.cool)return;b.items.forEach(it=>{if(it.gone)return;const v=k.curVar(it,k.LOC());if(v<0)return;const nm=it.opts[v].n,f=k.funOf(nm);
-      /* name twice: only where one of the two came in by a swap or the design (band swap bx, emphasis swap sw, goal swap gsw); a trial test
-         of the anchor exercise is no second exercise */
-      const inn=!!(it.bx||it.sw||it.gsw);if(!it.test&&seen[nm]&&(inn||seen[nm]>1)){dup++;issue(pn+' '+s+' '+r.id+': '+nm+' twice (one brought in by the design)');}if(!it.test)seen[nm]=seen[nm]||(inn?2:1);
+      /* name twice (a trial test of the anchor exercise is no second exercise) */
+      const inn=false;if(!it.test&&seen[nm]&&(inn||seen[nm]>1)){dup++;issue(pn+' '+s+' '+r.id+': '+nm+' twice (one brought in by the design)');}if(!it.test)seen[nm]=seen[nm]||(inn?2:1);
       if(f&&fun[f]&&fun[f]!==nm){dup++;issue(pn+' '+s+' '+r.id+': function '+f+' twice ('+fun[f]+' / '+nm+')');}if(f)fun[f]=nm;});});
-    if(r.min<60||r.min>90)issue(pn+' '+s+' '+r.id+': '+r.min+' min');});
-  /* tolerance rule (A-026/A-053): one set over with the newest leg session at the floor legs + hinge 10 ranks the floor first: noted */
-  let peak=0,pkd='',flo=0;for(let i=6;i<336;i++){let h=0,last=null;D.logs.forEach(l=>{const x=day(l.d);if(x>i-7&&x<=i&&l.vs&&!l.bl){h+=l.vs.hinge;if(l.vs.hinge)last=l;}});
-    if(h===23&&last&&last.vs.legs+last.vs.hinge<=10){flo=Math.max(flo,h);continue;}if(h>peak){peak=h;pkd=i;}}
-  if(flo)rep.push('  note: '+pn+' hinge '+flo+' in 7 days with the newest leg session at the floor legs + hinge 10');
-  if(peak>22)issue(pn+': hinge '+peak+' sets in 7 days (day '+pkd+', > 20 + 2)');
+    if(r.min>90)issue(pn+' '+s+' '+r.id+': '+r.min+' min');});
+  let peak=0,pkd='',over=0;for(let i=6;i<336;i++){let h=0;D.logs.forEach(l=>{const x=day(l.d);if(x>i-7&&x<=i&&l.vs&&!l.bl)h+=l.vs.hinge;});if(h>22)over++;if(h>peak){peak=h;pkd=i;}}
+  if(over)rep.push('  note: '+pn+' hinge over 20 + 2 on '+over+' days (A-111, proof: t103)');
   rep.push(pn+': '+ses+' strength sessions, duplicates '+dup+', hinge peak '+peak+' (day '+pkd+')');
   if(errs.length)issue(pn+' JS errors '+errs.join('; '));});
 

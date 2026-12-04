@@ -4,7 +4,7 @@
 // lower, Partner glutes, Runner, beginner "Just starting" with glute emphasis) × 2 courses (progress, standstill),
 // shared simulation tests/fixtures/longsim.js. Every check stone is measured and printed; a stone whose order is not
 // done yet reports "open" instead of failing (ACTIVE lists the done orders). Own run: sh tests/longterm.sh.
-// Stones: under = no target under the range of its exercise (A-037) · dur = every strength session 60–90 min with
+// Stones: under = no target under the range of its exercise (A-037) · dur = every strength session ≤ 90 min (D-16) with
 // warm-up first and cool-down last (now) · top = no bodyweight exercise > 12 weeks at the top without an offered step
 // (A-039) · names = new exercise names in every quarter: names never shown before or absent for at least 12 weeks (A-043) · run = weekly km and long run change between the phases
 // (A-044: compared per run season, ≥ 10 % spread of weekly km and of the mean long run) · wk = week preview after 2 years ≤ 2 × the time with 12 weeks (A-038; the final state with its whole history
@@ -93,7 +93,7 @@ if(!it.opts[v].w&&!g.wl&&g.top&&ev.nv<0&&!g.lad){const t=m.top[kk]||(m.top[kk]={
       if(STR.includes(ev.id)){const ac=k.accNow(),c=k.ctx(ev.d),A=m.acc[ac]||(m.acc[ac]={n:0,sets:0,reps:0,mid:0,mn:0});A.n++;
         bl.forEach(b=>{if(b.warm||b.cool)return;b.items.forEach(it=>{if(it.gone||it.f||it.iso||it.test)return;const ns=k.setsOf(it,b,c,ev.id);A.sets+=ns;if(it.lo&&it.hi)A.reps+=ns*(it.lo+it.hi)/2;const v=k.curVar(it,k.LOC());if(v>=0&&it.k&&k.wOn(it,v)&&it.hi>it.lo){A.mid+=(it.lo+it.hi)/2;A.mn++;}});});
         const wi=bl.findIndex(b=>b.warm),ci=bl.findIndex(b=>b.cool);
-        const lo=D.short?0:p.loc==='h'?45:(k.day().ready===3||D.hold.str)?45:60;if(S.min<lo||S.min>90||wi!==0||ci!==bl.length-1){m.dur++;if(!m.durEx)m.durEx=ev.d+' '+ev.id+' '+S.min+' min'+(wi!==0?' no warm-up first':'')+(ci!==bl.length-1?' no cool-down last':'');}}
+        const lo=0;/* A-111 (D-16): no lower time floor, the cap stays */if(S.min<lo||S.min>90||wi!==0||ci!==bl.length-1){m.dur++;if(!m.durEx)m.durEx=ev.d+' '+ev.id+' '+S.min+' min'+(wi!==0?' no warm-up first':'')+(ci!==bl.length-1?' no cool-down last':'');}}
       if(STR.includes(ev.id)){const bn=k.blkNo(ev.d),Bs=m.blkN[bn]||(m.blkN[bn]=new Set());bl.forEach(b=>{if(b.warm||b.cool)return;b.items.forEach(it=>{if(it.gone||it.f||it.iso||it.test)return;const v=k.curVar(it,k.LOC());if(v>=0)Bs.add(it.opts[v].n);});});}
       const ns=m.names[Q]||(m.names[Q]={all:new Set(),neu:0,fr:new Set()});bl.forEach(b=>b.items.forEach(it=>{if(it.gone)return;const v=k.curVar(it,k.LOC());if(v<0)return;const n=it.opts[v].n;ns.all.add(n);
         /* new = never shown before or absent for at least 12 weeks (A-043: a rotation set returns after two blocks) */

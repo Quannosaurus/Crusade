@@ -47,8 +47,8 @@ function stand(k,key,name,weeks,score,opts){const D=k.D();opts=opts||{};D.logs=[
   stand(k,'g_ht#0','Barbell hip thrust',4,[10,60]);let ng=k.plNoGoal();if(!ng||ng.np!==3||ng.pm!=='s'||ng.p!=='hinge'&&ng.p!=='legs')issue('3 checks over 3 weeks without progress: '+J(ng));
   if(ng){const p=ng.p,b=k.vBand(p);D.logs.push({d:'2026-10-01',id:'KA',t:'A',ex:{}});D.logs.sort((a,b)=>a.d<b.d?-1:1);const D0=JSON.parse(JSON.stringify(D));
     rep.push('standstill: '+ng.n+' · '+ng.np+' checks · measure '+ng.pm+' · band '+p+' '+b.join('–'));
-    D.tab='start';k.render();const pl=d.querySelector('.gplat');if(!pl||!/Barbell hip thrust: 3 checks without progress/.test(pl.textContent)||!/2 extra sets/.test(pl.textContent))issue('plateau line: '+(pl&&pl.textContent));
-    k.setGoal('pull');const b2=k.vBand(p);if(k.plNoGoal()!==null)issue('plateau without goal while a goal is set');if(b2[1]>=b[1]&&p!=='pull')issue('band boost stays with a goal: '+b2.join('–'));D.goal=null;}
+    D.tab='start';k.render();const pl=d.querySelector('.gplat');if(!pl||!/Barbell hip thrust: 3 checks without progress/.test(pl.textContent)||!/weekly sets for 3 more weeks/.test(pl.textContent))issue('plateau line: '+(pl&&pl.textContent));
+    k.setGoal('pull');const b2=k.vBand(p);if(k.plNoGoal()!==null)issue('plateau without goal while a goal is set');if(b2[1]!==b[1]&&p!=='pull')issue('band moved with a goal (A-111: fixed bands): '+b2.join('–'));D.goal=null;}
   stand(k,'g_ht#0','Barbell hip thrust',3,[10,60]);if(k.plNoGoal())issue('plateau after only 2 checks');
   stand(k,'g_ht#0','Barbell hip thrust',7,[10,60]);ng=k.plNoGoal();if(!ng||ng.pm!=='v')issue('6 checks over 42 days → swap: '+J(ng));
   stand(k,'g_ht#0','Barbell hip thrust',5,[10,60],{prog:2});if(k.plNoGoal())issue('progress 2 weeks ago still a plateau');

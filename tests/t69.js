@@ -43,7 +43,7 @@ function course(html,n,gk,o){o=o||{};const {k,errs}=boot(html),p=prof(n),D=setup
     if(o.only&&!o.only.includes(r.id))continue;
     d.forEach(x=>{if(ex.length<4)ex.push(s+' '+r.id+(k.LOC()==='m'?' (Field kit)':'')+': '+x);});
     /* 60–90 min for gym strength sessions (Field kit and home may stay under 60, A-013), never over 90 */
-    if(!o.loose&&(S.min>90||(['KA','KB','KC','CH'].includes(r.id)&&k.LOC()==='g'&&S.min<60)))issue(n+(gk?' + '+gk:'')+' '+s+' '+r.id+': '+S.min+' min');}
+    if(!o.loose&&(S.min>90))issue(n+(gk?' + '+gk:'')+' '+s+' '+r.id+': '+S.min+' min');}
   return {tab,tot,ex,errs,k,D};}
 
 const MUT=process.env.KZ_T69_MUT;/* internal: KZ_T69_MUT=pre runs only the table (for the build before A-060) */

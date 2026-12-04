@@ -31,7 +31,7 @@ const shown=(k,s)=>{const out=[];s.blocks.forEach(b=>{if(b.warm||b.cool||b.trial
   if(!any){if(!s.blocks.some(b=>b.name==='Pull & push'))issue(pn+' without skills: no Pull & push circuit');if(!s.blocks.some(b=>b.name==='Core'))issue(pn+' without skills: no core block');
     if(s.blocks.some(b=>/^Block [234]$/.test(b.name)))issue(pn+' without skills: blocks 2–4 still there');}
   if(L===0)s.blocks.forEach(b=>{if(b.warm||b.cool||b.trial)return;b.items.forEach(it=>{if(!it.f||!it.lv||it.opts.length<2)return;const vv=k.curVar(it,'g');if(vv!==1&&k.avail(it,'g').indexOf(1)>=0)issue(pn+' level 0: '+b.name+' starts with "'+it.opts[vv].n+'" instead of the easy variant');});});
-  if(s.min<60||s.min>90)issue(pn+' '+JSON.stringify(sk)+': trial '+s.min+' min');
+  if(s.min>90)issue(pn+' '+JSON.stringify(sk)+': trial '+s.min+' min');
   rep.push(pn+' '+JSON.stringify(sk)+' L'+L+': '+s.blocks.filter(b=>!b.warm&&!b.cool).map(b=>b.name+'['+b.items.map(it=>{const q=k.curVar(it,'g');return q<0?'-':it.opts[q].n;}).join(', ')+']').join(' ')+' · '+s.min+' min');
   if(z.errs.length)issue(pn+' JS errors '+z.errs.join('; '));});
 // level 0 vs level 1 on the same items
@@ -59,7 +59,7 @@ const shown=(k,s)=>{const out=[];s.blocks.forEach(b=>{if(b.warm||b.cool||b.trial
  const c=k.ctx(day),s=k.S('CH',c),v=shown(k,s);v.forEach(x=>{if(/jump/i.test(x.n))issue(pn+' day before kickboxing: jumps in the trial ("'+x.n+'")');
    if(/romanian deadlift/i.test(x.n)&&x.it.k&&k.setsOf(x.it,x.b,c,'CH')>2)issue(pn+' day before kickboxing: '+x.n+' '+k.setsOf(x.it,x.b,c,'CH')+' sets in '+x.b.name);});
  const rdl=v.filter(x=>/romanian deadlift/i.test(x.n)&&x.it.k);rep.push(pn+' day before kickboxing '+day+': trial '+s.min+' min, RDL '+(rdl.map(x=>x.b.name+' '+k.setsOf(x.it,x.b,c,'CH')).join(', ')||'none')+', jumps '+(v.some(x=>/jump/i.test(x.n))?'yes':'none'));
- if(s.min<60||s.min>90)issue(pn+' day before kickboxing: trial '+s.min+' min');
+ if(s.min>90)issue(pn+' day before kickboxing: trial '+s.min+' min');
  // the 16-day fallback lands on the day before kickboxing with the same rules
  const h=k.hist(day),gap=k.chGap(day,h);if(gap<16){const d16=addD(day,16-gap);k.today(d16);D.kickDays=[new Date(addD(d16,1)+'T12:00:00Z').getUTCDay()];const r=k.recAll(d16,false);
    if(r.id==='CH'){const s16=k.S('CH',k.ctx(d16));shown(k,s16).forEach(x=>{if(/jump/i.test(x.n))issue(pn+' 16-day fallback: jumps ("'+x.n+'")');if(/romanian deadlift/i.test(x.n)&&x.it.k&&k.setsOf(x.it,x.b,k.ctx(d16),'CH')>2)issue(pn+' 16-day fallback: RDL over 2 sets');});rep.push(pn+' 16-day fallback '+d16+': trial checked');}}

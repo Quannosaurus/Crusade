@@ -39,7 +39,7 @@ const names=(k,s,b)=>b.items.map(it=>it.opts[Math.max(0,k.curVar(it,k.LOC()))].n
 ['Partner lower','Partner glutes'].forEach(pn=>{const {k}=boot(),D=setup(k,prof(pn),'2026-10-05');k.today('2026-11-16');const c=k.ctx('2026-11-16');
  D.ex['g_ht#0']={r:10,w:40,d:'2026-11-12',n:'Barbell hip thrust'};const s=k.S('CH',c),tb=s.blocks.find(b=>b.trial),lb=tb&&tb.items.find(it=>it.test==='lb');
  if(!lb||lb.opts[0].n!=='Barbell hip thrust'||lb.lw!==40)issue(pn+': lower-body test '+JSON.stringify(lb&&{n:lb.opts[0].n,w:lb.lw}));
- if(!s.blocks.some(b=>b.lowb))issue(pn+': no emphasis block in the Skill Trial');if(s.min>90||s.min<60)issue(pn+': Skill Trial '+s.min+' min');
+ if(!s.blocks.some(b=>b.lowb))issue(pn+': no emphasis block in the Skill Trial');if(s.min>90)issue(pn+': Skill Trial '+s.min+' min');
  const all=[];s.blocks.forEach(b=>{if(!b.warm&&!b.cool)names(k,s,b).forEach(n=>all.push(n));});if(all.filter(n=>n==='Barbell hip thrust').length>1)issue(pn+': hip thrust twice');});
 // 3 values: tv and profile from the Skill Trial, re-rating from logs only upward, level toast, old CH logs
 {const z=boot(),k=z.k,D=setup(k,prof('Partner lower'),'2026-10-05');D.profile.pull=1;/* A-024: without a pull-up the trial tests an earlier stage (t41); here the pull-up test */k.today('2026-11-16');D.ex['g_ht#0']={r:10,w:40,d:'2026-11-12',n:'Barbell hip thrust'};

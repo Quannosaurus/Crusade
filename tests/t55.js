@@ -41,7 +41,7 @@ function sess(k,wk,id,o,base){setup(k,wk,o);let c=k.ctx(k.today());if(base)c=Obj
 function weighted(k,S){const out={};items(S).forEach(({b,it})=>{if(b.warm||b.cool||it.gone||!it.k)return;const v=k.curVar(it,k.LOC());if(v<0||!k.wOn(it,v))return;out[it.k+(it.anc?'*':'')]=[it.lo,it.hi];});return out;}
 {const {k}=boot();const W={str:8,vol:14,skill:20};const res={};
   ['KA','KB','KC'].forEach(id=>{const R={},B={};Object.keys(W).forEach(a=>{const x=sess(k,W[a],id,{emph:'lower'});if(x.acc!==a)issue(id+' week '+W[a]+' accent '+x.acc);R[a]=x;B[a]=sess(k,W[a],id,{emph:'lower'},true);
-      [x,B[a]].forEach(y=>{const S=y.S,bl=S.blocks;if(S.min<60||S.min>90)issue(id+' '+a+': '+S.min+' min');if(!bl[0].warm||!bl[bl.length-1].cool)issue(id+' '+a+': warm-up/cool-down not first/last');});});
+      [x,B[a]].forEach(y=>{const S=y.S,bl=S.blocks;if(S.min>90)issue(id+' '+a+': '+S.min+' min');if(!bl[0].warm||!bl[bl.length-1].cool)issue(id+' '+a+': warm-up/cool-down not first/last');});});
     const nm=x=>JSON.stringify([x.S.blocks[0].items.map(i=>i.opts[0].n),x.S.blocks[x.S.blocks.length-1].items.map(i=>i.opts[0].n)]);
     Object.keys(W).forEach(a=>{if(nm(R[a])!==nm(B[a]))issue(id+' '+a+': warm-up or cool-down changed by the accent');});
     const cmp=(a,f)=>{const wb=weighted(k,B[a].S),wa=weighted(k,R[a].S);let n=0;Object.keys(wb).forEach(q=>{if(wa[q]&&f(wa[q],wb[q]))n++;});return n;};
@@ -74,7 +74,7 @@ function weighted(k,S){const out={};items(S).forEach(({b,it})=>{if(b.warm||b.coo
 {const {k}=boot();const a=sess(k,2,'KA',{emph:'upper',skills:{hs:true,fl:true}}),b=sess(k,20,'KA',{emph:'upper',skills:{hs:true,fl:true}});
   const lg=x=>x.S.blocks.filter(bb=>bb.lng).length;if(!(lg(b)>=1))issue('skill block without a long skill block (base '+lg(a)+', skill '+lg(b)+')');
   if(!b.S.blocks.some(bb=>/lift fast, lower under control/.test(bb.info||'')))issue('skill block without the tempo cue');
-  if(b.S.min<60||b.S.min>90)issue('skill block KA '+b.S.min+' min');rep.push('skill block: long skill blocks '+lg(a)+' → '+lg(b)+', '+b.S.min+' min');}
+  if(b.S.min>90)issue('skill block KA '+b.S.min+' min');rep.push('skill block: long skill blocks '+lg(a)+' → '+lg(b)+', '+b.S.min+' min');}
 // 6 deload/test sessions and the deload week carry no accent; Limited time and tired keep their rules
 {const {k}=boot();const x=sess(k,12,'KA');if(x.S.acc)issue('accent in the deload week: '+x.S.acc);
   ['DL','TE','SK','HK'].forEach(id=>{setup(k,8);let S=null;try{S=k.S(id,k.ctx(k.today()));}catch(e){return;}if(S&&S.acc)issue(id+' carries an accent');});

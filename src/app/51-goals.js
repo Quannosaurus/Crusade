@@ -141,10 +141,10 @@ function plStep(g,c,best){/* progress is measured against the value at the last 
   if(!g.pm&&g.np>=3&&plAge(g)>=21){if(loadHigh())g.pm="e";else{g.pm="s";g.pz=TODAY;delete g.pk;}}
   else if(g.pm&&g.pm!=="v"&&g.np>=6&&plAge(g)>=42)g.pm="v";}
 function platHTML(){var g=D.goal;if(g?holdOn(goalArea()):holdOn("str"))return "";if(!g){var ng=plNoGoal();if(!ng)return "";
-    var tn=ng.pm==="e"?"Take an easy week first: More → "+W("easy")+".":(ng.pm==="s"?"Its movement gets 2 extra sets a week for the next 3 weeks.":"Swap the variation of "+ng.n+" for a while.");
+    var tn=ng.pm==="e"?"Take an easy week first: More → "+W("easy")+".":(ng.pm==="s"?"Keep its weekly sets for 3 more weeks with clean reps; if it still stands, the variation changes.":"Swap the variation of "+ng.n+" for a while.");
     return '<p class="gplat" role="status"><b>'+esc(W("plat"))+'</b> · '+esc(ng.n)+': '+ng.np+' checks without progress. '+esc(tn)+'</p>';}
   if(!GOALS[g.k]||!(g.np>=3)||!g.pm)return "";
-  var t=g.pm==="e"?"Take an easy week first: More → "+W("easy")+".":(g.pm==="s"?(goalPat()?"Your goal exercise gets 2 extra sets a week for 3 weeks.":(gRun()?"Your easy runs grow by about 10 % for the next 3 weeks, within your weekly limit.":"Add one more easy run a week for the next 3 weeks.")):(gRun()?"Change of form: your interval runs switch between short fast reps and longer brisk efforts for a while.":"Swap the variation of your goal exercise for a while."));
+  var t=g.pm==="e"?"Take an easy week first: More → "+W("easy")+".":(g.pm==="s"?(goalPat()?"Keep your goal exercise's weekly sets for 3 more weeks with clean reps; if it still stands, the variation changes.":(gRun()?"Your easy runs grow by about 10 % for the next 3 weeks, within your weekly limit.":"Add one more easy run a week for the next 3 weeks.")):(gRun()?"Change of form: your interval runs switch between short fast reps and longer brisk efforts for a while.":"Swap the variation of your goal exercise for a while."));
   return '<p class="gplat" role="status"><b>'+esc(W("plat"))+'</b> · '+g.np+' checks without progress. '+esc(t)+'</p>';}
 function goalCheck(lg){var g=D.goal;if(!g||!GOALS[g.k])return "";var c=goalCur(g.k),h=g.h||(g.h=[]),m="",best=goalBest(g);
   /* A-035 (N-11): a kg goal set without any history takes its start value from the first logs, so the first log can never

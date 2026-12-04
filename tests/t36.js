@@ -113,7 +113,8 @@ function step(k,s){const D=k.D();k.today(s);const r=k.recAll(s,false);if(r.pause
  if(runs)issue('knee on: '+runs+' runs suggested in 14 days');
  k.today(s);if(k.recAll(s,true,true).btn==='run')issue('knee on: run recommended');
  const c=k.ctx(s),ks=k.S('KC',c),v1=k.volSets(ks,c,'KC');
- if(v1.pull<v0.pull||v1.push<v0.push)issue('knee on: upper body changed '+JSON.stringify(v0)+' → '+JSON.stringify(v1));
+ /* A-111: compared on the same day without the pain region (no pain-day round any more: the upper body stays as it is) */
+ {D.pain.k=false;const v2=k.volSets(k.S('KC',c),c,'KC');D.pain.k=true;if(v1.pull<v2.pull||v1.push<v2.push)issue('knee on: upper body changed '+JSON.stringify(v2)+' → '+JSON.stringify(v1));}
  const kneeEx=[];ks.blocks.forEach(b=>b.items.forEach(it=>{const v=k.curVar(it,'g');if(v>=0&&/squat|lunge|step-up|pistol|leg press|box jump/i.test(it.opts[v].n))kneeEx.push(it.opts[v].n);}));
  kneeEx.forEach(n=>{if(!k.painHit(n))issue('knee exercise not filtered: '+n);});
  const dy=k.day();dy.pick='KC';dy.add=['Sumo squats','Cable lateral raises'];D.tab='train';k.render();const t=txt();

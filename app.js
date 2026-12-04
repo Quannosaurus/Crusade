@@ -988,7 +988,7 @@ function S(id,c){var f0=FOC;FOC=foCur(id);try{return S1(id,c);}finally{FOC=f0;}}
 function S1(id,c){
   if(id==="EX")return exS(c);
   if(!WK.sim){var tgd=tgDay();if(tgd&&tgd.id===id)return tgS(id,c,tgd);}
-  var lka=!WK.sim&&BANDIDS[id]?legAhead():null,s=S0(id,c),sk=D.skills;s._lka=lka;
+  var s=S0(id,c),sk=D.skills;
   if(!sk.mu&&id==="KA") s.goal="Pulling and pushing strength, explosive power"+(selSk().length?" and your skills.":".");
   if(!sk.mu&&id==="KB") s.goal="Lots of clean pulling and pushing volume in a circuit, plus shoulder health.";
   if(id==="HO"&&homeB()){s.goal="Legs first: the same muscles as last time, other variations.";s.blocks.forEach(function(b){if(b.rounds){b.items=b.items.slice(2).concat(b.items.slice(0,2));b.items.forEach(function(it){if(!it.def&&it.opts.length>1)it.def=function(){return 1;};});}});}
@@ -1453,209 +1453,99 @@ function blockSec(b,c,id){if(b.warm)return (b.min||8)*60;if(b.cool)return 300;
     var n=it.f?fSets(it.f):setsOf(it,b,c,id);t+=n*(40+(b.rest||0));});
   return t+wu;}
 function estMin(s,c,id){var t=0;s.blocks.forEach(function(b){if(D.short&&b.p>1)return;t+=blockSec(b,c,id);});if(s.ab)t+=(s.ab.rounds/2+1)*60;return Math.round(t/60);}
-/* Session design (A-013): every session is put together so that its estimate lands in the 60–90 min band. Nothing is
-   trimmed afterwards and no trim list is shown. Precedence when shaping: warm-up, cool-down, anchor and a needed leg block
-   > favourites and shoulder prevention > pure accessory work. Over 90 min pure accessory gives way first (fewer rounds,
-   compact form), then circuit rounds, Core Blitz, emphasis extras, favourites down to 2; then the compact accessory goes,
-   the long skill block takes its standard form, Shoulder stability its compact form, and finally secondary blocks. Under 60 min it adds sensible extras (favourites, emphasis, Core Blitz) but never filler.
-   Limited time, deload, test and non-strength sessions are only kept under 90 min, never filled up. */
-var DURMAX=90,DURLO=60,DURMIN=45,BANDIDS={KA:1,KB:1,KC:1,CH:1,HO:1};
+/* A-111 (D-16): a session lasts as long as its content. 45–90 min is a guideline, 90 min the cap, Express stays 30 min.
+   Nothing fills a short session up; the set band decides the work (bandFit cuts sets once the 7 days of a pattern would pass
+   its upper limit plus tolerance). Over 90 min a short trim list gives way in five stages: pure accessory (fewer rounds,
+   then out), circuit rounds (the band-raised one first, the emphasis block down to 2 rounds, the accent's extra round last), Core Blitz (compact, then out),
+   favourites down to 2, secondary blocks (a long skill block to its standard form, the emphasis extras and Shoulder stability to its compact form first; with a goal block secondary main
+   blocks may go too); as the last resort one favourite today (they take turns). Limited time, deload, test and non-strength sessions are only kept under 90 min. */
+var DURMAX=90,DURMIN=45,BANDIDS={KA:1,KB:1,KC:1,CH:1,HO:1};
 function isFavIt(it){var v=curVar(it,LOC());return v>=0&&(D.fav||[]).indexOf(it.opts[v].n)>=0;}
-function shMini(b){if(b.shm)return false;b.shm=1;b.sh0={items:b.items,info:b.info};/* A-093: the full form, for the base fill */b.items=b.items.slice(0,2);b.rounds=[2,2];b.name="Shoulder stability";b.info="Compact · 2 exercises back to back · 60 s rest after the round";return true;}
 /* Limited time keeps a needed leg block (week < 2 leg sessions or Legs & full body (KC) over 7 days ago). One upper-body round goes instead. */
 function shortLegs(s,c){var lb=s.blocks.filter(function(b){return b.legs;})[0];if(!lb||!c.legB)return;lb.p=1;
   s.blocks.some(function(b){if(b.p===1&&b.rounds&&!b.legs&&!b.lowb&&!b.warm&&!b.cool&&b.rounds[0]>2){b.rounds=[b.rounds[0]-1,b.rounds[0]-1];return true;}});}
-/* A-047: a tired day is designed as the normal session first (same fill, band and rounds, frozen in b.tr), then tiredCut()
+/* A-047: a tired day is designed as the normal session first (same band and rounds, frozen in b.tr), then tiredCut()
    takes about a third of the session's working sets away. A taper session keeps its taper. */
 function design(s,id,c){if((rdDay()!==3&&!holdOn("str"))||!BANDIDS[id])return design0(s,id,c);
   RD2=true;try{s=design0(s,id,c);s.blocks.forEach(function(b){if(b.rounds&&b.tr==null&&!b.warm&&!b.cool)b.tr=rounds(b,c,id);});}finally{RD2=false;}
   if(!NOCUT&&!s.taper&&tiredCut(s,c,id,function(){return estMin(s,c,id);}))s.min=estMin(s,c,id);return s;}
 /* A-097: test switch (only through the test hook): the session a Tired or Hold day is cut from, without the cut */
 var NOCUT=false;
-/* A-106: design0 in named steps. What the steps share travels in one object X: the session s, the context c, the unit id, the
-   estimate est() (estMin of s), the band caps cap (null outside the band units; set after the goal anchor step) and the time
-   floor flo of the fill. Order and conditions are the old ones: dzTrims (the list of dzTrimList while over 90 min),
-   dzGoalAnchor (M-3), bandFit, dzTaper (ends the design), the fill (dzFillList with dzNextMore, run by dzRunFill, strict first),
-   bandFit, dzBack (band leave-outs come back), dzEmphExtra, peakGuard, baseFill, dzKcRound (the leg day's floor), dzFocusFloor. */
+/* A-111: design0 in named steps. What the steps share travels in one object X: the session s, the context c, the unit id,
+   the estimate est() (estMin of s) and the band caps cap (null outside the band units; set after the goal anchor step).
+   Order: dzTrims (the list of dzTrimList while over 90 min), dzGoalAnchor (M-3), bandFit, dzTaper (ends the design), the
+   early returns (Limited time, non-band unit, deload, comeback), dzEmphExtra. */
 function dzBlk(s,f){return s.blocks.filter(f)[0];}
 function dzDrop(s,f){for(var j=s.blocks.length-1;j>=0;j--){if(f(s.blocks[j])){s.blocks.splice(j,1);return true;}}return false;}
 function dzFree(b){return !b.warm&&!b.cool&&!b.legs&&!b.lowb&&!b.fav&&!b.sh&&!b.acc&&!b.gx;}
-function dzTrimList(X){var s=X.s,c=X.c,id=X.id,est=X.est,cap=X.cap;
+function dzLng(s,id,gx){var j=-1;s.blocks.forEach(function(b,x){if(b.lng&&!b.gx===!gx&&j<0)j=x;});if(j<0)return false;var o=s.blocks[j],nb=SKB(o.lng[0],false,o.lng[1]);if(gx)nb.gx=1;if(FAVIDS[id])favDef(nb);s.blocks[j]=nb;painFix(s);return true;}
+function dzTrimList(X){var s=X.s,c=X.c,id=X.id;
+  function low(f){var ch=false;s.blocks.forEach(function(b){if(b.rounds&&f(b)&&b.rounds[1]>b.rounds[0]){b.rounds=[b.rounds[0],b.rounds[0]];ch=true;}});return ch;}
   var trim=[
-    /* P-5: an extra round from the set band only fits inside 90 min, so it is the first thing to give way. */
+    /* 1 pure accessory: fewer rounds, then out */
+    function(){return low(function(b){return b.acc;});},
+    function(){return dzDrop(s,function(b){return b.acc;});},
+    function(){return dzDrop(s,function(b){return b.acc;});},
+    /* 2 circuit rounds: the band-raised round first (P-5), then secondary, then every circuit outside the leg blocks */
     function(){var ch=false;s.blocks.forEach(function(b){if(b.rounds&&!b.vb0&&b.tr==null&&volBias(b)>0&&!legLow(b)){var r1=rounds(b,c,id);b.vb0=1;if(rounds(b,c,id)<r1)ch=true;}});return ch;},
-    function(){var ch=false;s.blocks.forEach(function(b){if(b.acc&&b.rounds&&b.rounds[1]>b.rounds[0]){b.rounds=[b.rounds[0],b.rounds[0]];ch=true;}});return ch;},
-    function(){var b=dzBlk(s,function(x){return x.acc&&!x.accm&&/Kickboxing|Power/.test(x.name);});if(!b)return false;var k=b.items.filter(function(it){return patKey(it.k||"")==="kp_cop"||/Neck/.test(it.opts[0].n);});/* A-064: also the Field kit copy mx_kp_cop */if(!k.length||k.length===b.items.length)return false;b.items=k;b.accm=1;b.info="Compact · tendons, adductors and neck · 60 s rest";return true;},
-    function(){var b=dzBlk(s,function(x){return x.acc&&!x.accm&&x.name==="Forearms & elbows";});if(!b)return false;b.items=b.items.slice(0,1);b.accm=1;b.info=D.skills.mu?"Compact · protects the tendons for false grip and muscle-ups":"Compact · protects elbows and wrists for pulling";return true;},
-    function(){var ch=false;s.blocks.forEach(function(b){if(b.p>1&&b.rounds&&!b.lowb&&!b.legs&&b.rounds[1]>b.rounds[0]){b.rounds=[b.rounds[0],b.rounds[0]];ch=true;}});return ch;},
-    function(){var ch=false;s.blocks.forEach(function(b){if(b.rounds&&!b.lowb&&!b.legs&&b.rounds[1]>b.rounds[0]){b.rounds=[b.rounds[0],b.rounds[0]];ch=true;}});return ch;},
+    function(){return low(function(b){return b.p>1&&!b.lowb&&!b.legs;});},
+    function(){return low(function(b){return !b.lowb&&!b.legs;});},
+    function(){var b=dzBlk(s,function(x){return x.lowb;});if(b&&b.rounds&&b.rounds[1]>2){b.rounds=[2,2];return true;}},
+    /* A-042: the strength block's extra round / set gives way, so the accent never breaks 90 min */
+    function(){var ch=false;s.blocks.forEach(function(b){if(b.accP&&b.rounds){b.rounds=[b.rounds[0]-1,b.rounds[1]-1];b.accP=0;ch=true;}b.items.forEach(function(it){if(it.accP&&it.ts==null){it.sets=Math.max(2,parseInt(String(it.sets),10)-1);it.accP=0;ch=true;}});});return ch;},
+    /* 3 Core Blitz: compact, then out */
     function(){if(s.ab&&!s.ab.mini){s.ab.rounds=4;s.ab.mini=true;return true;}},
     function(){if(s.ab){s.ab=null;return true;}},
-    function(){var b=dzBlk(s,function(x){return x.lowb;});if(b&&b.rounds&&b.rounds[1]>2){b.rounds=[2,2];return true;}},
-    function(){var b=dzBlk(s,function(x){return x.lowb;});if(b&&b.items.length>1){var a=b.items.filter(function(it,i){return it.anc||isFavIt(it)||(i===0&&!b.items.some(function(x){return x.anc;}));});if(a.length<b.items.length){b.items=a;return true;}}},
+    /* 4 favourites down to 2 */
     function(){var b=dzBlk(s,function(x){return x.fav;});if(b&&b.items.length>2){b.items=b.items.slice(0,2);b.info="2 today, they take turns · 60–90 s rest";return true;}},
-    function(){return dzDrop(s,function(b){return b.acc&&b.name==="Forearms & elbows";});},
-    function(){return dzDrop(s,function(b){return b.acc;});},
-    function(){var j=-1;s.blocks.forEach(function(b,x){if(b.lng&&!b.gx&&j<0)j=x;});if(j<0)return false;var o=s.blocks[j],nb=SKB(o.lng[0],false,o.lng[1]);if(FAVIDS[id])favDef(nb);s.blocks[j]=nb;painFix(s);return true;},
-    function(){var b=dzBlk(s,function(x){return x.sh;});return b?shMini(b):false;}];
+    /* 5 secondary blocks: a long skill block to its standard form, then secondary blocks from the end */
+    function(){return dzLng(s,id,false);},
+    function(){var b=dzBlk(s,function(x){return x.lowb;});if(b&&b.items.length>1){var a=b.items.filter(function(it,i){return it.anc||isFavIt(it)||(i===0&&!b.items.some(function(x){return x.anc;}));});if(a.length<b.items.length){b.items=a;return true;}}},
+    function(){var b=dzBlk(s,function(x){return x.sh&&!x.shm&&x.items.length>2;});if(!b)return false;b.shm=1;b.items=b.items.slice(0,2);b.rounds=[2,2];b.info="Compact · 2 exercises back to back · 60 s rest after the round";return true;}];
   for(var r=0;r<8;r++)trim.push(function(){return dzDrop(s,function(b){return b.p>=2&&dzFree(b);});});
-  /* Goal skill (P-2, D1): ranks above favourites, so its long form goes only now, before favourites drop below 2. */
-  trim.push(function(){var j=-1;s.blocks.forEach(function(b,x){if(b.lng&&b.gx&&j<0)j=x;});if(j<0)return false;var o=s.blocks[j],nb=SKB(o.lng[0],false,o.lng[1]);nb.gx=1;if(FAVIDS[id])favDef(nb);s.blocks[j]=nb;painFix(s);return true;});
-  /* Last resort, only once all pure accessory work is gone: one favourite today. */
+  /* the goal skill (P-2, D1) keeps its long form until here; with a goal block secondary main blocks give way before it */
+  trim.push(function(){return dzLng(s,id,true);});
+  /* last resort, once no pure accessory is left: one favourite today (they take turns, the block stays) */
   trim.push(function(){var b=dzBlk(s,function(x){return x.fav;});if(b&&b.items.length>1&&!dzBlk(s,function(x){return x.acc;})){b.items=b.items.slice(0,1);b.info="1 today, they take turns · 60–90 s rest";return true;}});
-  /* With a goal block only: a secondary main block gives way rather than the goal (keeps every session within 90 min). */
   if(dzBlk(s,function(x){return x.gx;}))for(var g2=0;g2<4;g2++)trim.push(function(){return dzDrop(s,function(b){return dzFree(b)&&!b.skill&&!b.mu&&!b.hsb;});});
-  /* A-042: the strength block's extra round / set gives way last, so the accent never breaks 90 min */
-  trim.push(function(){var ch=false;s.blocks.forEach(function(b){if(b.accP&&b.rounds){b.rounds=[b.rounds[0]-1,b.rounds[1]-1];b.accP=0;ch=true;}b.items.forEach(function(it){if(it.accP&&it.ts==null){it.sets=Math.max(2,parseInt(String(it.sets),10)-1);it.accP=0;ch=true;}});});return ch;});
   return trim;}
 function dzTrims(X){var s=X.s,est=X.est,trim=dzTrimList(X);
   s.min=est();
   for(var i=0;i<trim.length&&s.min>DURMAX;i++){if(trim[i]())s.min=est();}}
-/* A-025: the set band also works through the sets of single exercises (blocks without a round range had nothing to cut). */
-/* A-032 (M-3): the goal anchor counts into the cap like any exercise; when it trains the same pattern as the emphasis,
-     the emphasis gives sets: each of its exercises of that pattern one set less (floor 2). */
-function dzGoalAnchor(X){var s=X.s,c=X.c,id=X.id,est=X.est,cap=X.cap;
+/* A-111 (M-3): when the goal anchor trains the same pattern as the emphasis, every emphasis exercise of that pattern gives
+   one set (floor 2; a leg session keeps 6 leg sets). The goal anchor itself is never cut. */
+function dzGoalAnchor(X){var s=X.s,c=X.c,id=X.id;
   var gxi=null;s.blocks.forEach(function(b){if(b.gx)b.items.forEach(function(it){if(it.gx&&curVar(it,LOC())>=0)gxi=it;});});
   var gpx=gxi?itPat(gxi):"",lbg=dzBlk(s,function(x){return x.lowb;});
-  /* The goal anchor then is the session's anchor: the emphasis anchor of the same pattern becomes a companion. */
-  if(gpx&&lbg&&(EMPAT[emph()]||[]).indexOf(gpx)>=0){var rep1=false,lgb=legSets(s,c,id),snap=lbg.items.map(function(it){return [it,it.ts,it.anc];}),more0=lbg.more&&lbg.more.slice();lbg.items=lbg.items.map(function(it){if(itPat(it)!==gpx||curVar(it,LOC())<0)return it;if(it.anc){it.gan=1;delete it.anc;}
-      /* one exercise of the goal pattern makes way for a pattern-free emphasis exercise (e.g. abduction), the others give a set */
-      if(!it.gan&&!rep1&&lbg.more){var j=-1;lbg.more.some(function(m,q){if(!itPat(m)&&curVar(m,LOC())>=0&&!sesHas(s,m,it)){j=q;return true;}});if(j>=0){var m=lbg.more.splice(j,1)[0];lbg.more.push(it);m.ts=setsOf(it,lbg,c,id);m.gsw=1;m.sx=it.opts[curVar(it,LOC())].n;m.sxr="v";rep1=true;return m;}}
-      var n=setsOf(it,lbg,c,id);if(n>2){it.ts=n-1;it.gcut=1;}return it;});
-    /* a session that has to stay a leg session (A-009) keeps what the emphasis would have given */
-    if(legKeep(id,lgb)&&legSets(s,c,id)<6){(more0||[]).forEach(function(x){delete x.sx;delete x.sxr;});lbg.items=snap.map(function(x){var it=x[0];if(x[1]==null)delete it.ts;else it.ts=x[1];if(x[2])it.anc=x[2];delete it.gan;delete it.gcut;return it;});lbg.more=more0;}
-    s.min=est();}}
+  if(!gpx||!lbg||(EMPAT[emph()]||[]).indexOf(gpx)<0)return;
+  var lg0=legSets(s,c,id);lbg.items.forEach(function(it){if(itPat(it)!==gpx||curVar(it,LOC())<0)return;var n=setsOf(it,lbg,c,id),t0=it.ts;if(n<=2)return;it.ts=n-1;
+    /* the floor: a leg session keeps 6 leg sets (A-009) */
+    if(legKeep(id,lg0)&&legSets(s,c,id)<6){if(t0==null)delete it.ts;else it.ts=t0;}else it.gcut=1;});
+  s.min=X.est();}
 /* Taper week before a goal date (P-2): same exercises and loads, about half the working sets (taken evenly, from the end
-     of the session first; every exercise keeps at least 1 set). Frequency stays, nothing is filled up. */
-function dzTaper(X){var s=X.s,c=X.c,id=X.id,est=X.est,cap=X.cap;
+     of the session first; every exercise keeps at least 1 set). Frequency stays, nothing is added. */
+function dzTaper(X){var s=X.s,c=X.c,id=X.id,est=X.est;
     var U=[];s.blocks.forEach(function(b){if(b.warm||b.cool)return;var its=b.items.filter(function(it){return it.k&&!it.f&&!it.iso&&!it.test&&curVar(it,LOC())>=0;});if(!its.length)return;
       if(b.rounds)U.push({b:b,n:its.length,r:1});else its.forEach(function(it){U.push({b:b,it:it,n:1});});});
     var cur=function(u){return u.r?rounds(u.b,c,id):setsOf(u.it,u.b,c,id);},tot=0;U.forEach(function(u){tot+=cur(u)*u.n;});
     var tg=Math.round(tot*0.5),fl=Math.ceil(tot*0.4),ch=true;
     while(tot>tg&&ch){ch=false;for(var q=U.length-1;q>=0&&tot>tg;q--){var u=U[q],v=cur(u);if(v>1&&tot-u.n>=fl){if(u.r)u.b.tr=v-1;else u.it.ts=v-1;tot-=u.n;ch=true;}}}
     s.taper=1;s.min=est();}
-/* Under 60 min: sensible extras only, each kept only if the session stays within 90 min. */
-function dzFillList(X){var s=X.s,c=X.c,id=X.id,est=X.est,cap=X.cap;
-  var fill=[
-    function(){var b=dzBlk(s,function(x){return x.fav;});if(b&&b.more&&b.more.length&&b.items.length<6){var j=-1;b.more.some(function(m,q){if(!sesHas(s,m)){j=q;return true;}});if(j<0)return false;b.items.push(b.more.splice(j,1)[0]);return true;}},
-    function(){var b=dzBlk(s,function(x){return x.lowb;});if(b&&b.more&&b.more.length&&b.items.length<3){var m=dzNextMore(X,b);if(!m)return false;b.items.push(m);return true;}},
-    function(){if(s.ab&&s.ab.mini&&(id!=="CH"||!D.skills.mu)){s.ab.rounds=8;s.ab.mini=false;return true;}},
-    function(){var b=dzBlk(s,function(x){return x.lowb;});if(b&&b.rounds&&b.rounds[0]<4){b.rounds=[4,4];return true;}},
-    function(){var b=dzBlk(s,function(x){return x.lowb;});if(b&&b.more&&b.more.length&&b.items.length<4){var m=dzNextMore(X,b);if(!m)return false;b.items.push(m);return true;}}];
-  for(var k=0;k<4;k++)fill.push(fill[0]);
-  /* A-027: on a pain day the filter may leave a session short; then a main circuit gets one round back (up to 3), so the 60 min floor holds. */
-  if(painAny())for(var k2=0;k2<2;k2++)fill.push(function(){var b=dzBlk(s,function(x){return x.rounds&&!x.lowb&&!x.warm&&!x.cool&&!x.acc&&x.tr==null&&rounds(x,c,id)<3&&x.items.some(function(it){return curVar(it,LOC())>=0;});});if(!b)return false;var r=rounds(b,c,id)+1;b.rounds=[r,r];return true;});
-  return fill;}
-/* A-025: an emphasis extra takes the first exercise whose pattern still has room in the band (e.g. a split squat when
-     hinge is full), else the one that goes over it least. */
-function dzNextMore(X,b){var s=X.s,c=X.c,id=X.id,cap=X.cap;var j=-1;if(cap){var v=volSets(s,c,id),r=rounds(b,c,id),bx=Infinity;for(var q=0;q<b.more.length;q++){if(sesHas(s,b.more[q]))continue;var p=itPat(b.more[q]),x=p?v[p]+r-cap[p]:-99;if(x<=0){j=q;break;}if(x<bx){bx=x;j=q;}}}else b.more.some(function(m,q){if(!sesHas(s,m)){j=q;return true;}});return j<0?null:b.more.splice(j,1)[0];}
-/* A-025: first only extras that keep every pattern inside its band; the 60 min frame stays the hard limit (concept 5.3),
-     so if the session is still short, a second pass may go over the band. */
-function dzRunFill(X,fill,strict){var s=X.s,c=X.c,id=X.id,est=X.est,cap=X.cap;var flo=X.flo;for(var j=0;j<fill.length&&s.min<flo;j++){var keep=s.blocks.map(function(b){return b.items.slice();}),ab0=s.ab&&{i:s.ab.i,rounds:s.ab.rounds,mini:s.ab.mini},rd=s.blocks.map(function(b){return b.rounds;});
-    var v0=strict&&volSets(s,c,id);if(!fill[j]())continue;var m=est(),v1=strict&&volSets(s,c,id);
-    if(m>DURMAX||(strict&&VPAT.some(function(p){return v1[p]>v0[p]&&v1[p]>cap[p];}))){s.blocks.forEach(function(b,x){var add=b.items.slice(keep[x].length);if(add.length&&b.more)b.more=add.concat(b.more);b.items=keep[x];b.rounds=rd[x];});s.ab=ab0;}else s.min=m;}}
-/* A-032: a leave-out that the fill could not make up for comes back: 60 min stays the floor. */
-function dzBack(X){var s=X.s,est=X.est,flo=X.flo;
-  if(!D.short&&s.min<flo){var bdl=[];s.blocks.forEach(function(b){b.items.forEach(function(it){if(it.bd)bdl.push(it);});});while(bdl.length&&s.min<flo){var r0=bdl.pop();delete r0.gone;delete r0.bd;s.min=est();}}}
-/* A-035: the anchor set by set takes longer, so the emphasis block brings fewer extras through the under-60 fill. An
-     emphasis pattern still under its band lower limit (7 days with today, and under its share per session) gets one more
-     emphasis exercise of that pattern when it fits the caps and 90 min. */
+/* A-035/A-111: the one addition that follows the weekly sets, not the minutes: an emphasis pattern still under its band
+     lower limit (6 days + today) gets one more emphasis exercise of that pattern when it fits its cap and 90 min. */
 function dzEmphExtra(X){var s=X.s,c=X.c,id=X.id,est=X.est,cap=X.cap;
   if(cap&&rdDay()!==3){var lbx=dzBlk(s,function(x){return x.lowb&&x.more&&x.more.length;});if(lbx){var vv=volSets(s,c,id);(EMPAT[emph()]||[]).some(function(p){var lo=vBand(p)[0];
-      if(cap._u[p]+vv[p]>=lo||vv[p]>=Math.round(lo/cap._n[p]))return false;var j=-1;lbx.more.some(function(m,q){if(itPat(m)===p&&curVar(m,LOC())>=0&&!sesHas(s,m)){j=q;return true;}});if(j<0)return false;
+      if(cap._u[p]+vv[p]>=lo)return false;var j=-1;lbx.more.some(function(m,q){if(itPat(m)===p&&curVar(m,LOC())>=0&&!sesHas(s,m)){j=q;return true;}});if(j<0)return false;
       var m0=lbx.more[j];lbx.items.push(m0);lbx.more.splice(j,1);var m1=est(),v1=volSets(s,c,id);if(m1>DURMAX||v1[p]>cap[p]){lbx.items.pop();lbx.more.splice(j,0,m0);return false;}s.min=m1;return true;});}}}
-/* A-088 (with I-80 the leg day often closes the week): Legs & full body (KC) is not the thinnest leg dose of its week
-     (A-032) – under the week's biggest legs + hinge of another unit it takes a round more in its leg circuit, while that stays
-     ≤ 90 min and inside the 7-day peak (pkLim) – after peakGuard, so nothing cuts it again */
-function dzKcRound(X){var s=X.s,c=X.c,id=X.id,est=X.est,cap=X.cap;
-  if(cap&&id==="KC"&&KCF){s.min=est();var vk=volSets(s,c,id);if(vk.legs+vk.hinge<KCF){var lb2=dzBlk(s,function(x){return x.rounds&&!x.lowb&&!x.warm&&!x.cool&&!x.acc&&x.items.some(function(it){var p=itPat(it);return (p==="legs"||p==="hinge")&&curVar(it,LOC())>=0&&!it.gone;});});
-    if(lb2){var r0=lb2.rounds,t0=lb2.tr,rr=rounds(lb2,c,id);if(rr<Math.max(lb2.rounds[1],4)){lb2.rounds=[rr+1,rr+1];delete lb2.tr;var v2=volSets(s,c,id),pu2=pgU(cap._u),okT=["legs","hinge"].every(function(p){return v2[p]<=vk[p]||pu2[p]+v2[p]<=pkLim(p);});
-        if(est()>DURMAX||!okT){lb2.rounds=r0;if(t0!=null)lb2.tr=t0;}else s.min=est();}}}}}
-/* A-088: a focus day still under 60 min (its patterns spent this week): the 60 min floor ranks above the band and the peak
-     (A-026), so the same fill steps run once more without the room check; a peak this passes is noted "60 min" (s.pkx) */
-function dzFocusFloor(X){var s=X.s,c=X.c,id=X.id,est=X.est,cap=X.cap;var flo=X.flo;
-  if(FOC&&cap&&s.min<flo&&LOC()==="g"){FOFL=true;try{var pkl=[];s.blocks.forEach(function(b){b.items.forEach(function(it){if(it.pkd)pkl.push(it);});});while(pkl.length&&s.min<flo){var r1=pkl.shift();delete r1.gone;delete r1.pkd;s.min=est();if(s.min>DURMAX){r1.gone=1;r1.pkd=1;s.min=est();}}
-      if(s.min<flo&&baseFill(s,c,id,cap,flo))s.min=est();}finally{FOFL=false;}var pu=pgU(cap._u),vf=volSets(s,c,id);VPAT.forEach(function(q){if(pu[q]+vf[q]>pkLim(q)&&!(s.pkx&&s.pkx[q])){s.pkx=s.pkx||{};s.pkx[q]="60 min";}});}}
 function design0(s,id,c){s.ab=absFor(id);
-  var X={s:s,c:c,id:id,est:function(){return estMin(s,c,id);},cap:null,flo:0},est=X.est;
-  /* A-106: bandFit sets KCF (the leg day's floor) for the rest of this design – kcLow and dzKcRound read it; it goes back here */
-  var kcf0=KCF;try{
+  var X={s:s,c:c,id:id,est:function(){return estMin(s,c,id);},cap:null},est=X.est;
   dzTrims(X);
   dzGoalAnchor(X);
   var cap=X.cap=BANDIDS[id]?bandCaps(id):null;if(cap&&bandFit(s,c,id,cap,est))s.min=est();
   if(gTaper()){dzTaper(X);return s;}
   if(D.short||!BANDIDS[id]||dlWk(TODAY,c)||cbInfo(TODAY).low)return s;
-  /* P-8: on a tired day no extras are added, unless the session would be under 60 min (the floor ranks first). */
-  if(rdDay()===3&&s.min>=DURMIN)return s;
-  var fill=dzFillList(X);
-  var flo=X.flo=rdDay()===3?DURMIN:DURLO;
-  dzRunFill(X,fill,!!cap);if(cap)dzRunFill(X,fill,false);
-  /* A-025: what the fill made room for (now over 60 min) can now give way to the band too. */
-  if(cap&&bandFit(s,c,id,cap,est))s.min=est();
-  dzBack(X);
   dzEmphExtra(X);
-  if(cap&&peakGuard(s,c,id,cap,est))s.min=est();
-  /* A-093 (F-1): still under 60 min in the studio – the base fill in a fixed order that needs no favourites and no emphasis */
-  if(cap&&s.min<flo&&LOC()==="g"&&baseFill(s,c,id,cap,flo))s.min=est();/*@basefill*/
-  dzKcRound(X);
-  if(FOC&&cap&&LOC()==="g")s.min=est();/* the estimate after peakGuard's refill (it can add work without reporting a cut) */
-  dzFocusFloor(X);
-  return s;}finally{KCF=kcf0;}}
-/* A-093 (F-1, doctrine "60–90 min by design"): the base fill. Without favourites and without an emphasis block the under-60
-   fill had nothing to add (Beginner Pull & push 52 min, Skill Trial 56 min). Fixed order, each step kept only if the session
-   stays ≤ 90 min, every pattern keeps its band room over the 7 days (so its 7-day peak too) and nothing comes in twice
-   (sesHas): 1 a round more in a main circuit whose patterns all have band room (up to its upper count), 2 the full Core
-   Blitz while core has room, 3 Shoulder stability full (the compact form back, a round more up to 3, or the block itself),
-   4 an arm and shoulder block of pattern-free work (lateral raises, curls, rear delts), 5 a round more for pure accessory
-   work (up to 3). Nothing is trimmed afterwards, no note. Studio only: home sessions with little equipment may stay
-   under 60 (A-013). peakGuard's refill uses the same steps. */
-var FILBI={sh:81,arm:82};
-function fillSteps(s,c,id,cap){var u=cap._u,loc=LOC();
-  var vis=function(it){return !it.gone&&curVar(it,loc)>=0;};
-  function room(p,n){var v=volSets(s,c,id);return FOFL||u[p]+v[p]+n<=(FOC?pkLim(p):vBand(p)[1]);}/* A-088: a focus day may fill up to the 7-day peak (A-026: the 60 min floor ranks above the band upper limit) */
-  function put(b){var ci=-1;s.blocks.forEach(function(x,i){if(x.cool&&ci<0)ci=i;});if(ci<0)s.blocks.push(b);else s.blocks.splice(ci,0,b);return function(){var i=s.blocks.indexOf(b);if(i>=0)s.blocks.splice(i,1);};}
-  /* pattern-free, available here (gym profile, Never, pain), nothing the session has, and no two of one function */
-  function pick(list,n){var out=[];list.forEach(function(it){if(out.length>=n)return;var q=curVar(it,loc);if(q<0||itPat(it,q)||isNever(it.opts[q].n)||painHit(it.opts[q].n)||sesHas(s,it))return;
-    var nm=it.opts[q].n,f=funOf(nm),pk=patKey(it.k||"");if(out.some(function(x){var y=x.opts[curVar(x,loc)].n;return y===nm||(f&&funOf(y)===f)||patKey(x.k||"")===pk;}))return;out.push(it);});return out;}
-  return [
-    function(){var b=s.blocks.filter(function(x){if(!x.rounds||x.lowb||x.legs||x.warm||x.cool||x.acc||x.sh||x.gx||x.skill||x.trial||x.mu||x.hsb||x.lng||x.add||x.fav||x.fil)return false;
-        var its=x.items.filter(vis),n={};if(!its.length||rounds(x,c,id)>=(FOFL?Math.max(x.rounds[1],4):x.rounds[1]))return false;its.forEach(function(it){var p=itPat(it,curVar(it,loc));if(p)n[p]=(n[p]||0)+1;});
-        var ps=Object.keys(n);return ps.length&&ps.every(function(p){return room(p,n[p]);});})[0];if(!b)return;
-      var r0=b.rounds,t0=b.tr,r=rounds(b,c,id)+1;b.rounds=[r,r];delete b.tr;return function(){b.rounds=r0;if(t0!=null)b.tr=t0;else delete b.tr;};},
-    function(){if(!s.ab||!s.ab.mini||(id==="CH"&&D.skills.mu)||!room("core",blitzSets({rounds:8})-blitzSets(s.ab)))return;var a={r:s.ab.rounds,m:s.ab.mini};s.ab.rounds=8;s.ab.mini=false;return function(){s.ab.rounds=a.r;s.ab.mini=a.m;};},
-    function(){if(FOC==="l")return;var b=s.blocks.filter(function(x){return x.sh;})[0];
-      if(b&&b.sh0){var o={i:b.items,r:b.rounds,n:b.info,f:b.sh0};if(b.sh0.items.some(function(it){return b.items.indexOf(it)<0&&vis(it)&&sesHas(s,it);}))return;b.items=o.f.items;b.info=o.f.info;b.rounds=[2,2];delete b.shm;delete b.sh0;
-        return function(){b.items=o.i;b.rounds=o.r;b.info=o.n;b.shm=1;b.sh0=o.f;};}
-      if(b){if(b.tr!=null||rounds(b,c,id)>=3||!b.items.some(vis))return;var r0=b.rounds,r=rounds(b,c,id)+1;b.rounds=[r,r];return function(){b.rounds=r0;};}
-      var its=pick(SHOULDER(3,false).items.concat(SHOULDER(3,true).items.slice(0,1)),3);if(its.length<2)return;
-      var nb=SHOULDER(3,false);nb.items=its;nb.fil="sh";nb.bi=FILBI.sh;return put(nb);},
-    function(){if(FOC==="l")return;if(s.blocks.some(function(x){return x.fil==="arm"||x.name==="Arms & shoulders";}))return;var its=pick(UPPERX().filter(function(it){return /^(u_lat|u_cur|u_rd)$/.test(it.k);}),2);if(its.length<2)return;
-      return put({acc:1,fil:"arm",bi:FILBI.arm,name:"Arms & shoulders",info:"Back to back · 60 s rest after the round",p:3,rest:60,rounds:[2,2],items:its});},
-    function(){var b=s.blocks.filter(function(x){if(!(x.acc||x.sh)||!x.rounds||x.tr!=null||rounds(x,c,id)>=3)return false;var its=x.items.filter(vis);return its.length&&its.every(function(it){return !itPat(it,curVar(it,loc));});})[0];if(!b)return;
-      var r0=b.rounds,r=rounds(b,c,id)+1;b.rounds=[r,r];return function(){b.rounds=r0;};}].concat(FOC==="l"?foLegSteps(s,c,id,cap,pick,put,room):[],FOC?foSteps(s,c,id,cap,room):[]);}
-/* A-088: with a focus a few more steps of the same kind (each only while ≤ 90 min, patterns with band room): a round more for
-   an accessory block (up to 3), one set more for a pattern-free single exercise (up to 3), a third exercise for the arm block
-   (Upper body) */
-function foSteps(s,c,id,cap,room){var loc=LOC(),vis=function(it){return !it.gone&&curVar(it,loc)>=0;};return [
-  function(){var b=s.blocks.filter(function(x){if(!x.acc||!x.rounds||x.tr!=null||rounds(x,c,id)>=(FOFL?4:3))return false;var its=x.items.filter(vis),n={};if(!its.length)return false;its.forEach(function(it){var p=itPat(it,curVar(it,loc));if(p)n[p]=(n[p]||0)+1;});
-      return Object.keys(n).every(function(p){return room(p,n[p]);});})[0];if(!b)return;var r0=b.rounds,r=rounds(b,c,id)+1;b.rounds=[r,r];return function(){b.rounds=r0;};},
-  function(){var x=null;s.blocks.some(function(b){if(b.warm||b.cool||b.add||b.rounds||b.trial||b.skill||b.gx)return false;return b.items.some(function(it){if(vis(it)&&!it.f&&!it.iso&&!it.test&&!itPat(it,curVar(it,loc))&&setsOf(it,b,c,id)<3){x={b:b,it:it};return true;}});});if(!x)return;
-    var t0=x.it.ts;x.it.ts=setsOf(x.it,x.b,c,id)+1;return function(){if(t0==null)delete x.it.ts;else x.it.ts=t0;};},
-  function(){if(FOC!=="u")return;var b=s.blocks.filter(function(x){return x.fil==="arm";})[0];if(!b||b.items.length>=3)return;var add=UPPERX().filter(function(it){var q=curVar(it,loc);return it.k==="u_rd"&&q>=0&&!itPat(it,q)&&!isNever(it.opts[q].n)&&!painHit(it.opts[q].n)&&!sesHas(s,it);})[0];if(!add)return;
-    b.items.push(add);return function(){var i=b.items.indexOf(add);if(i>=0)b.items.splice(i,1);};}];}
-/* A-088: the Legs focus has no arm or shoulder work to fill with: 6 a block of pattern-free leg work (calves, abduction,
-   adductors, shins), 7 glute and leg work of the emphasis list whose patterns keep band room (counted per round). */
-var FOLBI={acc:83,glu:84};
-function foLegSteps(s,c,id,cap,pick,put,room){return [
-  function(){if(s.blocks.some(function(x){return x.fil==="leg";}))return;var its=pick(GLUTES().filter(function(it){return it.k==="g_ab";}).concat(KPOW().items.filter(function(it){return it.k==="kp_cop";}),LEGACC()),2);if(its.length<2)return;
-    return put({acc:1,fil:"leg",bi:FOLBI.acc,name:"Calves & hips",info:"Back to back · 60 s rest after the round",p:3,rest:60,rounds:[2,2],items:its});},
-  function(){if(s.blocks.some(function(x){return x.fil==="glu";}))return;var loc=LOC(),its=[];GLUTES().concat(GLUTEX()).forEach(function(it){if(its.length>=3)return;var q=curVar(it,loc),p=q<0?"":itPat(it,q);
-      if(!p||isNever(it.opts[q].n)||painHit(it.opts[q].n)||sesHas(s,it)||its.some(function(x){return patKey(x.k)===patKey(it.k);})||!room(p,3*(1+its.filter(function(x){return itPat(x,curVar(x,loc))===p;}).length)))return;its.push(it);});if(!its.length)return;
-    its.forEach(function(it){delete it.anc;});return put({fil:"glu",bi:FOLBI.glu,name:"Glutes & legs",info:"Exercises back to back · 90 s rest after the round",p:2,rest:90,rounds:[3,3],items:its});}];}
-function LEGACC(){return [P("c_calf",12,15,"reps","",["Standing calf raises|g|w","Single-leg calf raises on a step"],"more weight","3"),P("c_tib",15,25,"reps","Shin muscle: back against a wall, pull the toes up",["Wall tibialis raises","Weighted tibialis raises||w"],"heels further from the wall","3")];}
-function baseFill(s,c,id,cap,flo){var st=fillSteps(s,c,id,cap),ch=false,est=function(){return estMin(s,c,id);};
-  for(var g=0;g<6&&est()<flo;g++){var any=false;for(var j=0;j<st.length&&est()<flo;j++){var un=st[j]();if(!un)continue;if(est()>DURMAX)un();else{any=true;ch=true;}}if(!any)break;}
-  return ch;}
+  return s;}
 /* Skill Trial (P-3): test items for the goal and the active skills (values go into the profile and the log's tv), with a
    lower/glute emphasis also a lower-body test: max clean reps of the anchor exercise at its working weight (tv.lb). */
 /* Beginners without a pull-up (A-024) test a fitting earlier stage instead of "0 reps": a dead hang in seconds (into the
@@ -2002,7 +1892,7 @@ function ctx(s){
    essential). The block comes from the training week (cycWk().ef), no new field; the running cycle carries on without a
    break (weeks 1–6 = block 1). An active goal co-decides: a kg/rep goal turns the skill block into a strength block, a
    skill goal turns the volume block into a skill block. The accent changes ranges, sets and rests only, never the
-   60–90 min, warm-up or cool-down; deload week and goal taper have no accent. Rests [Q3]: 2–3 min for heavy multi-joint
+   90 min cap, warm-up or cool-down; deload week and goal taper have no accent. Rests [Q3]: 2–3 min for heavy multi-joint
    sets in strength work, 1–2 min for hypertrophy work. */
 var ACCK=["base","str","vol","skill"],
     ACCW={templar:["Foundation","Wrath","Endurance","Precision"],sanguine:["Foundation","Fury","Thirst","Grace"],sisters:["Devotion","Zeal","Endurance","Grace"],
@@ -2018,7 +1908,7 @@ function accSide(b){return b.tgr?b.tgr==="s":!b.warm&&!b.cool&&!b.trial&&!b.jump
 function accRange(it,a){var v=curVar(it,LOC());if(v<0||!wOn(it,v)||it.hi-it.lo<2)return it;var mid=it.lo+Math.floor((it.hi-it.lo)/2),n=Object.assign({},it);
   n.lo0=it.lo;if(a==="str")n.hi=Math.max(it.lo+1,mid);else n.lo=Math.min(it.hi-1,mid);return n;}
 function accSets(it,d){if(it.f||it.iso||it.test||it.ts!=null)return it;var n=parseInt(String(it.sets),10);if(isNaN(n)||n<=0)return it;var x=Object.assign({},it);x.sets=Math.max(2,n+d);if(d>0)x.accP=1;return x;}
-/* applied in S() after the filters and before design(): design() and the band then keep 60–90 min and the caps */
+/* applied in S() after the filters and before design(): design() and the band then keep the 90 min cap and the band limits */
 function accApply(s,id,c){var a=c&&c.acc;if(!a||a==="base"||!BANDIDS[id]||c.cyc>5||gTaper(TODAY))return;s.acc=a;
   s.blocks.forEach(function(b){
     if(a==="str"){
@@ -2040,7 +1930,7 @@ function accApply(s,id,c){var a=c&&c.acc;if(!a||a==="base"||!BANDIDS[id]||c.cyc>
     if(a==="skill"&&accMain(b))b.info+=" · skill block: lift fast, lower under control";});}
 /* ===== P-8 daily readiness (off by default, D.opt.ready): one tap before training, day().ready 1 good, 2 normal, 3 tired.
    Tired: the low round count, one set fewer per exercise and no extra favourites or emphasis exercises, never under the floors
-   (60 min, 2 working sets, legs + hinge ≥ 10, a leg session keeps 6 leg sets). Good: the high round count where every
+   (2 working sets, a leg session keeps 6 leg sets). Good: the high round count where every
    pattern of the block has room in the week (bandFit still holds the caps); level 0 is never raised. Off or no tap:
    nothing changes. The log keeps rd for a passive line in the stats. ===== */
 var RD2=false;
@@ -2144,7 +2034,7 @@ function chGap(s,h){if(!D.logs.some(function(l){return STR[l.id]&&diff(l.d,s)>=1
 /* A-035 (N-5): the run focus has only 2 strength slots a week, so its trial may take one from day 12 (14 − 2) on. */
 function chDue(s,h){return chGap(s,h)>=(D.focus==="run"?12:13);}
 /* A-035 (N-4): a deload cycle week that a comeback stands in for is no deload week: its sessions are designed like any
-   other (filled up to 60 min unless the comeback keeps them low) and the header shows no "Deload". */
+   other (unless the comeback keeps them low) and the header shows no "Deload". */
 function dlWk(s,c){return (c||ctx(s)).cyc===6&&!gNear(s)&&!cbInfo(s).on;}
 function ctxCyc(s){return (cycWk(s).ef-1)%6+1;}
 /* Easy week now (P-4): the current training week if it has no training yet, else the next one. Undo while it has not begun. */
@@ -2363,49 +2253,23 @@ function plBoost(){var g=D.goal;if(!(g&&g.pz&&goalPat()))return false;var a=pzAg
    against this floor. */
 function bandLo(p,acc){var lo=vBand(p)[0];return !vHot(p)&&(acc==="str"||acc==="skill")?Math.ceil(lo*2/3):lo;}
 function vHot(p){return goalPat()===p||(EMPAT[emph()]||[]).indexOf(p)>=0;}
-/* A-032/A-035: the band of the other patterns follows the strength sessions per week of the focus (strength & skills: up to
-   4), so the floors of 4 sessions (2 sets, 2 circuit rounds) do not push it over by design: + 2 per session over 3. */
-var UNITS={str:4,bal:3,run:2};
-function vUnits(){return UNITS[D.focus]||3;}
-/* A-041: at the fourth stand of its axis the pattern's upper limit rises by 2 sets: the dose-response of weekly sets keeps
-   paying off in trained lifters, with smaller gains per set [Q2][Q4]. */
-function vBand(p){var gp=goalPat(),hot=vHot(p),b=hot?[12,20]:[8,14+2*Math.max(0,vUnits()-3)];if(pStand(p)>=3)b=[b[0],b[1]+2];
-  /* A-042: volume block +2 on the upper limit of the emphasis/goal pattern; skill block keeps the band at its lower edge */
-  var ac=accNow();if(ac==="vol"&&hot)b=[b[0],b[1]+2];else if(ac==="skill")b=[b[0],Math.max(b[0]+4,b[1]-2)];
-  if(gp===p&&plBoost())b=[b[0]+2,b[1]+2];else if(!D.goal){var ng=plNoGoal();if(ng&&ng.pm==="s"&&ng.p===p)b=[b[0]+2,b[1]+2];}return b;}
-function legLow(b){var t=vs7(TODAY);return t.on&&t.legs+t.hinge<10&&b.items.some(function(it){var p=itPat(it);return (p==="legs"||p==="hinge")&&curVar(it,LOC())>=0;});}
+/* A-111 (D-16): two fixed bands – 8–14 sets per 7 days, 12–20 for the emphasis/goal pattern. The volume block raises the
+   upper limit of the emphasis/goal pattern by 2 and the skill block keeps it near its lower edge (accent blocks, until A-112). */
+function vBand(p){var hot=vHot(p),b=hot?[12,20]:[8,14];
+  var ac=accNow();if(ac==="vol"&&hot)b=[b[0],b[1]+2];else if(ac==="skill")b=[b[0],Math.max(b[0]+4,b[1]-2)];return b;}
+/* A-111: a leg/hinge block whose pattern is under its band lower limit over the 7 days (no extra legs + hinge floor) */
+function legLow(b){var t=vs7(TODAY);return t.on&&b.items.some(function(it){var p=itPat(it);return (p==="legs"||p==="hinge")&&curVar(it,LOC())>=0&&t[p]<vBand(p)[0];});}
 function volBias(b){var P={};b.items.forEach(function(it){var p=itPat(it);if(p&&curVar(it,LOC())>=0)P[p]=1;});var ps=Object.keys(P);if(!ps.length)return 0;
   var t=vs7(TODAY);if(!t.on)return 0;
   if(ps.some(function(p){return t[p]>vBand(p)[1];}))return -1;
-  /* Legs always ≥ 10 sets per 7 days (legs and hinge together, V1/A-009). */
-  if(ps.every(function(p){return t[p]<vBand(p)[0]||((p==="legs"||p==="hinge")&&t.legs+t.hinge<10);}))return 1;return 0;}
-/* A-025: band per session. cap[p] = what today's session may add to pattern p: the room left in the band over the last
-   6 days (today's own logs excluded, so a logged session does not shrink afterwards) and a fair share of the band upper
-   limit per session with that pattern (its sessions in the window incl. today; for a goal/emphasis pattern, which rides
-   on every strength session, at least NDEF per focus and half its sessions of the last 14 days; NDEF for every pattern
-   while the history is short). bandFit() then cuts single sets
-   until every pattern fits: pure accessory first, then secondary blocks, main blocks, favourites, the leg block and the
-   emphasis block last; a unit is only cut while every pattern it trains is over its cap and keeps its band lower limit
-   (bandLoOK), never below 2 sets/rounds, and
-   legs + hinge stay ≥ 10 per 7 days. Warm-up, cool-down, skill blocks, tests, the goal anchor and the user's additions are
-   never cut. Last step: the emphasis block keeps only its anchor (and favourites). It only ever lowers, never below
-   60 min (outside Limited time) and never below 6 leg sets in a session that is a leg session. */
-var NDEF={str:3,bal:3,run:2};
-/* A-032: legs and hinge: Legs & full body (KC) (the leg day) takes the bigger share of the per-session cap (weight KCW), the other
-   sessions the smaller one, so the leg day is not the thinnest leg dose of the week. */
-var KCW=1.6;
-function bandCaps(id){var t=vsZero(),n=vsZero(),f=vsZero(),cap={};
-  D.logs.forEach(function(l){if(!STR[l.id]||l.bl)return;var x=diff(l.d,TODAY);if(x<1||x>14)return;var v=logVs(l);if(!v)return;VPAT.forEach(function(p){if(v[p]){f[p]++;if(x<7){t[p]+=v[p];n[p]++;}}});});
-  /* a second Legs & full body (KC) within 6 days takes the normal share: the bigger one belongs to one leg day per 7 days */
-  var kc6=D.logs.some(function(l){var x=diff(l.d,TODAY);return l.id==="KC"&&!l.bl&&x>=1&&x<=6;});
-  var on=vs7(TODAY).on;cap._n={};VPAT.forEach(function(p){var hi=vBand(p)[1],nw=on&&!vHot(p)?n[p]+1:Math.max(n[p]+1,NDEF[D.focus]||3,Math.ceil(f[p]/2),vUnits()),sh=hi/nw;
-    if((p==="legs"||p==="hinge")&&nw>1&&legPlan())sh=hi*(id==="KC"&&!kc6?KCW:1)/(nw-1+KCW);
-    cap[p]=Math.max(0,Math.min(hi-t[p],Math.floor(sh)));cap._n[p]=nw;});
-  cap._u=t;return cap;}
-/* Profiles whose week has a leg day (Legs & full body (KC)): every one but the upper-body emphasis and a knee/ankle/hip pain week. */
-function legPlan(){return emph()!=="upper"&&!painU("kc");}
-/* A cut keeps a pattern at its band lower limit: over the 7 days, or at least its share of it per session. */
-function bandLoOK(cap,v,p,k){var lo=vBand(p)[0];return cap._u[p]+v[p]-k>=lo||v[p]-k>=Math.round(lo/cap._n[p]);}
+  if(ps.every(function(p){return t[p]<vBand(p)[0];}))return 1;return 0;}
+/* A-111 (D-16): one upper limit per pattern. cap[p] = what today's session may add to pattern p: the band upper limit plus
+   its tolerance (pkLim: + 2 emphasis/goal, + 4 the others, core none) minus the sets of the last 6 days (every logged set,
+   today's own logs excluded, so a logged session does not shrink afterwards). bandFit() cuts single sets while a pattern
+   is over it; there is no share per session. cap._u = the sets of the 6 days. */
+function bandCaps(id){var t=vsZero(),cap={};
+  D.logs.forEach(function(l){if(!STR[l.id]||l.bl)return;var x=diff(l.d,TODAY);if(x<1||x>6)return;var v=logVs(l);if(!v)return;VPAT.forEach(function(p){t[p]+=v[p]||0;});});
+  var u=pgU(t);VPAT.forEach(function(p){cap[p]=Math.max(0,pkLim(p)-u[p]);});cap._u=u;return cap;}
 /* A-029 Tired doctrine (control station after research: Bell et al. 2023, Sports Medicine – Open 9:87; Spiering et al. 2021,
    J Legs & full body (KC)ond Res 35(5)): a tired day is a volume deload for one day. About a third fewer working sets (3 → 2, 4 → 3,
    at least 2 per exercise), circuits one round less, load and variation unchanged; every set ends 3–4 reps before failure,
@@ -2423,7 +2287,7 @@ function tWork(s,c,id){var n=0;s.blocks.forEach(function(b){if(b.warm||b.cool||(
 function tiredCut(s,c,id,est){var ch=false,lg0=legSets(s,c,id),W=tWork(s,c,id),T=Math.round(W*2/3);
   function ok(){return (D.short||est()>=DURMIN)&&!(lg0>=4&&legSets(s,c,id)<Math.min(4,lg0));}
   function live(b){return !(b.warm||b.cool||b.add||b.trial||b.rehab||(D.short&&b.p>1));}
-  function anc(it){return !!(it&&(it.anc||it.gx||it.gan));}
+  function anc(it){return !!(it&&(it.anc||it.gx));}
   function work(it){return it.k&&!it.f&&!it.iso&&!it.test&&curVar(it,LOC())>=0;}
   function core(b){return b.gx||b.skill||b.mu||b.hsb||b.lng||b.jump;}
   function left(b){return b.items.filter(work).length;}
@@ -2450,79 +2314,39 @@ function tiredCut(s,c,id,est){var ch=false,lg0=legSets(s,c,id),W=tWork(s,c,id),T
 /* A-029: three tired days within 7 days → a passive hint toward the existing easy week (the user decides). */
 function tired3(){if(!D.opt||!D.opt.ready||easyOpen()||ctx(TODAY).cyc===6)return false;var n=D.logs.filter(function(l){var x=diff(l.d,TODAY);return l.rd===3&&x>=0&&x<7;}).length;
   var d=D.days&&D.days[TODAY];if(d&&d.ready===3&&!onDay(TODAY).some(function(l){return l.rd===3;}))n++;return n>=3;}
-/* A-035: a band swap never takes away the last exercise of a muscle group (kitGroup) in the session. */
-function grpLast(s,it){var g=kitGroup(it),n=0;s.blocks.forEach(function(b){if(b.warm||b.cool)return;b.items.forEach(function(x){if(x!==it&&x.k&&!x.f&&curVar(x,LOC())>=0&&kitGroup(x)===g)n++;});});return n===0;}
 /* A-032: under the band a leg session stays one (≥ 6 leg sets, A-009). With lower/glutes only where it is needed: Legs & full body (KC),
    or a training week that still needs a second leg session besides Legs & full body (KC) (a goal anchor alone does not lock it). */
 function legKeep(id,lg0){if(lg0<6)return false;var e=emph();if(id==="KC"||(e!=="lower"&&e!=="glutes")||painU("kc"))return true;
   /* with lower/glutes Legs & full body (KC) comes every training week and every session carries leg work, so a session only has to
      stay a leg session while the week still needs it besides Legs & full body (KC) */
   var w0=blkStart(TODAY),kc=!D.logs.some(function(l){return l.id==="KC"&&l.d>=w0&&l.d<=TODAY;});return hist(TODAY).legW+(kc?1:0)<2;}
-/* A-032: the leg day is not the thinnest leg dose of its training week. Legs & full body (KC) keeps at least the legs + hinge sets of
-   every other strength session of the week so far (kcLow, a floor above the band); a session after Legs & full body (KC) in the same
-   week counts as over its leg/hinge share once it would pass Legs & full body (KC) (kcCeil). Profiles with a leg day only (legPlan). */
-function wkLh(f){var w0=blkStart(TODAY),m=0;D.logs.forEach(function(l){if(!STR[l.id]||l.bl||l.d<w0||l.d>=TODAY||!f(l))return;var v=logVs(l);if(v)m=Math.max(m,(v.legs||0)+(v.hinge||0));});return m;}
-var KCF=0;
-/* Set at the start of bandFit: the floor for today's Legs & full body (KC), or 0. The band tolerance ranks first: the floor holds only
-   while it fits into the room legs and hinge have left over the 7 days up to their tolerance (upper limit + 2 for an
-   emphasis/goal pattern, + 4 for the others). */
-function kcFloor(s,c,id){if(id!=="KC"||!legPlan())return 0;var f=wkLh(function(l){return l.id!=="KC";});if(!f)return 0;var u=vs7(TODAY),tl=function(p){return vBand(p)[1]+(vHot(p)?2:4);};
-  return f<=tl("legs")-u.legs+tl("hinge")-u.hinge?f:0;}
-function kcLow(s,c,id,v0){if(!KCF||id!=="KC")return false;var v=volSets(s,c,id);if(v.legs+v.hinge>=KCF)return false;
-  /* a cut that brings legs or hinge back into the tolerance is never undone for the floor */
-  if(v0){var u=vs7(TODAY);if(["legs","hinge"].some(function(p){return v[p]<v0[p]&&u[p]+v0[p]>vBand(p)[1]+(vHot(p)?2:4);}))return false;}return true;}
-function kcCeil(id){if(id==="KC"||!legPlan())return 0;return wkLh(function(l){return l.id==="KC";});}
-/* The time floor of the band steps: 60 min, 45 min on a tired day (explicit user wish, A-035). */
-function bfLo(){return rdDay()===3?DURMIN:DURLO;}
-function bandFit(s,c,id,cap,est){var u=cap._u,U=[],ch=false,lb=null,lg0=legSets(s,c,id);
-  s.blocks.forEach(function(b,bi){if(b.lowb)lb=b;
+/* A-111 (D-16): bandFit cuts single sets while the 7 days (6 days + today) of a pattern would pass its upper limit plus
+   tolerance (cap). Order: pure accessory → secondary blocks → main blocks → favourites → leg block → emphasis block (its
+   exercises one by one, the anchor last); a unit is cut first only while every pattern it trains is over. Then the Core
+   Blitz gives (full → compact → none) while core is over, and last a circuit that holds an over pattern gives a round even
+   when another of its patterns has room, as long as that one keeps its band floor (bandLo) over the 7 days. Never below 2 sets or rounds, and a leg session keeps ≥ 6 leg sets (A-009,
+   legKeep). Favourites stay and give sets down to 2 at most. Warm-up, cool-down, skill blocks, tests, fixed load items, the
+   goal anchor and the user's additions are never cut. No time floor: the session lasts as long as its content (D-16). */
+function bandFit(s,c,id,cap,est){var U=[],ch=false,lg0=legSets(s,c,id);
+  s.blocks.forEach(function(b,bi){
     if(b.warm||b.cool||b.add||b.trial||b.gx||b.skill||b.mu||b.hsb||b.lng||(D.short&&b.p>1))return;
     var its=b.items.filter(function(it){return itPat(it)&&!it.gx&&curVar(it,LOC())>=0;});if(!its.length)return;
     var pr=b.acc?0:(b.lowb?5:(b.legs?4:(b.fav?3:(b.p>1?1:2))));
-    /* The emphasis block is not a circuit: its exercises are cut one by one (it.ts, read by setsOf), the anchor last (an
-       anchor whose pattern the goal anchor already trains ranks like the other emphasis exercises, M-3). */
-    if(b.lowb)its.forEach(function(it){U.push({b:b,its:[it],pr:it.anc&&!it.gan?6:5,i:bi});});
+    if(b.lowb)its.forEach(function(it){U.push({b:b,its:[it],pr:it.anc?6:5,i:bi});});
     else if(b.rounds)U.push({b:b,its:its,r:1,pr:pr,i:bi});else its.forEach(function(it){U.push({b:b,its:[it],pr:pr,i:bi});});});
   function cur(x){return x.r?rounds(x.b,c,id):setsOf(x.its[0],x.b,c,id);}
-  var kcc=kcCeil(id);KCF=kcFloor(s,c,id);
-  for(var g=0;g<200;g++){var v=volSets(s,c,id),over=VPAT.filter(function(p){return v[p]>cap[p]||((p==="legs"||p==="hinge")&&kcc&&v[p]>0&&v.legs+v.hinge>kcc);});if(!over.length)break;
-    var best=null;U.forEach(function(x){if(x.no)return;var ps={};x.its.forEach(function(it){var p=itPat(it);ps[p]=(ps[p]||0)+1;});
-      if(!Object.keys(ps).every(function(p){return over.indexOf(p)>=0&&bandLoOK(cap,v,p,ps[p]);})||cur(x)<=2)return;
-      var lh=(ps.legs||0)+(ps.hinge||0);if(lh&&u.legs+u.hinge+v.legs+v.hinge-lh<10)return;
-      if(!best||x.pr<best.pr||(x.pr===best.pr&&x.i>best.i))best=x;});
-    if(best){var o=best.r?best.b.tr:best.its[0].ts,n=cur(best)-1;if(best.r)best.b.tr=n;else best.its[0].ts=n;
-      /* The 60–90 min frame stays the hard limit (concept 5.3) and a leg session stays one (≥ 6 leg sets, A-009). */
-      if((!D.short&&est()<bfLo())||(legKeep(id,lg0)&&legSets(s,c,id)<6)||kcLow(s,c,id,v)){if(best.r)best.b.tr=o;else best.its[0].ts=o;best.no=1;}else ch=true;continue;}
-    /* A-026: an exercise of a full pattern outside the emphasis block (circuits mix patterns, so their rounds cannot be cut
-       for one of them) swaps for a pattern-free one of the same body area and the same sets: rear delts for a pull,
-       lateral raises for a push, hip abduction, adductors or shins for legs and hinge. Same order as the cuts. Only for a
-       real surplus: the 7 days with today's session would go over the band upper limit, not just over the fair share. */
-    if(bandSwap(s,c,id,cap,v,over,est,lg0)||bandDrop(s,c,id,cap,v,over,est,lg0)){ch=true;continue;}
-    /* Before dropping: an emphasis exercise of a full pattern swaps for one whose pattern has room (same time, fewer sets
-       of the full pattern), e.g. a split squat for a kickback once hinge is full. */
-    var sw=lb?lb.items.filter(function(it){var p=itPat(it);return !(it.anc&&!it.gan)&&!isFavIt(it)&&!it.sw&&p&&over.indexOf(p)>=0&&!grpLast(s,it);}).pop():null;
-    if(sw&&lb.more){var r3=setsOf(sw,lb,c,id),nx=null;/* A-027: an exercise of a pattern with room goes before a pattern-free one. */[1,0].some(function(pp){return lb.more.some(function(m){var p=itPat(m);if(curVar(m,LOC())>=0&&!sesHas(s,m,sw)&&(pp?(p&&over.indexOf(p)<0&&v[p]+r3<=cap[p]):!p)){nx=m;return true;}});});
-      var lh3=nx&&(itPat(sw)==="legs"||itPat(sw)==="hinge")&&!(itPat(nx)==="legs"||itPat(nx)==="hinge")?r3:0;
-      if(nx&&bandLoOK(cap,v,itPat(sw),r3)&&(!lh3||u.legs+u.hinge+v.legs+v.hinge-lh3>=10)){
-        var its0=lb.items,more0=lb.more,tsS=sw.ts,tsN=nx.ts,e0=est();nx.ts=sw.ts;delete sw.ts;
-        lb.items=lb.items.map(function(it){return it===sw?nx:it;});lb.more=lb.more.filter(function(m){return m!==nx;}).concat([sw]);
-        /* a swap of the same sets only fails the time floor when it makes the session shorter */
-        if((!D.short&&est()<bfLo()&&est()<e0)||(legKeep(id,lg0)&&legSets(s,c,id)<6)||kcLow(s,c,id,v)){lb.items=its0;lb.more=more0;sw.ts=tsS;nx.ts=tsN;}else{nx.sw=1;nx.sx=sw.opts[curVar(sw,LOC())].n;nx.sxr="w";ch=true;}
-        sw.sw=1;continue;}}
-    var drop=lb?lb.items.filter(function(it){var p=itPat(it);return !(it.anc&&!it.gan)&&!isFavIt(it)&&p&&over.indexOf(p)>=0;}).pop():null;
-    if(drop&&lb.items.length>1){var r2=rounds(lb,c,id),lh2=(itPat(drop)==="legs"||itPat(drop)==="hinge")?r2:0;if((lh2&&u.legs+u.hinge+v.legs+v.hinge-lh2<10)||!bandLoOK(cap,v,itPat(drop),r2))break;
-      var keep=lb.items;lb.items=lb.items.filter(function(it){return it!==drop;});
-      if((!D.short&&est()<bfLo())||(legKeep(id,lg0)&&legSets(s,c,id)<6)||kcLow(s,c,id,v)){lb.items=keep;break;}
-      lb.more=[drop].concat(lb.more||[]);lb.vcut=1;ch=true;continue;}
-    break;}
+  function legOK(){return !(legKeep(id,lg0)&&legSets(s,c,id)<6);}
+  /* a mixed circuit gives a round only while each of its patterns with room keeps its band floor over the 7 days (bandLo, ⅔ doctrine A-059) */
+  function loOK(x,v){var n={};x.its.forEach(function(it){var p=itPat(it);n[p]=(n[p]||0)+1;});return Object.keys(n).every(function(p){return v[p]>cap[p]||cap._u[p]+v[p]-n[p]>=bandLo(p,accNow());});}
+  for(var g=0;g<200;g++){var v=volSets(s,c,id),over=VPAT.filter(function(p){return v[p]>cap[p];});if(!over.length)break;
+    var best=null,mix=null;U.forEach(function(x){if(x.no||cur(x)<=2)return;var all=x.its.every(function(it){return over.indexOf(itPat(it))>=0;});
+      if(all){if(!best||x.pr<best.pr||(x.pr===best.pr&&x.i>best.i))best=x;}
+      else if(x.r&&x.its.some(function(it){return over.indexOf(itPat(it))>=0;})&&loOK(x,v)&&(!mix||x.pr<mix.pr||(x.pr===mix.pr&&x.i>mix.i)))mix=x;});
+    if(!best&&over.indexOf("core")>=0&&s.ab){var ab0=s.ab,ar=ab0.rounds,am=ab0.mini;if(am)s.ab=null;else{ab0.rounds=4;ab0.mini=true;}ch=true;continue;}
+    best=best||mix;if(!best)break;
+    var o=best.r?best.b.tr:best.its[0].ts,n=cur(best)-1;if(best.r)best.b.tr=n;else best.its[0].ts=n;
+    if(!legOK()){if(best.r){if(o==null)delete best.b.tr;else best.b.tr=o;}else{if(o==null)delete best.its[0].ts;else best.its[0].ts=o;}best.no=1;}else ch=true;}
   return ch;}
-var BSWAP={pull:["Reverse fly machine","Cable face pulls","Bent-over dumbbell reverse fly","Band face pulls","Band pull-aparts","Prone T-raises","Prone Y-Raises"],
-  push:["Cable lateral raises","Dumbbell lateral raises","Band lateral raises","Scapula Push-Ups Plus"],
-  legs:["Abductor machine","Lateral band walks","Copenhagen Plank","Wall tibialis raises","Side-lying leg raises"],
-  hinge:["Abductor machine","Banded hip abduction","Lateral band walks","Copenhagen Plank","Fire hydrants"],core:[]};
-/* A-032 (M-4): at most 1 band swap per session, never the first exercise of a main block, never a basic exercise of a stage
-   (BASEK), sets are cut first (bandFit), and the swap brings no function the session already has (e.g. abduction twice). */
-var BASEK=/^(fav_|mx_)?(mu_neg|a_expu|a2_wpu|b2_sw|c_pu|c_dip|l_sq|c_rdl|g_ht|g_rdl|b_gl|a_sbd|a2_dtp|b2_dl|h_pull|h_pu|h_sq)$/;
 var FUNX=[["abd",/abduct|band walks?|fire hydrants?|side-lying leg raises|clamshells?/i],["add",/adduct|copenhagen/i],["rear",/reverse fl|rear delt|pull-aparts?|t-raises?/i],["fp",/face pulls?/i],["lat",/lateral raises?/i],["tib",/tibialis|shin/i],["sa",/serratus|scapula push-ups plus/i]];
 function funOf(n){for(var i=0;i<FUNX.length;i++)if(FUNX[i][1].test(n))return FUNX[i][0];return "";}
 /* A-059: no exercise and no function twice in a session (outside warm-up/cool-down): every step that brings an exercise in
@@ -2570,7 +2394,7 @@ function planDedup(s){var loc=LOC(),L=[],cat=null,n0=0;
         m.tsv={t:tk,tvo:t0.tvo?1:0,n:t0.opts[0].n};m.c="Set 1 is your trial: max clean reps, it counts for trial and goal"+(lt!=null?" (last trial "+lt+")":"")+"."+(m.c?" · "+m.c:"");swapIn(oth,m);drop(tst,"tsg");continue;}
       var lose=ddFix(x.it,x.b)?(ddFix(y.it,y.b)?null:y):x;if(lose)yieldIt(lose);}}
   return n0;}
-/* A-061 (I-51): where planDedup (it.ddv, it.ddx) or a sesHas step (band swap it.bx, emphasis/goal swaps it.sx) replaced
+/* A-061 (I-51): where planDedup (it.ddv, it.ddx) replaced
    an exercise, the item says "Instead of <name>" and Swap is back: it.swa = the forms Swap may offer – available, the
    same pattern as the shown form and none that would bring an exercise, function or form in twice (sesHas). A Swap
    choice (D.vr) of a replaced item counts when it is in that list. Every other item's Swap skips doubling forms too;
@@ -2578,181 +2402,16 @@ function planDedup(s){var loc=LOC(),L=[],cat=null,n0=0;
 function swapOpts(s){var loc=LOC(),ch=false;
   function cp(it,f){var t={};Object.keys(it).forEach(function(k){t[k]=it[k];});if(f===undefined)delete t.fx;else t.fx=f;return t;}
   s.blocks.forEach(function(b){if(b.warm||b.cool||b.add||b.rehab||(D.short&&b.p>1))return;b.items.forEach(function(it){if(it.gone||it.test||it.kx)return;var cur=curVar(it,loc);if(cur<0)return;
-    if(it.sx&&s.blocks.some(function(x){return x.items.some(function(y){return y!==it&&!y.gone&&curVar(y,loc)>=0&&y.opts[curVar(y,loc)].n===it.sx;});})){delete it.sx;delete it.sxr;}
-    var rp=it.ddv||it.ddx||it.bx,base=it.fx==null?avail(it,loc):(rp?avail(cp(it),loc):null);if(!base)return;
+    var rp=it.ddv||it.ddx,base=it.fx==null?avail(it,loc):(rp?avail(cp(it),loc):null);if(!base)return;
     var pt=itPat(it,cur),ok=base.filter(function(i){return i===cur||(itPat(it,i)===pt&&!sesHas(s,cp(it,i),it));});
     if(it.fx!=null){var pf=D.vr[loc+"|"+vkey(it)];if(pf!==cur&&ok.indexOf(pf)>=0){it.fx=pf;ch=true;}}
     it.swa=ok;});});
   return ch;}
-function bandSwap(s,c,id,cap,v,over,est,lg0){var u=cap._u,loc=LOC(),used={},keys={},fun={},C=[],cat=null,nsw=0;
-  s.blocks.forEach(function(b){b.items.forEach(function(it){var q=curVar(it,loc);if(q>=0){used[it.opts[q].n]=1;if(!b.warm&&!b.cool){var f=funOf(it.opts[q].n);if(f)fun[f]=1;}}if(it.k)keys[patKey(it.k)]=1;if(it.bx)nsw++;});});
-  if(nsw>=1)return false;
-  s.blocks.forEach(function(b,bi){if(b.warm||b.cool||b.add||b.trial||b.gx||b.skill||b.mu||b.hsb||b.lng||b.lowb||(D.short&&b.p>1))return;
-    var pr=b.acc?0:(b.legs?4:(b.fav?3:(b.p>1?1:2))),main=!b.acc&&!b.sh&&!b.fav,first=-1;b.items.forEach(function(x,q){if(first<0&&curVar(x,loc)>=0)first=q;});
-    b.items.forEach(function(it,ii){var p=itPat(it);if(!p||over.indexOf(p)<0||u[p]+v[p]<=vBand(p)[1]||it.anc||it.gx||it.add||it.bx||isFavIt(it)||curVar(it,loc)<0)return;
-      if((main&&ii===first)||BASEK.test(it.k||""))return;C.push({b:b,it:it,ii:ii,p:p,pr:pr,i:bi});});});
-  /* the one swap goes to the pattern with the biggest surplus over its band upper limit, then by the cut order */
-  var sur=function(p){return u[p]+v[p]-vBand(p)[1];};
-  C.sort(function(a,b){return sur(b.p)-sur(a.p)||a.pr-b.pr||b.i-a.i||b.ii-a.ii;});
-  for(var j=0;j<C.length;j++){var x=C[j],n0=setsOf(x.it,x.b,c,id),lh=(x.p==="legs"||x.p==="hinge")?n0:0;
-    if(!bandLoOK(cap,v,x.p,n0)||(lh&&u.legs+u.hinge+v.legs+v.hinge-lh<10))continue;
-    cat=cat||favCatalog();var pick=null;
-    BSWAP[x.p].some(function(nm){var y=cat[nm];if(!y||used[nm]||keys[patKey(y.it.k)]||(funOf(nm)&&fun[funOf(nm)])||isNever(nm)||painHit(nm)||y.it.f||y.it.iso||y.it.test||itPat(y.it)||!can(y.it.opts[y.v],loc))return false;pick=y;return true;});
-    if(!pick)continue;var n={};Object.keys(pick.it).forEach(function(k){n[k]=pick.it[k];});delete n.def;delete n.lv;delete n.up;n.fx=pick.v;n.bx=x.it.opts[curVar(x.it,loc)].n;n.bxk=x.it.k||"";n.bxf=x.ii===0;
-    if(!x.b.rounds)n.ts=n0;var old=x.b.items,e0=est();x.b.items=old.map(function(it){return it===x.it?n:it;});
-    if((!D.short&&est()<bfLo()&&est()<e0)||(legKeep(id,lg0)&&legSets(s,c,id)<6)||kcLow(s,c,id,v)){x.b.items=old;continue;}
-    return true;}
-  return false;}
-/* A-032: once the session's one swap is used, a real surplus (the 7 days with today over the band upper limit) leaves out
-   the last fitting exercise of the full pattern in a block outside the emphasis block (same rules as the swap: never the
-   first exercise of a main block, a basic exercise, anchor, goal anchor, favourite or addition; the block keeps 2
-   exercises; 60 min, leg session and the Legs & full body (KC) floor hold). It keeps its place (it.gone, it.bd = name for the hint). */
-function bandDrop(s,c,id,cap,v,over,est,lg0){var u=cap._u,loc=LOC(),C=[];
-  s.blocks.forEach(function(b,bi){if(b.warm||b.cool||b.add||b.trial||b.gx||b.skill||b.mu||b.hsb||b.lng||b.lowb||(D.short&&b.p>1))return;
-    var vis=b.items.filter(function(x){return curVar(x,loc)>=0;});if(vis.length<3)return;var main=!b.acc&&!b.sh&&!b.fav,first=b.items.indexOf(vis[0]);
-    b.items.forEach(function(it,ii){var p=itPat(it);if(!p||over.indexOf(p)<0||u[p]+v[p]<=vBand(p)[1]||it.anc||it.gx||it.add||it.bx||isFavIt(it)||curVar(it,loc)<0)return;
-      if((main&&ii===first)||BASEK.test(it.k||""))return;C.push({b:b,it:it,ii:ii,p:p,pr:b.acc?0:(b.legs?4:(b.fav?3:(b.p>1?1:2))),i:bi});});});
-  C.sort(function(a,b){return a.pr-b.pr||b.i-a.i||b.ii-a.ii;});
-  for(var j=0;j<C.length;j++){var x=C[j],n0=setsOf(x.it,x.b,c,id),lh=(x.p==="legs"||x.p==="hinge")?n0:0;
-    if(!bandLoOK(cap,v,x.p,n0)||(lh&&u.legs+u.hinge+v.legs+v.hinge-lh<10))continue;
-    var nm=x.it.opts[curVar(x.it,loc)].n;x.it.gone=1;
-    /* a leave-out may take the session a little under 60 min: the under-60 fill then adds what fits the band */
-    if((!D.short&&est()<bfLo()-(rdDay()===3?0:4))||(legKeep(id,lg0)&&legSets(s,c,id)<6)||kcLow(s,c,id,v)){delete x.it.gone;continue;}
-    x.it.bd=nm;return true;}
-  return false;}
-/* A-059 (control station): the 7-day peak of an emphasis/goal pattern stays at the band upper limit + 2 (tolerance rule
-   A-026) also in the volume block, whose +2 raises the weekly band, not the peak. Design, not trimming: the goal anchor
-   and the emphasis anchor stay; the companions of the pattern give way – one set at a time down to 2, then they swap for
-   an emphasis exercise of a pattern with room or a pattern-free one (never an exercise or function the session already
-   has), else they go. The time they leave is filled with work of patterns that have room (a circuit round, the full Core
-   Blitz, an emphasis exercise or favourite of another pattern); 60–90 min, legs + hinge ≥ 10, the leg session and the
-   floors of the other patterns (⅔ in the strength and skill blocks, bandLo) hold, else the step is undone. Legs and hinge
-   also look ahead: the session leaves every leg session of the week plan its floor (KCRES 4 sets, + 2 for a leg goal,
-   at most what it plans; A-061) inside the 7 days that will end on it, and it takes at most its share (cap) + 2. */
-var KCRES=4;
-/* A-061 (I-49): the look-ahead comes from the real week plan: every planned leg session (leg flag or Legs & full body (KC) with
-   legs/hinge planned) in the next 6 days, with the day it falls on and its planned sets. Without one in reach: no reserve.
-   Called at the start of S() (outside the week preview: the preview itself keeps the old fixed look-ahead, legPlan()
-   and a leg day 2 days on, so it never calls itself). */
-function legAhead(){var P=weekPlan(),out=[];for(var k=1;k<P.length&&k<=6;k++){var e=P[k];if(!e||e.pause||e.done||!(e.leg||e.id==="KC"||STR[e.id]||e.vs))continue;/* A-093: every planned session with sets (strength, deload/test, skill) keeps its floor (favourites, anchor), not only the leg sessions */var vs=e.vs||{};
-  if(VPAT.some(function(q){return (vs[q]||0)>0;}))out.push({k:k,vs:vs});}return out;}
-/* A-093 (control station 01.12.2026, A-026 word for word): core may reach only its upper limit, the others + 2 (emphasis/goal)
-   or + 4. */
-/* A-093: the 7-day peak counts every logged set of the last 6 days, also of sessions outside the band design (Skill session) */
+/* A-111 (D-16, tolerance of A-026): the one upper limit per 7 days – the band upper limit + 2 for an emphasis/goal pattern,
+   + 4 for the others, core none; the volume block's + 2 is left out (it raises the weekly band, not the limit). pgU counts
+   every logged set of the last 6 days, also of sessions outside the band design (Skill session). */
 function pgU(t){var u={};VPAT.forEach(function(q){u[q]=t[q];});D.logs.forEach(function(l){if(STR[l.id]||!l.vs||l.bl)return;var x=diff(l.d,TODAY);if(x<1||x>6)return;var w=logVs(l);VPAT.forEach(function(q){u[q]+=w[q]||0;});});return u;}
 function pkLim(p){var hot=vHot(p),hi=vBand(p)[1]-(hot&&accNow()==="vol"?2:0);return p==="core"?hi:hi+(hot?2:4);}
-/* A-106: peakGuard in named steps. What the steps share travels in one object G: the session and its frame (s, c, id, cap, est),
-   the sets of the last 6 days (u), the place (loc), the leg sets at the start (lg0), the time floor (lo), the patterns in their
-   order (hotP), the emphasis block (lb), the look-ahead (AH), the leg day's ceiling (kcc) and what the steps write: why (the floor
-   that stopped a step), legAdd (the undo of the leg exercise okFloors brought), stuck (patterns that could not come down) and ch.
-   Order and conditions are the old ones: per pattern over its peak pgBlitz (core), pgCands, pgItems (a set less, swap, leave
-   out), pgRound, pgAnchor, pgFavSet; pgTry runs one step with its floors (pgOkFloors, pgOkFl0) and the refill (pgRefill with
-   pgRefillSteps, kept by pgFits); pgAhead builds the look-ahead, pgOver says whether a pattern is over. */
-function pgVis(it,loc){return !it.gone&&curVar(it,loc)>=0;}
-function pgOkFl0(G,v,v0){var u=G.u,cap=G.cap;if(VPAT.some(function(q){return v[q]<v0[q]&&u[q]+v[q]<bandLo(q,accNow())&&v[q]<Math.round(bandLo(q,accNow())/cap._n[q]);})){G.why="band floor";return false;}
-    if(u.legs+u.hinge+v.legs+v.hinge<10&&v.legs+v.hinge<v0.legs+v0.hinge){G.why="legs + hinge 10";return false;}return true;}
-/* a session that has to stay a leg session keeps it with a leg exercise of the emphasis list (legs with room) instead of the hinge work */
-function pgOkFloors(G,v,v0){var s=G.s,c=G.c,id=G.id,u=G.u,loc=G.loc,lb=G.lb;G.legAdd=null;if(!pgOkFl0(G,v,v0))return false;if(!legKeep(id,G.lg0)||legSets(s,c,id)>=6)return true;
-    G.why="leg session 6";if(!lb||!lb.more)return false;var need=6-legSets(s,c,id),r=rounds(lb,c,id),j=-1;if(need>Math.min(r,4))return false;var n=Math.max(2,need);
-    lb.more.some(function(m,q){if(itPat(m)==="legs"&&curVar(m,loc)>=0&&!sesHas(s,m)&&u.legs+v.legs+n<=(vHot("legs")?pkLim("legs"):vBand("legs")[1])){j=q;return true;}});if(j<0)return false;
-    var m=lb.more.splice(j,1)[0],t0=m.ts;m.ts=Math.min(r,n);lb.items.push(m);G.legAdd=function(){lb.items.pop();if(t0==null)delete m.ts;else m.ts=t0;lb.more.splice(j,0,m);};
-    if(legSets(s,c,id)<6||!pgOkFl0(G,volSets(s,c,id),v0)){G.legAdd();G.legAdd=null;return false;}return true;}
-/* look ahead (A-061, I-49): every leg session of the week plan k days on (k = 1–6) keeps its floor of legs and hinge –
-     KCRES 4 sets, + 2 for a leg goal, at most what it plans of that pattern – inside the 7 days that will end on it:
-     logs 1 … 6−k days old + today + that floor. No planned leg session in reach: no reserve. The week preview keeps the
-     old fixed look-ahead (legPlan(), a leg day 2 days on). */
-function pgAhead(G){var s=G.s;var AH=s._lka||(WK.sim&&legPlan()?[{k:2,vs:null}]:[]),ub=[];for(var x0=0;x0<6;x0++)ub.push(vsZero());
-  D.logs.forEach(function(l){if(!(STR[l.id]||l.vs)||l.bl)return;var x=diff(l.d,TODAY);if(x<1||x>5)return;var w=logVs(l);if(w)VPAT.forEach(function(q){ub[x][q]+=w[q]||0;});});
-  var flr=function(q){return KCRES+(goalPat()===q?2:0);};
-  AH.forEach(function(a){a.u=vsZero();for(var x=1;x<=6-a.k;x++)VPAT.forEach(function(q){a.u[q]+=ub[x][q];});a.r=function(q){return a.vs?Math.min(flr(q),a.vs[q]||0):flr(q);};});
-  return AH;}
-/* A-093: the reserve of the planned sessions holds for every pattern (sessions of the week plan with their planned sets); the
-     fixed look-ahead of the week preview and the cap + 2 stay with the emphasis/goal legs and hinge */
-function pgOver(G,q,v){var u=G.u,cap=G.cap,AH=G.AH;if(u[q]+v[q]>pkLim(q))return true;var lh=vHot(q)&&(q==="legs"||q==="hinge");if(lh&&v[q]>cap[q]+2)return true;
-    return AH.some(function(a){if(!a.vs&&!lh)return false;var r=0;AH.forEach(function(b){if(b.k<=a.k&&(b.vs||lh))r+=b.r(q);});return a.r(q)>0&&a.u[q]+v[q]+r>pkLim(q);});}
-/* A-093: what the refill brings keeps a session after Legs & full body (KC) under the leg day's legs + hinge (kcCeil, A-032) */
-function pgFits(G,v,v0){var kcc=G.kcc;return VPAT.every(function(q){return v[q]<=v0[q]||!pgOver(G,q,v);})&&(!kcc||v.legs+v.hinge<=Math.max(kcc,v0.legs+v0.hinge));}
-/* fill the time with work of patterns that have room; each step kept only if it stays ≤ 90 min and inside the peak */
-function pgRefillSteps(G){var s=G.s,c=G.c,id=G.id,cap=G.cap,est=G.est,u=G.u,loc=G.loc,lo=G.lo,lb=G.lb,vis=G.vis;
-  return [
-      function(){if(s.ab&&s.ab.mini&&(id!=="CH"||!D.skills.mu)){var a={r:s.ab.rounds,m:s.ab.mini};s.ab.rounds=8;s.ab.mini=false;return function(){s.ab.rounds=a.r;s.ab.mini=a.m;};}},
-      function(){var b=s.blocks.filter(function(x){if(!x.rounds||x.lowb||x.warm||x.cool||x.acc||x.gx||x.skill||x.trial||x.mu||x.hsb||x.lng||x.add)return false;var r=rounds(x,c,id);if(r>=3)return false;var v=volSets(s,c,id);
-        return x.items.filter(vis).every(function(it){var p=itPat(it);return !p||v[p]+1<=Math.max(cap[p],0)||(!vHot(p)&&u[p]+v[p]+1<=vBand(p)[1]);});})[0];if(!b)return;var r0=b.rounds,t0=b.tr,r=rounds(b,c,id)+1;b.rounds=[r,r];delete b.tr;return function(){b.rounds=r0;if(t0!=null)b.tr=t0;};},
-      function(){if(!lb||!lb.more||lb.items.filter(vis).length>=4)return;var v=volSets(s,c,id),j=-1;lb.more.some(function(m,q){var p=itPat(m);if(curVar(m,loc)>=0&&!sesHas(s,m)&&(!p||(!vHot(p)&&u[p]+v[p]+2<=vBand(p)[1])||(vHot(p)&&u[p]+v[p]+2<=pkLim(p)))){j=q;return true;}});if(j<0)return;
-        var m=lb.more.splice(j,1)[0];m.ts=2;lb.items.push(m);return function(){lb.items.pop();delete m.ts;lb.more.splice(j,0,m);};},
-      /* one set more for an emphasis companion of a pattern with room (or none), up to the block's rounds and 4 */
-      function(){if(!lb)return;var r=rounds(lb,c,id),v=volSets(s,c,id),x=lb.items.filter(function(it){var p=itPat(it);if(!vis(it)||it.anc||it.gx||setsOf(it,lb,c,id)>=Math.min(r,4))return false;return !p||(!vHot(p)&&(id==="KC"||(p!=="legs"&&p!=="hinge"))&&u[p]+v[p]+1<=vBand(p)[1]);})[0];
-        if(!x)return;var t0=x.ts;x.ts=setsOf(x,lb,c,id)+1;return function(){if(t0==null)delete x.ts;else x.ts=t0;};},
-      /* one round more for a pure accessory or shoulder block (no pattern), up to 3 */
-      /* one set more for a pure accessory or shoulder exercise (no pattern), up to 3 */
-      function(){var x=null;s.blocks.some(function(b){if(!(b.acc||b.sh)||b.rounds)return false;return b.items.some(function(it){if(vis(it)&&!itPat(it)&&setsOf(it,b,c,id)<3){x={b:b,it:it};return true;}});});if(!x)return;
-        var t0=x.it.ts;x.it.ts=setsOf(x.it,x.b,c,id)+1;return function(){if(t0==null)delete x.it.ts;else x.it.ts=t0;};},
-      function(){var b=s.blocks.filter(function(x){return (x.acc||x.sh)&&x.rounds&&rounds(x,c,id)<3&&x.items.filter(vis).length&&x.items.filter(vis).every(function(it){return !itPat(it);});})[0];if(!b)return;
-        var r0=b.rounds,t0=b.tr,r=rounds(b,c,id)+1;b.rounds=[r,r];delete b.tr;return function(){b.rounds=r0;if(t0!=null)b.tr=t0;};},
-      function(){var b=s.blocks.filter(function(x){return x.fav&&x.more&&x.more.length&&x.items.length<6;})[0];if(!b)return;var v=volSets(s,c,id),j=-1;b.more.some(function(m,q){var p=itPat(m);if(!sesHas(s,m)&&(!p||u[p]+v[p]+3<=(vHot(p)?pkLim(p):vBand(p)[1]))){j=q;return true;}});if(j<0)return;
-        var m=b.more.splice(j,1)[0];b.items.push(m);return function(){b.items.pop();b.more.splice(j,0,m);};}].concat(LOC()==="g"?fillSteps(s,c,id,cap):[]);/* A-093: then the base fill */}
-function pgRefill(G){var s=G.s,c=G.c,id=G.id,est=G.est,lo=G.lo,steps=pgRefillSteps(G);
-    for(var g=0;g<6&&est()<lo;g++){var any=false;for(var j=0;j<steps.length&&est()<lo;j++){var vb=volSets(s,c,id),un=steps[j]();if(!un)continue;if(est()>DURMAX||!pgFits(G,volSets(s,c,id),vb))un();else any=true;}if(!any)break;}
-    return est()>=lo;}
-/* one step of the peak: applied, then the floors and the time frame decide; undone when one of them breaks */
-function pgTry(G,apply,undo){var s=G.s,c=G.c,id=G.id,est=G.est,lo=G.lo;var v0=volSets(s,c,id),e0=est();apply();var v1=volSets(s,c,id);if(!pgOkFloors(G,v1,v0)){undo();return false;}var la=G.legAdd;
-      if(est()>DURMAX||((est()<lo&&est()<e0)&&!pgRefill(G))){G.why=est()>DURMAX?"90 min":"60 min";if(la)la();undo();return false;}return true;}
-/* A-093: core first gives its Core Blitz: full → compact → none */
-function pgBlitz(G){var s=G.s;var ab0=s.ab,ar=ab0.rounds,am=ab0.mini;return pgTry(G,function(){if(am)s.ab=null;else{ab0.rounds=4;ab0.mini=true;}},function(){s.ab=ab0;ab0.rounds=ar;ab0.mini=am;});}
-/* the companions of p, emphasis block first, then single exercises of the other blocks (circuits keep their rounds) */
-function pgCands(G,p){var s=G.s,c=G.c,id=G.id,cap=G.cap,est=G.est,u=G.u,loc=G.loc,lo=G.lo,lb=G.lb,vis=G.vis;
-    var C=[];s.blocks.forEach(function(b,bi){if(b.warm||b.cool||b.add||b.trial||b.gx||b.skill||b.mu||b.hsb||b.lng||(D.short&&b.p>1))return;var cir=b.rounds&&!b.lowb,fv=-1;b.items.forEach(function(x,q){if(fv<0&&vis(x))fv=q;});
-      /* A-093: favourites give sets too (floor 2), last; in their own block they may take turns: swap or leave out for a day with room */
-      b.items.forEach(function(it,ii){var fv0=isFavIt(it);if(!vis(it)||itPat(it)!==p||(it.anc&&!it.gan)||it.gx||it.add||it.f||it.iso||it.test)return;if(cir&&!b.fav&&!b.acc&&(ii===fv||BASEK.test(it.k||"")||b.items.filter(vis).length<3))return;C.push({b:b,it:it,pr:fv0?3:(b.lowb?0:(cir?2:1)),i:bi,cir:cir&&!b.fav,fav:fv0});});});
-    C.sort(function(a,b){return a.pr-b.pr||setsOf(b.it,b.b,c,id)-setsOf(a.it,a.b,c,id)||b.i-a.i;});
-    return C;}
-/* A-088 (D-10): favourites never leave: the other exercises and circuits of p give first, a favourite only gives sets down
-       to 2 (after the anchor's extra set); if that is not enough the peak stays with the note "favourite" */
-function pgItems(G,p,v,C){var s=G.s,c=G.c,id=G.id,cap=G.cap,est=G.est,u=G.u,loc=G.loc,lo=G.lo,lb=G.lb,vis=G.vis;
-    for(var j=0;j<C.length;j++){var x=C[j],n0=setsOf(x.it,x.b,c,id),t0=x.it.ts;if(x.fav)continue;
-      /* 1 one set less (floor 2) */
-      if(!x.cir&&n0>2&&pgTry(G,function(){x.it.ts=n0-1;},function(){if(t0==null)delete x.it.ts;else x.it.ts=t0;}))return true;
-      /* 2 swap for an emphasis exercise of a pattern with room, else a pattern-free one */
-      if((x.b.lowb&&!x.fav||x.b.fav)&&x.b.more){var nx=null;/* a favourite swaps only for another favourite (they take turns) */[1,0].some(function(pp){return x.b.more.some(function(m){var q=itPat(m);if(curVar(m,loc)>=0&&!sesHas(s,m,x.it)&&(pp?(q&&q!==p&&u[q]+v[q]+n0<=(vHot(q)?pkLim(q):vBand(q)[1])):!q)){nx=m;return true;}});});
-        if(nx){var its0=x.b.items,more0=x.b.more,tn=nx.ts;if(pgTry(G,function(){nx.ts=n0;x.b.items=its0.map(function(it){return it===x.it?nx:it;});x.b.more=more0.filter(function(m){return m!==nx;}).concat([x.it]);nx.sw=1;nx.sx=x.it.opts[curVar(x.it,loc)].n;nx.sxr="w";},
-          function(){x.b.items=its0;x.b.more=more0;if(tn==null)delete nx.ts;else nx.ts=tn;delete nx.sw;delete nx.sx;delete nx.sxr;}))return true;}}
-      /* 3 it goes (the block keeps another exercise) */
-      if((x.b.items.filter(vis).length>=2||(x.fav&&x.b.fav))&&!grpLast(s,x.it)&&pgTry(G,function(){x.it.gone=1;x.it.pkd=1;},function(){delete x.it.gone;delete x.it.pkd;}))return true;}
-    return false;}
-/* A-093: a circuit that holds p gives a round (floor 2) when its items could not give */
-function pgRound(G,p){var s=G.s,c=G.c,id=G.id,cap=G.cap,est=G.est,u=G.u,loc=G.loc,lo=G.lo,lb=G.lb,vis=G.vis;
-    return s.blocks.some(function(b){if(!b.rounds||b.lowb||b.fav||b.warm||b.cool||b.add||b.trial||b.gx||b.skill||b.mu||b.hsb||b.lng||(D.short&&b.p>1))return false;
-      if(!b.items.some(function(it){return vis(it)&&itPat(it)===p;}))return false;var r=rounds(b,c,id),t0=b.tr;if(r<=2)return false;
-      return pgTry(G,function(){b.tr=r-1;},function(){if(t0==null)delete b.tr;else b.tr=t0;});});}
-/* last: the emphasis anchor stays, but gives an extra set back (never under 3; the goal anchor is never cut) */
-function pgAnchor(G,p){var s=G.s,c=G.c,id=G.id,cap=G.cap,est=G.est,u=G.u,loc=G.loc,lo=G.lo,lb=G.lb,vis=G.vis;
-    var an=lb.items.filter(function(it){return vis(it)&&it.anc&&!it.gan&&!it.gx&&itPat(it)===p&&setsOf(it,lb,c,id)>3;})[0];
-      if(an){var x={it:an},a0=an.ts,na=setsOf(an,lb,c,id),v0=volSets(s,c,id),e0=est();an.ts=na-1;var okA=pgOkFloors(G,volSets(s,c,id),v0),la=G.legAdd;if(!okA||((est()<lo&&est()<e0)&&!pgRefill(G))){if(okA&&la)la();if(a0==null)delete an.ts;else an.ts=a0;}else return true;}
-    return false;}
-/* a favourite gives sets down to 2 (it.pkf), after everything else */
-function pgFavSet(G,C){var s=G.s,c=G.c,id=G.id;
-    return C.some(function(x){if(!x.fav||x.cir)return false;var n0=setsOf(x.it,x.b,c,id),t0=x.it.ts,f0=x.it.pkf;if(n0<=2)return false;
-      return pgTry(G,function(){x.it.ts=n0-1;x.it.pkf=1;},function(){if(t0==null)delete x.it.ts;else x.it.ts=t0;if(f0)x.it.pkf=f0;else delete x.it.pkf;});});}
-function peakGuard(s,c,id,cap,est){var loc=LOC(),G={s:s,c:c,id:id,cap:cap,est:est,u:pgU(cap._u),loc:loc,lg0:legSets(s,c,id),ch:false,lo:D.short?0:bfLo(),why:"",legAdd:null,stuck:{}};
-  /* A-093 (F-2): every pattern has its peak, emphasis/goal patterns first; favourites and fixed load items (EMOM, base
-     blocks: they count in volSets, never cut) take part. s.pkx[p] names the floor that stopped a peak (60 min, 2 sets,
-     legs + hinge 10, leg session 6, band floor) – the only accepted reason for a peak over the limit. */
-  G.hotP=VPAT.filter(function(p){return vHot(p);}).concat(VPAT.filter(function(p){return !vHot(p);}));
-  G.vis=function(it){return pgVis(it,loc);};
-  G.lb=s.blocks.filter(function(b){return b.lowb;})[0];
-  G.AH=pgAhead(G);G.kcc=kcCeil(id);
-  for(var g=0;g<40;g++){var v=volSets(s,c,id),p=G.hotP.filter(function(q){return !G.stuck[q]&&pgOver(G,q,v);})[0];if(!p)break;G.why="";
-    var done=false;
-    if(p==="core"&&s.ab)done=pgBlitz(G);
-    var C=pgCands(G,p);
-    if(!done)done=pgItems(G,p,v,C);
-    if(!done)done=pgRound(G,p);
-    if(!done&&G.lb)done=pgAnchor(G,p);
-    if(!done)done=pgFavSet(G,C);
-    if(!done&&!G.why&&s.blocks.some(function(b){return b.items.some(function(it){return G.vis(it)&&isFavIt(it)&&itPat(it)===p;});}))G.why="favourite";
-    if(!done){G.stuck[p]=G.why||"2 sets";continue;}G.ch=true;}
-  var sk=Object.keys(G.stuck).filter(function(q){return pgOver(G,q,volSets(s,c,id));});if(sk.length){s.pkx={};sk.forEach(function(q){s.pkx[q]=G.stuck[q];});}else delete s.pkx;
-  return G.ch;}
 function legLog(l){return l.lg!=null?!!l.lg:(l.id==="KC"||l.id==="HO");}
 function ago(n){return n===Infinity?"still to do":(n===1?"was yesterday":"last done "+n+" days ago");}
 function cap(n){return n===Infinity?21:Math.min(n,21);}
@@ -3049,13 +2708,10 @@ function itemHTML(it,id,dy,loc,b,c,sid,last){
   h+='<label class="n" for="c'+id+'">'+((D.fav||[]).indexOf(o.n)>=0?'<span class="fvs" aria-label="favourite">★ </span>':'')+esc(o.n)+'</label>';
   if(it.nh) h+='<div class="c muted nxn">On your never list, but it is your goal exercise and has no equivalent here. Change the goal under More to drop it.</div>';
   if(it.nx) h+='<div class="c muted nxn">Instead of '+esc(it.nx)+' · '+esc(W("never")).toLowerCase()+'</div>';
-  if(it.bx) h+='<div class="c muted nxn">Instead of '+esc(it.bx)+' · enough of these sets this week</div>';
   if(it.px) h+='<div class="c muted nxn">Instead of '+esc(it.px)+' · pain-free choice</div>';
   if(it.tgx) h+='<div class="c muted nxn ddn">Instead of '+esc(it.tgx)+' (partner\'s plan)</div>';
   if(it.gyx) h+='<div class="c muted nxn gyn">Instead of '+esc(it.gyx)+' · not in '+esc(gymName()||"this gym")+'</div>';
   if(it.ddv||it.ddx) h+='<div class="c muted nxn ddn">Instead of '+esc(it.ddv||it.ddx)+' · already in this session</div>';
-  if(it.pkf) h+='<div class="c muted nxn pkf">'+esc(W("fopk"))+'</div>';/* A-088 (D-10): a favourite shortened at its 7-day peak */
-  if(it.sx&&!it.bx) h+='<div class="c muted nxn ddn">Instead of '+esc(it.sx)+' · '+(it.sxr==="v"?"your vow takes these sets":"enough of these sets this week")+'</div>';
   if(sk) return h+'<div class="c">'+(pain?(it.add?"Hidden today: your pain filter is on.":"Skipped because of pain."):"Skipped today.")+(pain?'':' <button type="button" class="lnk" data-a="skip" data-id="'+id+'">Undo</button>')+'</div></div></div>';
   h+='<div class="tg">'+esc(tg)+'</div>';
   var wu=wuSets(it,v); if(wu&&typeof wu[0][0]==="string"&&wu[0][0]) h+='<div class="c gold kgfirst">Pick a weight you could lift about 12 times. Warm up with 2 lighter sets first.</div>';
@@ -3131,13 +2787,13 @@ function msHTML(idm,ids,m,attr){var p=msPair(m);return '<label for="'+idm+'">Tim
 function pace(l){return mss(l.min/l.km)+"/km";}
 /* A-088 (focus choice, Captain 01./02.12.2026): at the gym the session list becomes the quick question Recommended · Legs ·
    Upper body · Full body (today only, day().fo = l/u/f). Every choice is a normal unit built by S(id) – same pipeline
-   (design, base fill, band, peakGuard, legAhead) and the same unit id in the log (KA/KB/KC), so rhythm, cycle and chGap stay
+   (design, band) and the same unit id in the log (KA/KB/KC), so rhythm, cycle and chGap stay
    right; the log carries fo. Legs = Legs & full body (KC) without upper-body work (legs, hinge, calves, ab-/adductors, core);
    Upper body = the more due of KA/KB (rule of chAB) without hinge work and without the leg block, unless the week still
    needs its leg sessions (then the short leg block stays, with a hint); Full body = KC as it is. Sources: split and full-body
    training are equal at equal volume (Ramos-Campo et al., J Strength Cond Res 2024); every muscle group ≥ 2× a week
    (Schoenfeld et al., Sports Med 2016). A warning is a hint only, never a block. */
-var FOV={l:"Legs",u:"Upper body",f:"Full body"},FOC="",FOFL=false,FOPAT={l:["legs","hinge"],u:["pull","push"],f:["legs","hinge","pull","push"]};
+var FOV={l:"Legs",u:"Upper body",f:"Full body"},FOC="",FOPAT={l:["legs","hinge"],u:["pull","push"],f:["legs","hinge","pull","push"]};
 function foId(fo,s){if(fo!=="u")return "KC";var h=hist(s||TODAY);return cap(h.KA)>=cap(h.KB)?"KA":"KB";}
 function foDay(dy){dy=dy||day();return D.loc==="g"&&typeof dy.fo==="string"&&own(FOV,dy.fo)&&!(dy.ex&&own(EXA,dy.ex))&&!(dy.tg&&tgOn())?dy.fo:"";}
 /* the focus that acts on a build of id today (the week preview sees it for today only: later days have no choice) */
@@ -3344,10 +3000,10 @@ function plStep(g,c,best){/* progress is measured against the value at the last 
   if(!g.pm&&g.np>=3&&plAge(g)>=21){if(loadHigh())g.pm="e";else{g.pm="s";g.pz=TODAY;delete g.pk;}}
   else if(g.pm&&g.pm!=="v"&&g.np>=6&&plAge(g)>=42)g.pm="v";}
 function platHTML(){var g=D.goal;if(g?holdOn(goalArea()):holdOn("str"))return "";if(!g){var ng=plNoGoal();if(!ng)return "";
-    var tn=ng.pm==="e"?"Take an easy week first: More → "+W("easy")+".":(ng.pm==="s"?"Its movement gets 2 extra sets a week for the next 3 weeks.":"Swap the variation of "+ng.n+" for a while.");
+    var tn=ng.pm==="e"?"Take an easy week first: More → "+W("easy")+".":(ng.pm==="s"?"Keep its weekly sets for 3 more weeks with clean reps; if it still stands, the variation changes.":"Swap the variation of "+ng.n+" for a while.");
     return '<p class="gplat" role="status"><b>'+esc(W("plat"))+'</b> · '+esc(ng.n)+': '+ng.np+' checks without progress. '+esc(tn)+'</p>';}
   if(!GOALS[g.k]||!(g.np>=3)||!g.pm)return "";
-  var t=g.pm==="e"?"Take an easy week first: More → "+W("easy")+".":(g.pm==="s"?(goalPat()?"Your goal exercise gets 2 extra sets a week for 3 weeks.":(gRun()?"Your easy runs grow by about 10 % for the next 3 weeks, within your weekly limit.":"Add one more easy run a week for the next 3 weeks.")):(gRun()?"Change of form: your interval runs switch between short fast reps and longer brisk efforts for a while.":"Swap the variation of your goal exercise for a while."));
+  var t=g.pm==="e"?"Take an easy week first: More → "+W("easy")+".":(g.pm==="s"?(goalPat()?"Keep your goal exercise's weekly sets for 3 more weeks with clean reps; if it still stands, the variation changes.":(gRun()?"Your easy runs grow by about 10 % for the next 3 weeks, within your weekly limit.":"Add one more easy run a week for the next 3 weeks.")):(gRun()?"Change of form: your interval runs switch between short fast reps and longer brisk efforts for a while.":"Swap the variation of your goal exercise for a while."));
   return '<p class="gplat" role="status"><b>'+esc(W("plat"))+'</b> · '+g.np+' checks without progress. '+esc(t)+'</p>';}
 function goalCheck(lg){var g=D.goal;if(!g||!GOALS[g.k])return "";var c=goalCur(g.k),h=g.h||(g.h=[]),m="",best=goalBest(g);
   /* A-035 (N-11): a kg goal set without any history takes its start value from the first logs, so the first log can never
@@ -3606,7 +3262,7 @@ function vTrain(){
   var ch=function(a,v,on,t){return '<button type="button" class="chip'+(on?" on":"")+'" data-a="'+a+'"'+(v?' data-v="'+v+'"':'')+' aria-pressed="'+on+'">'+t+'</button>';};
   var h=back()+'<div class="chips trow" role="group" aria-label="Today\'s setup">'+ch("loc","g",D.loc==="g","Gym")+ch("loc","h",D.loc==="h","Home")+ch("short","",!!D.short,"Limited time")+ch("kit","",kon,esc(W("kit"))+(kon?" · "+esc(kitLabel()):""))+'<button type="button" class="chip'+(id==="EX"?" on":"")+'" data-a="exopen" aria-expanded="'+!!D._exAsk+'">'+esc(NAMES.EX)+'</button>'+gymChip()+'</div>'+kitHTML(kon)+gymPick()+exHTML(dy);
   var pnK=Object.keys(PAINN).filter(function(k){return pn[k];}),pnL=pnK.map(function(k){return PAINN[k];}),cbk=cbInfo(TODAY);
-  h+='<div class="hero"><span class="eyebrow">Week '+c.week+(dlWk(TODAY,c)?' · Deload':' · Block '+c.blk+' · '+accWord(accNow()))+(D.short?' · shortened':'')+(kon?' · '+esc(W("kit")):'')+(s.tg?' · Together':'')+'</span><h2>'+esc(NAMES[id])+'</h2>'+(id==="EX"?'<p class="exa"><b>'+esc(EXA[dy.ex])+'</b> · supersets of compound lifts, warm-up first, 5 min cool-down. <button type="button" class="lnk" data-a="exend">Back to plan</button></p>':'')+(Tt.fo?'<p class="exa foa"><b>'+esc(FOV[Tt.fo])+'</b> · your choice for today. <button type="button" class="lnk" data-a="foend">Back to plan</button></p>'+foWarn(Tt.fo).map(function(w){return '<p class="c gold fow" role="note">⚠ '+esc(w)+'</p>';}).join("")+(s.foLeg?'<p class="muted foleg">'+esc(W("foleg"))+'</p>':'')+(s.min<DURLO&&!D.short?'<p class="muted foshort">'+esc(W("foshort").replace("%",FOV[Tt.fo]))+'</p>':''):'')+'<p class="dur">⏱ ≈ '+s.min+' min'+(s.addMin?' <span class="muted">· with your additions</span>':'')+'</p>'+(s.min<DURMIN&&STR[id]&&id!=="EX"?'<p class="muted">A short one today. Nothing gets padded: shorter is fine.</p>':'')+(s.tg?'<p class="muted tgnote">Training your partner\'s session. <button type="button" class="lnk" data-a="tgend">Back to my plan</button></p>':'')+'<p>'+esc(s.goal)+'</p>'+(Tt.rec&&whyX(Tt.rec.why[0])?'<p class="muted">'+esc(whyX(Tt.rec.why[0]))+'</p>':'')+(STR[id]&&cbk.low?'<p class="c gold">'+esc(W("comeback"))+': fewer rounds, targets hold for now · session '+((cbk.n||0)+1)+' of 2</p>':'')+(pnL.length?'<p class="c gold">Rehab active: '+pnL.join(", ")+'</p><div class="chips">'+pnK.map(function(k){return '<button type="button" class="chip" data-a="healed" data-k="'+k+'">'+esc(W("healed"))+': '+PAINN[k]+'</button>';}).join("")+'</div>'+(painRun()?'<p class="muted">No runs are planned while the knee or ankle is on the list.</p>':''):'')+'</div>';
+  h+='<div class="hero"><span class="eyebrow">Week '+c.week+(dlWk(TODAY,c)?' · Deload':' · Block '+c.blk+' · '+accWord(accNow()))+(D.short?' · shortened':'')+(kon?' · '+esc(W("kit")):'')+(s.tg?' · Together':'')+'</span><h2>'+esc(NAMES[id])+'</h2>'+(id==="EX"?'<p class="exa"><b>'+esc(EXA[dy.ex])+'</b> · supersets of compound lifts, warm-up first, 5 min cool-down. <button type="button" class="lnk" data-a="exend">Back to plan</button></p>':'')+(Tt.fo?'<p class="exa foa"><b>'+esc(FOV[Tt.fo])+'</b> · your choice for today. <button type="button" class="lnk" data-a="foend">Back to plan</button></p>'+foWarn(Tt.fo).map(function(w){return '<p class="c gold fow" role="note">⚠ '+esc(w)+'</p>';}).join("")+(s.foLeg?'<p class="muted foleg">'+esc(W("foleg"))+'</p>':'')+(s.min<DURMIN&&!D.short?'<p class="muted foshort">'+esc(W("foshort").replace("%",FOV[Tt.fo]))+'</p>':''):'')+'<p class="dur">⏱ ≈ '+s.min+' min'+(s.addMin?' <span class="muted">· with your additions</span>':'')+'</p>'+(s.min<DURMIN&&STR[id]&&id!=="EX"?'<p class="muted">A short one today. Nothing gets padded: shorter is fine.</p>':'')+(s.tg?'<p class="muted tgnote">Training your partner\'s session. <button type="button" class="lnk" data-a="tgend">Back to my plan</button></p>':'')+'<p>'+esc(s.goal)+'</p>'+(Tt.rec&&whyX(Tt.rec.why[0])?'<p class="muted">'+esc(whyX(Tt.rec.why[0]))+'</p>':'')+(STR[id]&&cbk.low?'<p class="c gold">'+esc(W("comeback"))+': fewer rounds, targets hold for now · session '+((cbk.n||0)+1)+' of 2</p>':'')+(pnL.length?'<p class="c gold">Rehab active: '+pnL.join(", ")+'</p><div class="chips">'+pnK.map(function(k){return '<button type="button" class="chip" data-a="healed" data-k="'+k+'">'+esc(W("healed"))+': '+PAINN[k]+'</button>';}).join("")+'</div>'+(painRun()?'<p class="muted">No runs are planned while the knee or ankle is on the list.</p>':''):'')+'</div>';
   h+=readyHTML(id);
   if(D._nhMsg){h+='<p class="note" role="status">'+esc(D._nhMsg+" An equivalent for the same muscles takes its place; what you logged stays. Undo under More → My gyms.")+'</p>';D._nhMsg="";}
   if(D._nvMsg){h+='<p class="note" role="status">'+esc("“"+D._nvMsg+"” will not be suggested again. An equivalent for the same muscles takes its place. Bring it back under More.")+'</p>';D._nvMsg="";}
@@ -3866,7 +3522,7 @@ function owPick(o){var gmh=D.loc==="g"&&!kitOn()&&gymOn(),q=(D._addq||"").toLowe
    onboarding of a new user (no entries yet) and any time under More. Plain words, no theme wording. */
 function vGuide(){var sec=function(t,b){return '<div class="sec"><h3>'+t+'</h3>'+b+'</div>';},ul=function(a){return '<ul class="gd">'+a.map(function(x){return '<li>'+x+'</li>';}).join("")+'</ul>';};
   var h='<button type="button" class="lnk bk" data-tab="start">← Today</button><div class="hero"><span class="eyebrow">Getting started</span><h2>How this app works</h2><p>Read it once, change anything later under More. You can open this page again from there.</p></div><div class="card guide">';
-  h+=sec("1 · What it does",ul(["Every day it suggests one session of about 60–90 min: warm-up first, 5 min of cool-down at the end.","It plans from what you logged: your values, your week, your goal. Log your sets and it adapts.","Today shows the suggestion and your week; tap a day in the week strip to see what is planned."]));
+  h+=sec("1 · What it does",ul(["Every day it suggests one session that lasts as long as its work – about 45–90 min, never over 90: warm-up first, 5 min of cool-down at the end.","It plans from what you logged: your values, your week, your goal. Log your sets and it adapts.","Today shows the suggestion and your week; tap a day in the week strip to see what is planned."]));
   h+=sec("2 · Your data",ul(["Everything stays on this phone, in this browser. Nothing is sent anywhere.","So make a backup now and then (More → Data). Installed from the home screen? Use only that icon, the browser tab keeps its own data."])+'<button type="button" class="b" data-a="bkfile">Make a backup now</button>');
   h+=sec("3 · Settings",ul(["Focus, emphasis, skills and an optional goal decide what your sessions hold.","Gym or home, your equipment and fixed class days (e.g. kickboxing) shape the plan.","My gyms (More → Training): mark what a studio does not have, and every session uses only what is there.","The theme only changes looks and words."])+themeHTML("g")+'<button type="button" class="b" data-tab="mehr">Open all settings</button>');
   h+=sec("4 · Extras (off unless you switch them on)",ul(["Daily readiness check: tell the app you are tired and the session gets about a third fewer sets.","Weekly rest day, Other activity (classes, hikes), Easy week now.","Train together: share today's session as a text code; your partner gets the same exercises at their own level.","Hold: keep your level with less volume during busy weeks."]));
@@ -4000,7 +3656,7 @@ function TH(){if(D.pendingTheme){if(D.pendingTheme==="love"&&!loveOn())D.wantLov
 // Effective theme: a chosen but locked love theme (e.g. an old device before the new code is entered) stays in D.theme, but renders as templar.
 function thKey(){var k=own(THEMES,D.theme)?D.theme:"templar";return k==="love"&&!loveOn()?"templar":k;}
 var UIW={exp:"Deep strike",holdx:"Hold the line",obhi:"Welcome to the crusade.",kday:"Battle day",rdx:"Daily readiness check",rdq:"How fares the warrior today?",pause:"Stand down",resume:"Return to the crusade",paused:"Standing down",healed:"Wounds closed",comeback:"Return to arms",plat:"The vow stands still",goal:"Your vow",gset:"Swear a vow",gdone:"Vow fulfilled",gstep:"Vow milestone",orders:"Your orders for today",battle:"How hard was the battle?",oath:"Oath of induction",begin:"Begin the crusade",chron:"Chronicle",crusade:"Your crusade"};
-var UIX={i80:"Leg day first – Skill Trial on your next upper-body day.",legwk:"Both upper-body days of the week are done – today the leg day.",fwl:"Legs were trained hard yesterday – Upper body fits better today.",fwu:"Upper body was trained hard yesterday – Legs fit better today.",fwr:"A hard run yesterday – Upper body fits better today.",fwo:"A hard activity yesterday – Upper body fits better today.",fwk:"Kickboxing tomorrow – Upper body fits better today.",foleg:"Legs still due this week – a short leg block stays in.",fopk:"Shorter today – this pattern is near its weekly limit.",foshort:"% has had most of its sets this week – a shorter session today.",exp:"Express",holdx:"Hold",obhi:"Welcome.",kday:"Class day",rdx:"Daily readiness check",rdq:"How do you feel today?",pause:"Pause training",resume:"Resume training",paused:"Training paused",healed:"Healed",comeback:"Comeback",plat:"Plateau",goal:"Goal",gset:"Set a goal",gdone:"Goal reached",gstep:"Goal step",kit:"Field kit",adds:"Your additions",addex:"+ Add exercise",xrun:"+ Easy run",oa:"Other activity",extras:"Extras",easy:"Easy week now",rest:"Weekly rest day",load:"Weekly load",never:"Never suggested",backlog:"Log a past day",week:"The week ahead",bkrem:"Time for a backup",wsets:"Warm-up sets",anchor:"Anchor",focus:"Where to focus",honours:"Honours",records:"Personal records",rank:"Rank"};
+var UIX={i80:"Leg day first – Skill Trial on your next upper-body day.",legwk:"Both upper-body days of the week are done – today the leg day.",fwl:"Legs were trained hard yesterday – Upper body fits better today.",fwu:"Upper body was trained hard yesterday – Legs fit better today.",fwr:"A hard run yesterday – Upper body fits better today.",fwo:"A hard activity yesterday – Upper body fits better today.",fwk:"Kickboxing tomorrow – Upper body fits better today.",foleg:"Legs still due this week – a short leg block stays in.",foshort:"% has had most of its sets this week – a shorter session today.",exp:"Express",holdx:"Hold",obhi:"Welcome.",kday:"Class day",rdx:"Daily readiness check",rdq:"How do you feel today?",pause:"Pause training",resume:"Resume training",paused:"Training paused",healed:"Healed",comeback:"Comeback",plat:"Plateau",goal:"Goal",gset:"Set a goal",gdone:"Goal reached",gstep:"Goal step",kit:"Field kit",adds:"Your additions",addex:"+ Add exercise",xrun:"+ Easy run",oa:"Other activity",extras:"Extras",easy:"Easy week now",rest:"Weekly rest day",load:"Weekly load",never:"Never suggested",backlog:"Log a past day",week:"The week ahead",bkrem:"Time for a backup",wsets:"Warm-up sets",anchor:"Anchor",focus:"Where to focus",honours:"Honours",records:"Personal records",rank:"Rank"};
 function W(k){var u=TH().ui||{};return u[k]||UIW[k]||UIX[k]||"";}
 function rankName(i){return TH().ranks[i]||RANKS[i][1];}
 function applyTheme(){var t=TH(),h1=document.querySelector("header h1");if(h1)h1.textContent=W("title")||"Crusade Training Book";document.body.setAttribute("data-theme",thKey());loveLoad();var e=document.getElementById("emblem");if(e)e.innerHTML='<svg width="38" height="38" viewBox="0 0 100 100" aria-hidden="true">'+t.emb+'</svg>';var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t.sw[0]);}
@@ -4386,7 +4042,7 @@ function gymAct2(a,t){var G=gymSet().map(function(g){return {n:g.n,m:g.m.slice()
     if(D._nhq!==q){D._nhq=q;keepRender();return;}delete D._nhq;gymFz();if(!G.length){G=[{n:"My gym",m:[]}];D.gymSel=0;}var g=G.length===1?G[0]:G[typeof D.gymSel==="number"&&D.gymSel<G.length?D.gymSel:0];
     g.m=ord(g.m.concat(ids));D.gyms=G;D._nhMsg=ids.map(function(x){return GYMQ[x];}).join(", ")+" marked as missing in "+g.n+".";save();keepRender();return;}}
 function vMehr(){
-  var R=["Session focus (gym): Legs is the leg day without upper-body work, Upper body the more due upper-body day without hinge work (a short leg block stays while the week still needs its leg sessions), Full body the leg and full-body day; a leg day comes before a due Skill Trial once both upper-body days of the week are done, and favourites near their weekly limit get fewer sets but never drop out.","My gyms: what a studio does not have is left out at once – in the plan, a running session (logged sets stay), Express and the lists. Another form of the same exercise comes first, else an exercise for the same muscles; your values stay with each form and wait for the equipment to return. A test that needs missing equipment is left out of the test day; it comes back as one test set in your next fitting session once the equipment is there.","“"+NAMES.EX+"” is the one short format: warm-up for the first lift, two supersets of compound lifts with 2–3 sets each, 5 min cool-down, about 30 minutes. It counts as a strength session; nothing is made up on other days.","Strength and running on the same day: strength first, then run, or at least 3 hours apart. No running before "+NAMES.KA+".","Strength sets end 1–2 reps before failure. Explosive sets end as soon as the movement slows down.","Rest: 2–3 min for muscle-ups and explosive work, 1–2 min in circuits. The timer starts after every logged set.","Targets build on your weakest set. Top of the range reached: more weight or a harder variation. Below it: easier.","Targets step back only after a real break of the movement: while other exercises keep training the same muscles (pull-ups go on while the lat pulldown rests), nothing steps back. After a real break the usual rhythm decides: one step after 14 days off or more and 1.5 × its usual gap, two steps after more than 4 weeks and twice its usual gap. Never twice in a row without reaching the target in between, never below the range. Paused days and the easy week do not count. An exercise that comes back after a rest starts with one rep less at the same weight.","Blocks: every 6 training weeks the accent changes – base, strength (heavier, fewer reps, longer rests), volume (more reps, shorter rests), skill and tempo. Some secondary exercises rotate with the block and come back two blocks later.","Running follows seasons with the blocks: base (more easy distance), build (the long run grows), tempo (the interval form changes), hold (about 20 % less). The week after hold runs at about 90 %. The long run stays at up to 30 % of your weekly distance; at most one in three runs is hard.","Hold (under Extras): keeps strength, running or skills with about a third less work, same effort. Level: upper and lower body each rise by your own progress over training weeks, measured from your best value of the first 4 weeks.","Skills often and short rather than rarely and long. Several skills take turns, whatever rested longest comes first. The free handstand has no last stage: past 3 × 20 s the hold target keeps growing with your best time.","Running: mostly easy, only one or two hard runs per week. Never hard runs on two days in a row.","Three times without progress on an exercise: 10 % lighter or 2 reps fewer (never below the range), then build back up. A goal that stands still for 3 checks over 3 weeks gets one measure: an easy week or 2 more sets for 3 weeks; after 6 checks and 6 weeks, swap the variation. A run goal counts only runs that measure it (the long run, or a run as long as the goal distance): its measure is longer easy runs for 3 weeks, later another interval form. Three times at the limit in a week: a recovery day.","No exercise, movement or form twice in one session. Where one gives way you see “Instead of …”, and Swap offers only forms the session does not have yet.","Stay with a variation for 3–4 weeks. Each variation has its own history.","No strength training after a hard run. After three hard days comes recovery.","Pain: tick it in the session. Affected exercises drop out and a rehab block is added. If it persists, see a doctor."];R.push("Train together (Extras, off by default): share today's strength session as a short text code. Your partner pastes it and trains the same exercises in the same order, with their own weights, reps, filters and log. What their phone cannot do (pain, a skill not switched on, missing gear) becomes a form of the same group, never a doubling. No network: the code travels by copy and paste.","Log own workout (Chronicle, always there): put a session together yourself from the catalogue exercises and log its sets, for today or a past day. It counts like a planned session: targets rise by the same rules (clean sets raise, a weaker day never lowers), records, level, goals and the plan ahead (sets per movement, leg days, rest gaps) take it in. An older entry never overwrites newer values. Other activity stays for sport without exercises: hiking, a class, a match.");
+  var R=["Session focus (gym): Legs is the leg day without upper-body work, Upper body the more due upper-body day without hinge work (a short leg block stays while the week still needs its leg sessions), Full body the leg and full-body day; a leg day comes before a due Skill Trial once both upper-body days of the week are done, and favourites near their weekly limit get fewer sets but never drop out. A focus day is as long as its work.","My gyms: what a studio does not have is left out at once – in the plan, a running session (logged sets stay), Express and the lists. Another form of the same exercise comes first, else an exercise for the same muscles; your values stay with each form and wait for the equipment to return. A test that needs missing equipment is left out of the test day; it comes back as one test set in your next fitting session once the equipment is there.","“"+NAMES.EX+"” is the one short format: warm-up for the first lift, two supersets of compound lifts with 2–3 sets each, 5 min cool-down, about 30 minutes. It counts as a strength session; nothing is made up on other days.","Strength and running on the same day: strength first, then run, or at least 3 hours apart. No running before "+NAMES.KA+".","A session lasts as long as its work: about 45–90 min, never more than 90. Nothing is added to reach a time. The weekly sets per movement decide: 8–14 sets a week, 12–20 for your emphasis or goal. When the last 7 days would pass that range by more than a little, today's exercises get fewer sets (never fewer than 2; favourites stay in).","Strength sets end 1–2 reps before failure. Explosive sets end as soon as the movement slows down.","Rest: 2–3 min for muscle-ups and explosive work, 1–2 min in circuits. The timer starts after every logged set.","Targets build on your weakest set. Top of the range reached: more weight or a harder variation. Below it: easier.","Targets step back only after a real break of the movement: while other exercises keep training the same muscles (pull-ups go on while the lat pulldown rests), nothing steps back. After a real break the usual rhythm decides: one step after 14 days off or more and 1.5 × its usual gap, two steps after more than 4 weeks and twice its usual gap. Never twice in a row without reaching the target in between, never below the range. Paused days and the easy week do not count. An exercise that comes back after a rest starts with one rep less at the same weight.","Blocks: every 6 training weeks the accent changes – base, strength (heavier, fewer reps, longer rests), volume (more reps, shorter rests), skill and tempo. Some secondary exercises rotate with the block and come back two blocks later.","Running follows seasons with the blocks: base (more easy distance), build (the long run grows), tempo (the interval form changes), hold (about 20 % less). The week after hold runs at about 90 %. The long run stays at up to 30 % of your weekly distance; at most one in three runs is hard.","Hold (under Extras): keeps strength, running or skills with about a third less work, same effort. Level: upper and lower body each rise by your own progress over training weeks, measured from your best value of the first 4 weeks.","Skills often and short rather than rarely and long. Several skills take turns, whatever rested longest comes first. The free handstand has no last stage: past 3 × 20 s the hold target keeps growing with your best time.","Running: mostly easy, only one or two hard runs per week. Never hard runs on two days in a row.","Three times without progress on an exercise: 10 % lighter or 2 reps fewer (never below the range), then build back up. A goal that stands still for 3 checks over 3 weeks gets one measure: an easy week, or 3 more weeks at the same weekly sets; after 6 checks and 6 weeks, swap the variation. A run goal counts only runs that measure it (the long run, or a run as long as the goal distance): its measure is longer easy runs for 3 weeks, later another interval form. Three times at the limit in a week: a recovery day.","No exercise, movement or form twice in one session. Where one gives way you see “Instead of …”, and Swap offers only forms the session does not have yet.","Stay with a variation for 3–4 weeks. Each variation has its own history.","No strength training after a hard run. After three hard days comes recovery.","Pain: tick it in the session. Affected exercises drop out and a rehab block is added. If it persists, see a doctor."];R.push("Train together (Extras, off by default): share today's strength session as a short text code. Your partner pastes it and trains the same exercises in the same order, with their own weights, reps, filters and log. What their phone cannot do (pain, a skill not switched on, missing gear) becomes a form of the same group, never a doubling. No network: the code travels by copy and paste.","Log own workout (Chronicle, always there): put a session together yourself from the catalogue exercises and log its sets, for today or a past day. It counts like a planned session: targets rise by the same rules (clean sets raise, a weaker day never lowers), records, level, goals and the plan ahead (sets per movement, leg days, rest gaps) take it in. An older entry never overwrites newer values. Other activity stays for sport without exercises: hiking, a class, a match.");
   if(!D.seenFocus){D.seenFocus=true;save();}
   var grp=function(t){return '<h2 class="grp">'+t+'</h2>';};
   return '<div class="card mgrp">'+grp("Training")+goalMore()+
@@ -5043,12 +4699,8 @@ if(TESTENV)window.__kz={/* A-098: one key per line, so parallel orders add their
   foLegNeed:foLegNeed,
   i80:i80,
   FOV:FOV,
-  legAhead:legAhead,
-  grpLast:grpLast,
   isFavIt:isFavIt,
   vHot:vHot,
-  baseFill:baseFill,
-  fillSteps:fillSteps,
   gymReq:gymReq,
   gymOK:gymOK,
   gymLack:gymLack,
@@ -5218,7 +4870,6 @@ if(TESTENV)window.__kz={/* A-098: one key per line, so parallel orders add their
   ADDB:ADDB,
   logVs:logVs,
   FOC:FOC,
-  vUnits:vUnits,
   avail:avail,
   LEGK:LEGK,
   PATN:PATN,

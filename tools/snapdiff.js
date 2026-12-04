@@ -48,7 +48,6 @@ const SIT={
   hold_strength:{set(k,D){D.hold={str:true,run:false,sk:false};},units:STRU},
   focus_legs:{set(k,D,dy){D.loc='g';dy.fo='l';},units:['KA','KB','KC']},
   focus_upper:{set(k,D,dy){D.loc='g';dy.fo='u';},units:['KA','KB','KC']},
-  focus_full:{set(k,D,dy){D.loc='g';dy.fo='f';},units:['KA','KB','KC']},
   together:{set(k,D,dy,x){D.opt.tg=true;},units:['TG:KA','TG:KC','TG:CH']},
   /* A-104: situations in which each replacement search fires often (marks(): ≥ 100 units per search) */
   never_wide:{set(k,D,dy,TD){D.never=neverList(k,TD,STRU,4,2);}},
@@ -87,7 +86,7 @@ const SIT={
   peak_light_favourites_lower:{set(k,D,dy,TD){D.emph='lower';D.fav=FAVS.concat(FAVG);peakLog(D,TD,1);},units:STRU},
   goal_anchor_lower_rdl:{set(k,D,dy,TD){D.emph='lower';goalSet(k,D,TD,'rdl');},units:STRU},
   goal_anchor_ht_home:{set(k,D,dy,TD){D.emph='lower';D.loc='h';goalSet(k,D,TD,'ht');},units:STRU},
-  /* a bare profile at the gym (no favourites, no emphasis, no skills): the base fill has to bring the session to 60 min */
+  /* a bare profile at the gym (no favourites, no emphasis, no skills): since A-111 the session keeps its content (no fill) */
   bare:{set(k,D){bareSet(D);},units:STRU},
   bare_focus_legs:{set(k,D,dy){bareSet(D);dy.fo='l';},units:['KA','KB','KC']},
   bare_focus_upper:{set(k,D,dy){bareSet(D);dy.fo='u';},units:['KA','KB','KC']},

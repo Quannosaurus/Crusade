@@ -5,8 +5,8 @@
 // a) Recommended is byte-identical to a build without the focus code and without I-80, except on I-80 days (listed);
 // b) the four A-087 profiles over 4 weeks of history + 12 weeks, every non-deload day, each focus built on top of the
 //    recommendation run: Legs = no push/pull work (core stays), a leg session (legSets ≥ 6 → lg); Upper body = no legs or
-//    hinge work, no leg block while the week has its leg sessions, with hint and leg block when not; all three 60–90 min;
-//    7-day peaks only over the limit with a floor note (s.pkx);
+//    hinge work, no leg block while the week has its leg sessions, with hint and leg block when not; all three ≤ 90 min (D-16);
+//    7-day sums against the one limit are counted (t103 is their proof);
 // c) warnings (hint only, never a block): c1 KC after KC, c3 after a hard run, c4 Legs before kickboxing; c2 Upper after a
 //    Volume day only with ≥ 6 sets of a pattern yesterday (Captain push 6 yes, Runner pull/push 4 no);
 // d) Captain (kickboxing Tue/Thu, muscle-up) over 12 weeks: Legs & full body (KC) in every training week except deload
@@ -37,12 +37,12 @@ function i80Days(html,n){const {k}=boot(html);PK.setup(k,PK.PROF[n],START);const
   longSim(k,DAYS,START,'prog',7,null,{day:(k,i,s)=>{const r=k.recAll(s,false),wd=new Date(addD(s,1)+'T12:00:00Z').getUTCDay();
     if(r&&(/Leg day first|Both upper-body days/.test(r.why||'')||(r.id==='CH'&&k.D().kickDays.includes(wd)&&k.chGap(s,k.hist(s))<16)))days.push(s);}});return days;}
 function sec1(html){const red=[];for(const n of Object.keys(PK.PROF)){const a=recRun(html,n),b=recRun(OFF(html),n),ds=i80Days(html,n);let diff=0,first='',swap='';
-    /* the first day whose recommendation changed must be an I-80 day; up to 6 days before it a session may differ (leg reserve) */
+    /* the first day whose recommendation changed must be an I-80 day; up to 6 days before it a session may differ */
     const ra=a.out.filter(x=>x.includes(' rec ')),rb=b.out.filter(x=>x.includes(' rec '));for(let i=0;i<ra.length;i++)if(ra[i].split(' ')[2]!==(rb[i]||'').split(' ')[2]){swap=ra[i].slice(0,10)+' '+(rb[i]||'').split(' ')[2]+' → '+ra[i].split(' ')[2];break;}
     if(swap&&!ds.includes(swap.slice(0,10))){diff++;first='recommendation changed on '+swap;}
     for(let i=0;i<Math.max(a.out.length,b.out.length)&&!diff;i++){if(a.out[i]!==b.out[i]){const d=(a.out[i]||b.out[i]||'').slice(0,10);if(!ds.some(x=>addD(x,-6)<=d)){diff++;first=(a.out[i]||'').slice(0,60)+' vs '+(b.out[i]||'').slice(0,60);}break;}}
     if(diff)red.push(n+' differs without an I-80 day: '+first);
-    rep.push('1 '+n+': first changed recommendation '+(swap||'none')+(diff?' · DIFFERS':' · identical before it (sessions up to 6 days before it may differ: the leg reserve reads the week plan)')+' · I-80 rule days in the run: '+ds.length);
+    rep.push('1 '+n+': first changed recommendation '+(swap||'none')+(diff?' · DIFFERS':' · identical before it (sessions up to 6 days before it may differ)')+' · I-80 rule days in the run: '+ds.length);
     if(a.errs.length)red.push(n+' JS errors '+a.errs.join('; '));}
   return red;}
 // the comparison stops at the first difference: it must lie at most 6 days before an I-80 day (the week plan behind the leg
@@ -62,7 +62,7 @@ function sweep(html,profs,opt){opt=opt||{};const bad=[],cnt={l:0,u:0,f:0,leg:0,s
         const c1=k.ctx(s),S=k.S(t.id,c1),v=k.volSets(S,c1,t.id),loc=k.LOC(),tag=n+' '+s+' '+fo+' '+t.id;cnt[fo]++;
         if(fo!=='u'&&t.id!=='KC')bad.push(tag+': not Legs & full body');
         if(fo==='u'&&t.id!=='KA'&&t.id!=='KB')bad.push(tag+': not KA/KB');
-        if(S.min<60||S.min>90)bad.push(tag+' '+S.min+' min');
+        if(S.min>90)bad.push(tag+' '+S.min+' min');
         S.blocks.forEach(b=>{if(b.warm||b.cool)return;b.items.forEach(it=>{if(!vis(k,it))return;const q=k.curVar(it,loc),p=it.fp||k.itPat(it,q),x=k.foCls(it),nm=it.opts[q].n;
           if(fo==='l'&&(p==='push'||p==='pull'||x==='up'))bad.push(tag+': Legs has '+nm+' ('+(p||x)+')');
           if(fo==='u'&&!(b.legs||b.lowb)&&(p==='legs'||p==='hinge'||x==='lo'))bad.push(tag+': Upper has '+nm+' ('+(p||x)+')');});});
@@ -70,20 +70,19 @@ function sweep(html,profs,opt){opt=opt||{};const bad=[],cnt={l:0,u:0,f:0,leg:0,s
         if(fo==='u'){const lb=S.blocks.some(b=>(b.legs||b.lowb)&&b.items.some(it=>vis(k,it)));const need=legNeedT(k,s);
           if(lb&&!need)bad.push(tag+': leg block although the week has its leg sessions');if(need&&(k.legSets(S,c1,t.id)>0)!==!!S.foLeg)bad.push(tag+': leg hint and leg block disagree');
           if(need&&!lb&&!k.painU('leg'))bad.push(tag+': leg block gone although legs are still due');if(lb)cnt.leg++;}
-        if(S.pkx)cnt.note++;
         delete dy.fo;}}});
     if(errs.length)bad.push(n+' JS errors '+errs.join('; '));}
   bad.cnt=cnt;return bad;}
 const SW=sweep(HTML,Object.keys(PK.PROF));SW.forEach(m=>issue('2 '+m));
-rep.push('2 focus builds: Legs '+SW.cnt.l+', Upper '+SW.cnt.u+', Full '+SW.cnt.f+' · Upper with the leg block (legs still due) '+SW.cnt.leg+' · with a floor note '+SW.cnt.note+' · issues '+SW.length);
+rep.push('2 focus builds: Legs '+SW.cnt.l+', Upper '+SW.cnt.u+', Full '+SW.cnt.f+' · Upper with the leg block (legs still due) '+SW.cnt.leg+' · issues '+SW.length);
 
-// 2b peaks: a run that logs the chosen focus on two days a week (Mon Legs, Thu Upper) keeps the 7-day sums ≤ the limit or noted
+// 2b peaks: a run that logs the chosen focus on two days a week (Mon Legs, Thu Upper): its 7-day sums over the one limit are counted (A-111, proof t103)
 function peakRun(html,n){const {k,errs}=boot(html);PK.setup(k,PK.PROF[n],START);const ses=[],lim={};
-  longSim(k,DAYS,START,'prog',7,ev=>{if(ev.type==='session')ses.push({d:ev.d,id:ev.id,i:ev.i,min:ev.s.min,flags:'',pkx:ev.s.pkx||null,pkbad:{},s:ev.s});if(ev.type==='day'){const o={hi:{},hot:{},vol:k.accNow()==='vol'};PK.V.forEach(q=>{o.hi[q]=k.vBand(q)[1];o.hot[q]=!!k.vHot(q);});lim[ev.d]=o;}},
+  longSim(k,DAYS,START,'prog',7,ev=>{if(ev.type==='session')ses.push({d:ev.d,id:ev.id,i:ev.i,min:ev.s.min,flags:'',s:ev.s});if(ev.type==='day'){const o={hi:{},hot:{},vol:k.accNow()==='vol'};PK.V.forEach(q=>{o.hi[q]=k.vBand(q)[1];o.hot[q]=!!k.vHot(q);});lim[ev.d]=o;}},
     {day:(k,i,s)=>{const dy=k.day(),wd=new Date(s+'T12:00:00Z').getUTCDay();if(i>=HIST&&(wd===1||wd===4))dy.fo=wd===1?'l':'u';}});
-  const r={D:k.D(),ses,lim},pk=PK.peaks(r,START).filter(x=>!(x.floor.length||ses.some(e=>e.pkx&&e.pkx[x.q]&&Math.abs(Date.parse(e.d)-Date.parse(x.d))<7*864e5)));
+  const r={D:k.D(),ses,lim},pk=PK.peaks(r,START);
   return {pk,errs,fo:k.D().logs.filter(l=>l.fo).length};}
-for(const n of ['Captain','Partner']){const r=peakRun(HTML,n);rep.push('2b '+n+': '+r.fo+' focus entries logged, peaks over the limit without a note '+r.pk.length);r.pk.slice(0,3).forEach(x=>issue('2b '+n+' '+x.d+' '+x.q+' '+x.sum+'/'+x.lim+' ('+x.parts+')'));if(r.errs.length)issue('2b JS '+r.errs.join('; '));}
+for(const n of ['Captain','Partner']){const r=peakRun(HTML,n);rep.push('2b '+n+': '+r.fo+' focus entries logged, 7-day sums over the limit '+r.pk.length+(r.pk.length?' (first '+r.pk[0].d+' '+r.pk[0].q+' '+r.pk[0].sum+'/'+r.pk[0].lim+')':''));if(r.errs.length)issue('2b JS '+r.errs.join('; '));}
 
 // 3 warnings: c1–c4 (hint only, the choice stays)
 function warnCase(html,n,logs,today,fo){const {k}=boot(html);const D=PK.setup(k,PK.PROF[n],'2026-08-03');D.logs=logs;k.today(today);const dy=k.day();dy.fo=fo;const t=k.trainId(dy),w=k.foWarn(fo);return {w,t,k};}

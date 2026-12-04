@@ -52,7 +52,7 @@ const BLOCK={k:['KC'],a:['KC'],h:['KC'],s:['CH','TE'],e:['CH','TE'],w:['CH','TE'
     if(s.ab){k.ABS[s.ab.i].items.forEach(it=>{const v=k.curVar(it,k.LOC());if(k.painHit(it.opts[v].n))issue(tag+': Core Blitz '+it.opts[v].n);});}
     // duration after the filter; 60 min floor for strength units the plan can pick
     if(!s.addMin&&s.min!==k.estMin(s,c,id))issue(tag+': duration not estimated after the filter ('+s.min+' vs '+k.estMin(s,c,id)+')');
-    if(loc==='g'&&['KA','KB','KC','CH'].includes(id)&&!(BLOCK[r]||[]).includes(id)&&(s.min<60||s.min>90))issue(tag+': '+s.min+' min outside 60–90');
+    if(loc==='g'&&['KA','KB','KC','CH'].includes(id)&&!(BLOCK[r]||[]).includes(id)&&(s.min>90))issue(tag+': '+s.min+' min over 90 (D-16)');
     rep[r]=(rep[r]||0)+nRep;});
   // morning routine (normal and short), cool-downs incl. after a run
   D.loc='g';const m=k.morning(TD);[false,true].forEach(sh=>k.mSections(m,sh).forEach(sec=>sec.items.forEach(x=>{if(k.painHit(x[0]))issue(pn+' '+r+': morning routine shows '+x[0]);})));
@@ -75,7 +75,7 @@ R.forEach(r=>{['Partner lower','Captain'].forEach(pn=>{const {k,errs}=boot(),D=s
   if(['k','a','h'].includes(r))rows.forEach(x=>{if(x.s&&['KA','KB','CH','HO'].includes(x.id)&&x.s.blocks.some(b=>b.legs))issue(pn+' '+r+' '+x.d+' '+x.id+': leg block on an upper-body day');});
   if(['k','a'].includes(r)&&ids.some(i=>['RE','RH','RI'].includes(i)))issue(pn+' '+r+': run recommended with knee/ankle');
   rows.forEach(x=>{if(!x.s)return;x.s.blocks.forEach(b=>{if(b.rehab||b.add)return;b.items.forEach(it=>{const v=k.curVar(it,'g');if(v>=0&&k.painHit(it.opts[v].n))issue(pn+' '+r+' '+x.d+' '+x.id+': '+it.opts[v].n);});});
-    if(['KA','KB','KC','CH'].includes(x.id)&&(x.min<60||x.min>90))issue(pn+' '+r+' '+x.d+' '+x.id+': '+x.min+' min');});
+    if(['KA','KB','KC','CH'].includes(x.id)&&(x.min>90))issue(pn+' '+r+' '+x.d+' '+x.id+': '+x.min+' min');});
   if(errs.length)issue(pn+' '+r+' sim: JS errors '+errs.join('; '));});});
 // 4 kickboxing with knee/ankle: hint and a one-tap skip; other regions unchanged
 R.forEach(r=>{const {k,$}=boot(),D=setup(k,prof('Captain'),TD);D.kickDays=[new Date(TD+'T12:00:00').getDay()];pain(D,r);D.tab='start';k.render();const rr=k.recAll(TD,false);

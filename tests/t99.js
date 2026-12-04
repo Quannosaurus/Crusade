@@ -26,7 +26,7 @@ if(Object.keys(SD.SIT).length-1!==Object.keys(cov).length)issue('a: not every si
 const MUT=[
   /* A-104: the group check stands once, in the shared search repCat (Never, pain, gym, additions, together, plan duplicates) */
   ['b replacement: Never takes a stand-in from any muscle group','!can(x.it.opts[x.v],loc)||kitGroup(x.it,x.v)!==g||(o.skip&&o.skip(x,nm)))return false;','!can(x.it.opts[x.v],loc)||(o.skip&&o.skip(x,nm)))return false;'],
-  ['b band: upper limit 14 → 13','b=hot?[12,20]:[8,14+','b=hot?[12,20]:[8,13+'],
+  ['b band: upper limit 14 → 13','b=hot?[12,20]:[8,14];','b=hot?[12,20]:[8,13];'],
   ['b recommender: no easy day after a hard run','if(h.rhY) return easyPick(h,"Yesterday was a hard run.");',''],
 ];
 const res=[];

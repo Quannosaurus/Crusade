@@ -50,9 +50,9 @@ const anc=(D,wks,w0,w1,key)=>{key=key||'g_ht#0';D.logs.push({d:addD(T0,-Math.rou
   const pull=k.S('KA',c).blocks.find(b=>b.rounds&&b.rounds[0]!==b.rounds[1]&&!b.warm&&k.bStand(b)===0);
   if(pull){const r=k.rounds(Object.assign({},pull,{tr:null}),c,'KA');if(r!==pull.rounds[0])issue('upper block at upper Basic not low: '+r);}else issue('no upper block at Basic found');
   rep.push('rounds: leg block '+(lo&&lo.name)+' high, upper block '+(pull&&pull.name)+' low');}
-// 4 band: +2 on the upper limit at the fourth stand of the pattern's axis only
+// 4 band: A-111 (D-16) – the band stays fixed at every stand (no Veteran surcharge)
 {const {k}=boot();const D=setup(k);D.emph='';const b0=k.vBand('legs').join('–'),p0=k.vBand('pull').join('–');anc(D,110,40,80);
-  const b1=k.vBand('legs'),p1=k.vBand('pull').join('–');if(b1[1]!==+b0.split('–')[1]+2)issue('legs band at lower Veteran not +2: '+b0+' → '+b1.join('–'));
+  const b1=k.vBand('legs'),p1=k.vBand('pull').join('–');if(b1.join('–')!==b0)issue('legs band moved at lower Veteran (A-111: fixed): '+b0+' → '+b1.join('–'));
   if(p1!==p0)issue('pull band moved with the lower stand: '+p0+' → '+p1);rep.push('band legs '+b0+' → '+b1.join('–')+', pull '+p0+' unchanged');}
 // 5 header, Status, onboarding note
 {const {k,d}=boot();const D=setup(k,{pull:6,dips:10});anc(D,30,40,62);

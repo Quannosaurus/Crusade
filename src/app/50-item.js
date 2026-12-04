@@ -34,13 +34,10 @@ function itemHTML(it,id,dy,loc,b,c,sid,last){
   h+='<label class="n" for="c'+id+'">'+((D.fav||[]).indexOf(o.n)>=0?'<span class="fvs" aria-label="favourite">★ </span>':'')+esc(o.n)+'</label>';
   if(it.nh) h+='<div class="c muted nxn">On your never list, but it is your goal exercise and has no equivalent here. Change the goal under More to drop it.</div>';
   if(it.nx) h+='<div class="c muted nxn">Instead of '+esc(it.nx)+' · '+esc(W("never")).toLowerCase()+'</div>';
-  if(it.bx) h+='<div class="c muted nxn">Instead of '+esc(it.bx)+' · enough of these sets this week</div>';
   if(it.px) h+='<div class="c muted nxn">Instead of '+esc(it.px)+' · pain-free choice</div>';
   if(it.tgx) h+='<div class="c muted nxn ddn">Instead of '+esc(it.tgx)+' (partner\'s plan)</div>';
   if(it.gyx) h+='<div class="c muted nxn gyn">Instead of '+esc(it.gyx)+' · not in '+esc(gymName()||"this gym")+'</div>';
   if(it.ddv||it.ddx) h+='<div class="c muted nxn ddn">Instead of '+esc(it.ddv||it.ddx)+' · already in this session</div>';
-  if(it.pkf) h+='<div class="c muted nxn pkf">'+esc(W("fopk"))+'</div>';/* A-088 (D-10): a favourite shortened at its 7-day peak */
-  if(it.sx&&!it.bx) h+='<div class="c muted nxn ddn">Instead of '+esc(it.sx)+' · '+(it.sxr==="v"?"your vow takes these sets":"enough of these sets this week")+'</div>';
   if(sk) return h+'<div class="c">'+(pain?(it.add?"Hidden today: your pain filter is on.":"Skipped because of pain."):"Skipped today.")+(pain?'':' <button type="button" class="lnk" data-a="skip" data-id="'+id+'">Undo</button>')+'</div></div></div>';
   h+='<div class="tg">'+esc(tg)+'</div>';
   var wu=wuSets(it,v); if(wu&&typeof wu[0][0]==="string"&&wu[0][0]) h+='<div class="c gold kgfirst">Pick a weight you could lift about 12 times. Warm up with 2 lighter sets first.</div>';
@@ -116,13 +113,13 @@ function msHTML(idm,ids,m,attr){var p=msPair(m);return '<label for="'+idm+'">Tim
 function pace(l){return mss(l.min/l.km)+"/km";}
 /* A-088 (focus choice, Captain 01./02.12.2026): at the gym the session list becomes the quick question Recommended · Legs ·
    Upper body · Full body (today only, day().fo = l/u/f). Every choice is a normal unit built by S(id) – same pipeline
-   (design, base fill, band, peakGuard, legAhead) and the same unit id in the log (KA/KB/KC), so rhythm, cycle and chGap stay
+   (design, band) and the same unit id in the log (KA/KB/KC), so rhythm, cycle and chGap stay
    right; the log carries fo. Legs = Legs & full body (KC) without upper-body work (legs, hinge, calves, ab-/adductors, core);
    Upper body = the more due of KA/KB (rule of chAB) without hinge work and without the leg block, unless the week still
    needs its leg sessions (then the short leg block stays, with a hint); Full body = KC as it is. Sources: split and full-body
    training are equal at equal volume (Ramos-Campo et al., J Strength Cond Res 2024); every muscle group ≥ 2× a week
    (Schoenfeld et al., Sports Med 2016). A warning is a hint only, never a block. */
-var FOV={l:"Legs",u:"Upper body",f:"Full body"},FOC="",FOFL=false,FOPAT={l:["legs","hinge"],u:["pull","push"],f:["legs","hinge","pull","push"]};
+var FOV={l:"Legs",u:"Upper body",f:"Full body"},FOC="",FOPAT={l:["legs","hinge"],u:["pull","push"],f:["legs","hinge","pull","push"]};
 function foId(fo,s){if(fo!=="u")return "KC";var h=hist(s||TODAY);return cap(h.KA)>=cap(h.KB)?"KA":"KB";}
 function foDay(dy){dy=dy||day();return D.loc==="g"&&typeof dy.fo==="string"&&own(FOV,dy.fo)&&!(dy.ex&&own(EXA,dy.ex))&&!(dy.tg&&tgOn())?dy.fo:"";}
 /* the focus that acts on a build of id today (the week preview sees it for today only: later days have no choice) */

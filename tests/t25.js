@@ -36,7 +36,7 @@ PROF.forEach(p=>{const {w,k,errs}=boot();const D=setup(k,p);const line=[];
     const c=k.ctx(s),S=k.S(r.id,c),tag=p.n+' '+s+' '+r.id;line.push(r.id+' '+S.min);
     if('cut' in S)issue(tag+': trim list present');
     if(BAND.includes(r.id)&&c.cyc!==6){checked++;
-      if(S.min<60||S.min>90)issue(tag+': estimated '+S.min+' min, outside 60–90');
+      if(S.min>90)issue(tag+': estimated '+S.min+' min, over 90 (D-16)');
       if(!S.blocks[0].warm)issue(tag+': warm-up not first');if(!S.blocks[S.blocks.length-1].cool)issue(tag+': cool-down not last');
       if((p.emph==='lower'||p.emph==='glutes')&&['KA','KB','KC'].includes(r.id)&&!S.blocks.some(b=>b.lowb&&b.items.some(it=>it.anc)))issue(tag+': anchor missing');
       if(r.id==='KA'&&!S.blocks.some(b=>b.sh&&b.items.length>=2))issue(tag+': no Shoulder stability');
