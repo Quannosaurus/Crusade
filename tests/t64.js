@@ -3,8 +3,8 @@
 // runs at × 0.9 (between hold × 0.8 and the full distance), and so do the 7 days after hold running is switched off; the long
 // run is capped at 30 % of the 4-week mean [Q61] and is at least the easy run + 1 km, it grows a little in the build season
 // also after "Fine"; hard runs count against the runs actually run: at most 1 of 3 of the runs of the last 14 days, so a run
-// that is the only one of its week is easy; Balanced: the hard run stays ≤ 8 km (growth through brisk parts, text), the
-// season line names a long run only in long-run mode; 52-week Runner and Captain runs of the t49 model: no week with a long
+// that is the only one of its week is easy; Balanced: the hard run follows its stored distance (A-115: no 8 km cap) and the
+// text names no long run outside long-run mode; 52-week Runner and Captain runs of the t49 model: no week with a long
 // run shorter than an easy run, no run of the first base week > 20 % over the same kind in the last hold week, hard runs ≤ 1/3
 // in every 14 days.
 const TB=require('./boot');const fs=require('fs'),path=require('path');
@@ -41,10 +41,11 @@ function setup(k,wk,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus
   if(!day({runs:[[1,'RE',6,4],[3,'RE',6,4]]}))issue('two easy runs a week: no hard run');
   if(day({runs:[[1,'RE',6,4],[3,'RH',8,7],[5,'RE',6,4]]}))issue('1 hard of 3 in 14 days and the next hard: allowed');
   const D=setup(k,6,{focus:'bal',dow:6,runs:[[5,'RE',6,4]]});const r=k.runRec?k.runRec():null;rep.push('Balanced, one run a week: '+(r?r.id:'(runRec n/a)'));if(r&&(r.id==='RH'||r.id==='RI'))issue('the only run of the week is hard: '+r.id);}
-// 5 Balanced hard run ≤ 8 km, text, season line
-{const {k}=boot();let D=setup(k,9,{focus:'bal',runKm:10,runs:[[1,'RE',6,4],[5,'RH',10,7]]});const p=k.runPlan('RH').km;if(p>8)issue('Balanced hard run '+p+' km > 8');
-  const dy=k.day();dy.run='RH';dy.fin={rpe:4,km:'8',min:'45'};D.runKm=8;k.saveRun();if(D.runKm>8)issue('Balanced hard run grew past 8: '+D.runKm);
-  const inf=k.runInfo('RH');const t=JSON.stringify(inf);if(!/brisk/.test(t))issue('hard run at 8 km without the brisk hint: '+t);if(/long run grows/.test(t))issue('Balanced season line names a long run: '+t);}
+// 5 A-115: Balanced hard run without the fixed 8 km cap – it follows the stored distance and grows after an easy rating
+{const {k}=boot();let D=setup(k,9,{focus:'bal',runKm:10,runs:[[1,'RE',6,4],[5,'RH',10,7]]});const p=k.runPlan('RH').km;if(p!==10)issue('Balanced hard run '+p+' km, stored 10');
+  const dy=k.day();dy.run='RH';dy.fin={rpe:4,km:'8',min:'45'};D.runKm=8;k.saveRun();if(D.runKm!==8.5)issue('Balanced hard run did not grow past 8: '+D.runKm);
+  const inf=k.runInfo('RH');const t=JSON.stringify(inf);if(/It stays at/.test(t))issue('hard run text still names a fixed cap: '+t);if(/long run/.test(t))issue('Balanced text names a long run: '+t);
+  rep.push('Balanced hard run '+p+' km, after an easy rating 8 → '+D.runKm+' km');}
 // 6 52-week runs of the t49 model
 ['Runner','Captain'].forEach(pn=>{const p=PROF.find(x=>x.n===pn);const {k}=boot();const D=k.D();Object.assign(D.profile,p.prof||{});D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
   Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:'2026-11-16',short:false,fav:(p.fav||[]).slice()});k.today('2026-11-16');

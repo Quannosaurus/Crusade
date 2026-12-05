@@ -1,5 +1,6 @@
 // @name run-seasons
-// A-112 (A-044 slimmed): no run seasons. The easy run is 25 % of the 4-week mean (with the old fixed distance as floor), the
+// A-112 (A-044 slimmed): no run seasons. The easy run is 25 % of the 4-week mean (with the old fixed distance as floor; A-115:
+// no 8/12 km cap), the
 // long run grows 10 % after a run rated easy up to 30 % of the 4-week mean, the 130 % week guard stays, at most 1 of 3 runs hard; tempo hint from the own best times (text only);
 // "Just starting" keeps 4 weeks of easy runs; run goals up to 42 km stay in the goal chain. No new field.
 const TB=require('./boot');const fs=require('fs'),path=require('path');
@@ -25,7 +26,11 @@ function setup(k,wk,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus
   D=setup(k,3,{focus:'bal',runKm:7});D.logs=D.logs.filter(l=>l.id!=='RE');const sm=k.runPlan('RE').km;if(sm<5)issue('balanced easy run under its old floor 5: '+sm);
   const ri=(setup(k,9),k.runInfo('RE'));if(!/7 km easy/.test(ri.h))issue('easy text without km: '+ri.h);
   if(/Season/.test(k.runInfo('RH').p+k.runInfo('RE').p))issue('season line still shown');
-  rep.push('easy run '+bu+' km (mean 28 km/week)');}
+  rep.push('easy run '+bu+' km (mean 28 km/week)');
+  /* A-115: no fixed cap – 20 + 20 + 20 km a week give a 15 km easy run with the run focus, 15 km for Balanced too */
+  D=setup(k,9,{re:20,rh:20});const big=k.runPlan('RE').km;if(big!==15)issue('easy run at 60 km a week '+big+' km, rule 15');
+  D=setup(k,9,{focus:'bal',re:20,rh:20});const bb=k.runPlan('RE').km;if(bb!==15)issue('Balanced easy run at 60 km a week '+bb+' km, rule 15');
+  rep.push('easy run at 60 km a week: '+big+' / '+bb+' km (no 8/12 km cap)');}
 // 3 long run (12 + 12 + 14 = 38 km a week): cap 30 % of the mean, at least the easy run + 1 km, +10 % after a run rated easy in every block, no growth while hold is on
 {const {k}=boot();const V={re:12,rh:14};let D=setup(k,9,{runKm:9,...V});const cap=k.longCap(k.today());if(cap!==11.5)issue('long cap not 30 % of 38: '+cap);
   D=setup(k,9,{runKm:10,...V});const p1=k.runPlan('RH').km;D=setup(k,11,{runKm:10,...V});const p3=k.runPlan('RH').km;if(p3!==p1)issue('planned long run moves inside the block: '+p1+' → '+p3);

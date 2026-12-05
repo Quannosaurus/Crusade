@@ -267,9 +267,6 @@ function raGuards(Q){var s=Q.s,h=Q.h,c=Q.c,F=Q.F,lowE=Q.lowE,chAB=Q.chAB,lm=Q.lm
   var dLeft=6-Math.floor(Math.max(0,diff(D.start,s)))%7,w0=blkStart(s),wkL=[];for(var wi=D.logs.length-1;wi>=0;wi--){var wl=D.logs[wi];if(wl.d<w0)break;if(wl.d<s)wkL.push(wl);}/* A-054: this training week only, read from the end */
   var kcW=wkL.some(function(l){return l.id==="KC";});
   if(dLeft<=1&&!(c.cyc===6))C.forEach(function(x){if(x.btn!=="train")return;if((lowE&&x.id==="KC"&&!kcW)||(!lowE&&h.legW<2&&{KA:1,KB:1,CH:1,KC:1}[x.id]))x.sc*=1.5;});
-  /* A-053: a hard run on the second-last day would block a still missing Legs & full body (KC) on the last day (no strength after a
-     hard run); with fewer hard runs it can land there, so it waits. */
-  if(dLeft===1&&!(c.cyc===6)&&lowE&&!kcW&&!painU("kc"))C=C.filter(function(x){return !(x.id==="RI"||(x.id==="RH"&&!lm));});
   /* A-035 (N-5): from 14 days (deload days not counted) no run pushes a trial whose slot is open further out, so the gap
      holds 14 ± 2 with the run focus too. */
   /* With the run focus a due trial also goes before the other strength sessions (it brings the compact leg block). */

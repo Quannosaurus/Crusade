@@ -162,7 +162,7 @@ function saveRun(){
   var ho=holdOn(),lc=longCap(TODAY);
   if(id==="RH"&&longMode()&&!(gRun()&&gTaper(TODAY))){if(f.rpe<=4&&!ho&&D.runKm<lc)D.runKm=Math.min(lc,Math.max(D.runKm+0.5,Math.round(D.runKm*1.1*2)/2));
     else if(f.rpe>=10)D.runKm=Math.max(5,D.runKm-0.5);}
-  else if(id==="RH"){ if(f.rpe<=4&&!ho&&D.runKm<HARDMAX) D.runKm=Math.min(HARDMAX,D.runKm+0.5); else if(f.rpe>=10) D.runKm=Math.max(5,D.runKm-0.5); }
+  else if(id==="RH"){ if(f.rpe<=4&&!ho) D.runKm=D.runKm+0.5; else if(f.rpe>=10) D.runKm=Math.max(5,D.runKm-0.5); }
   if(id==="RI"&&!ho){ if(f.rpe<=6) D.runI=Math.min(8,D.runI+1); else if(f.rpe>=10) D.runI=Math.max(3,D.runI-1); }
   var prs=[];if(km&&mn){var pc=mn/km,b=D.pr["run:pace5"];if(km>=5){if(b&&pc<b.p)prs.push("Fastest 5 km+ pace: "+pace({km:km,min:mn}));if(!b||pc<b.p)D.pr["run:pace5"]={p:pc,d:TODAY};}
     runTimes(km,mn,TODAY);var bl=D.pr["run:long"];if(bl&&km>bl.km)prs.push("Longest run: "+fmtKg(Math.round(km*10)/10)+" km");if(!bl||km>bl.km)D.pr["run:long"]={km:km,d:TODAY};}

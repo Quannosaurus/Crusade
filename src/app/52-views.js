@@ -174,28 +174,29 @@ var RUNT={RE:"Easy",RI:"Intervals",RH:"Hard"};
    stay ≤ 130 % of the 4-week average (weeks with runs only). Extra easy runs and logged past runs count via their km. */
 function longMode(){return D.focus==="run"||!!gRun();}
 function hardRunL(l){return l.id==="RI"||(l.id==="RH"&&!longMode());}
-/* A-053: a hard run only when the last 2 runs were easy and at most 1 of 3 of the runs actually run in the last 14 days
-   (this one included) is hard; so a run that is the only one of its week is easy or brisk. */
-function hard3OK(s){var r=[],n=0,h=0,lo=addD(s,-14);for(var i=D.logs.length-1;i>=0;i--){var l=D.logs[i];if(!isRun(l)||l.d>s)continue;if(l.d<lo&&r.length>=2)break;if(r.length<2)r.unshift(l);if(l.d>=lo){n++;if(hardRunL(l))h++;}}
-  return !r.some(hardRunL)&&(h+1)*3<=n+1;}
+/* A-053, A-115: a hard run only while at most 1 of 3 of the runs actually run in the last 14 days (this one included) is
+   hard; so a run that is the only one of its week is easy or brisk. */
+function hard3OK(s){var n=0,h=0,lo=addD(s,-14);for(var i=D.logs.length-1;i>=0;i--){var l=D.logs[i];if(!isRun(l)||l.d>s)continue;if(l.d<lo)break;n++;if(hardRunL(l))h++;}
+  return (h+1)*3<=n+1;}
 /* A-038: summed from the entries per date (onDay index) instead of a scan of the whole history. */
 function weekKm(ws){var a=0;for(var i=0;i<7;i++)onDay(addD(ws,i)).forEach(function(l){a+=l.km||0;});return a;}
 function kmStat(s){s=s||TODAY;var ws=weekKey(s),cur=weekKm(ws),prev=[];
   for(var i=1;i<=12&&prev.length<4;i++){var w=addD(ws,-7*i),ran=false;for(var q=0;q<7&&!ran;q++)ran=onDay(addD(w,q)).some(isRun);if(ran)prev.push(weekKm(w));}
   return {cur:Math.round(cur*10)/10,avg:prev.length?Math.round(prev.reduce(function(a,x){return a+x;},0)/prev.length*10)/10:0,n:prev.length};}
-/* A-112 (A-044/A-053 slimmed, no run seasons): the easy run is a share of the 4-week mean (25 %, 80/20: most kilometres
-   easy, [Q44][Q18]); the long run grows 10 % after a run rated easy, up to 30 % of the 4-week mean ([Q61]; growth per
-   session ≤ 10 %, [Q62]); the 130 % week guard (kmRoom) and hard3OK stay. The interval run is 3 min fast reps [Q60]. */
+/* A-115 (Captain: no fixed caps where a rule from the own history does the same): every distance is a share of the
+   4-week mean (weeks with runs, kmStat) – the week ≤ 130 % (kmRoom), the easy run 25 % (80/20: most kilometres easy,
+   [Q44][Q18]), the long run ≤ 30 % ([Q61]) and at least the easy run + 1 km up to that cap, growing 10 % after a run rated
+   easy ([Q62]). The old fixed start values stand for a runner without history (fewer than 2 weeks with runs) and stay the
+   floor of the easy run (Captain 05.12.2026: one run a week would else shrink it to 1–2 km). The interval run is 3 min
+   fast reps [Q60]. */
 function r2(x){return Math.round(x*2)/2;}
-function easyKm(s,old){var st=kmStat(s);if(!(st.n>=2&&st.avg>0))return old;var R=D.focus==="run",E=0.25;
-  return Math.max(old,Math.min(R?12:8,r2(st.avg*E)));}
-function longCap(s){var st=kmStat(s),c=Math.max(6,r2(LONGQ*(st.n>=2?st.avg:0)));if(gRun())c=Math.max(c,Math.min(24,GOALS[gRun()].km+2));return c;}
-/* A-053: long run ≤ 30 % of the 4-week mean [Q61], at least the easy run + 1 km; the 7 days after hold ends run at × 0.9
-   [Q62]; Balanced: the hard run stays ≤ 8 km and grows through brisk parts. */
-var LONGQ=0.3,HARDMAX=8;
+function kmHist(st){return st.n>=2&&st.avg>0;}
+function easyKm(s,old){var st=kmStat(s);return kmHist(st)?Math.max(old,r2(st.avg*EASYQ)):old;}
+function longCap(s){var st=kmStat(s);return kmHist(st)?r2(LONGQ*st.avg):6;}
+var LONGQ=0.3,EASYQ=0.25;
 function transWk(s){return !holdOn()&&!!D.holdR&&D.holdR<=s&&diff(D.holdR,s)<7;}
-function runBase(id,s){s=s||TODAY;var R=D.focus==="run",km;if(id==="RH"){km=D.runKm;if(longMode()){var lc=longCap(s);
-      km=Math.max(km,Math.min(lc,easyKm(s,R?6:(D.runKm<6?4:5))+1));}else km=Math.min(km,HARDMAX);}else if(id==="RI")km=Math.round((4+D.runI*0.8)*2)/2;else km=easyKm(s,R?6:(D.runKm<6?4:5));
+function runBase(id,s){s=s||TODAY;var R=D.focus==="run",km;if(id==="RH"){km=D.runKm;if(longMode()){var lc=longCap(s),e1=Math.min(lc,easyKm(s,R?6:(D.runKm<6?4:5))+1);
+      km=kmHist(kmStat(s))?Math.min(lc,Math.max(km,e1)):Math.max(km,e1);}}else if(id==="RI")km=Math.round((4+D.runI*0.8)*2)/2;else km=easyKm(s,R?6:(D.runKm<6?4:5));
   if(transWk(s))km=Math.max(2,r2(km*0.9));if(holdOn("run"))km=Math.max(2,r2(km*2/3));return km;}
 /* tempo hint from the own best times (text only): easy about 60–90 s/km slower than the best 5 km pace [Q61] */
 /* A-075: the pace guide reads only runs that were a real effort (rated Hard or At the limit, rpe ≥ 8, ≥ 5 km, last 365 days)
@@ -224,8 +225,8 @@ function runInfo0(id,R,rp){
   if(id==="RE"){var ek=rp.km;return {h:fmtKg(ek)+" km easy",p:"About "+Math.round(ek*6.5)+" min. Easy enough that you can speak in full sentences."+(R?" At the end 4–6 strides of 20 s: build speed smoothly, walk back.":"")+" Strength training today as well? Then strength first, or keep 3 hours apart."+paceHint("easy")};}
   if(id==="RI"){var n=D.runI,end=" 10 min cool-down jog. No strength training afterwards.";
     return {h:n+" × 3 min fast",p:"10 min warm-up jog. Then "+n+" × 3 min fast with 2 min jogging in between. Fast means: only single words possible, but every rep equally quick."+end+paceHint("i3")};}
-  var hk=rp&&rp.km?rp.km:Math.min(D.runKm,HARDMAX);
-  return {h:fmtKg(hk)+" km "+(hk<6?"steady":"hard"),p:(hk<6?"Faster than your easy runs, but steady the whole way.":hardPace())+(D.runKm>=HARDMAX?" It stays at "+HARDMAX+" km: when it feels easy, run more of it brisk instead of further.":"")+" 5 min warm-up jog, no strength training afterwards."};}
+  var hk=rp&&rp.km?rp.km:D.runKm;
+  return {h:fmtKg(hk)+" km "+(hk<6?"steady":"hard"),p:(hk<6?"Faster than your easy runs, but steady the whole way.":hardPace())+" 5 min warm-up jog, no strength training afterwards."};}
 /* A-029 (U23): the hard-run pace follows the profile: about 45 s/km faster than the recent easy runs, else by feel. */
 function hardPace(){var r=D.logs.filter(function(l){return l.id==="RE"&&l.km>0&&l.min>0&&!l.bl;}).slice(-5);if(r.length<2)return "Comfortably hard: only short sentences possible.";
   var p=r.reduce(function(a,l){return a+l.min/l.km;},0)/r.length-0.75;p=Math.max(3,p);return "About "+Math.floor(p)+":"+pad(Math.round((p%1)*60)%60)+"/km, about 45 s per km faster than your easy runs.";}

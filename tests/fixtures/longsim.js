@@ -35,4 +35,4 @@ function longSim(k,days,start,course,seed,cb,o){o=o||{};const D=k.D(),rnd=rng(se
     else train(k,o.pick?o.pick(k,s,r):r.id,s,i,days,course,rnd,cb,o);
     if(i%7<5)D.logs.push({d:s,id:'MO',t:'MO'});
     if(cb)cb({type:'day',d:s,i,r});}}
-module.exports={longSim,addD,rng};
+module.exports={longSim,addD,rng,train,run};/* A-115: train and run for t107's own day loop */
