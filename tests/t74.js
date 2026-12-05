@@ -22,7 +22,7 @@ const P=[];const issue=m=>P.push(m);const START='2026-09-21',DAYS=56;
 function boot(html){const w=TB.window(html,CLK,{siv:1});const errs=TB.errs(w);TB.run(w,html);return {w,k:w.__kz,d:w.document,errs};}
 function prof(html,n,seed,days){const z=boot(html),k=z.k,D=k.D(),p=PROF.find(x=>x.n===n);
   Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:[],loc:'g',onb:true,seenFocus:true,seenFav:true,favP:true,logs:[],ex:{},start:START,short:false,fav:[],never:[]});Object.keys(D.home).forEach(q=>D.home[q]=true);
+  Object.assign(D,{kickDays:[],loc:'g',onb:true,seenFocus:true,seenFav:true,favP:true,logs:[],ex:{},start:START,fav:[],never:[]});Object.keys(D.home).forEach(q=>D.home[q]=true);
   longSim(k,days||DAYS,START,'prog',seed,null);const td=addD(START,days||DAYS);k.today(td);D.tab='start';z.td=td;return z;}
 const nPR=pr=>JSON.stringify(Object.keys(pr||{}).sort().map(q=>[q,pr[q].r||0,pr[q].w||0,pr[q].km||0,pr[q].min||0,pr[q].d||'']));
 const btn=(d,a,f)=>[...d.querySelectorAll('[data-a="'+a+'"]')].find(f||(()=>true));

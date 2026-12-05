@@ -11,7 +11,7 @@ const doc=fs.readFileSync(path.resolve(__dirname,'../docs/longterm-concept.md'),
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const P=[];const issue=m=>P.push(m);const rep=[];
 function boot(){const w=TB.window(html,CLK);TB.run(w,html);return {w,k:w.__kz,d:w.document};}
-function base(k,o){const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:'bal',emph:'bal',kickDays:[],logs:[],start:'2026-01-05',short:false,goal:null,fav:[],never:[],pr:{},theme:'templar',startP:'s1',hold:{str:false,run:false,sk:false}},o||{});D.days={};D.pain={w:false,s:false,e:false,k:false,b:false,a:false,h:false};return D;}
+function base(k,o){const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:'bal',emph:'bal',kickDays:[],logs:[],start:'2026-01-05',goal:null,fav:[],never:[],pr:{},theme:'templar',startP:'s1',hold:{str:false,run:false,sk:false}},o||{});D.days={};D.pain={w:false,s:false,e:false,k:false,b:false,a:false,h:false};return D;}
 // a) handstand ladder
 {const {k,d}=boot();const D=base(k,{});D.skills=Object.assign({},D.skills,{hs:true});const names=b=>b.items.map(it=>it.opts.map(o=>o.n).join('/'));
   const st=(hsw,hsf)=>{D.profile.hsw=hsw;D.profile.hsf=hsf;return k.hsStage();};

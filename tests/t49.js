@@ -40,10 +40,10 @@ const BEG={n:'Beginner',prof:null,startP:'s0',focus:'bal',emph:'glutes',skills:{
 function setup(k,p){const D=k.D();if(p.startP)D.startP=p.startP;
   Object.assign(D.profile,p.prof||{pull:0,dips:0,push:5,expl:0,mu:0,hsw:0,hsf:0,pike:0,tuck:5,lsit:0,hang:15});D.focus=p.focus;D.emph=p.emph;
   D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:p.loc||'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:START,short:false,fav:(p.fav||[]).slice()});if(p.loc==='h')Object.keys(D.home).forEach(q=>D.home[q]=true);k.today(START);}
+  Object.assign(D,{kickDays:p.kick,loc:p.loc||'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:START,fav:(p.fav||[]).slice()});if(p.loc==='h')Object.keys(D.home).forEach(q=>D.home[q]=true);k.today(START);}
 /* A-054 mixed course: Tired on some days, Hold weeks 40–45 (strength and running, then switched off), Limited time on some
    days, a 2-week illness pause in weeks 60–61 */
-function mixDay(k,i,s){const D=k.D();D.opt.ready=true;const dy=k.day();if(i%9===4)dy.ready=3;else delete dy.ready;D.short=i%11===3;
+function mixDay(k,i,s){const D=k.D();const dy=k.day();if(i%9===4)dy.ready=3;else delete dy.ready;
   const wk=Math.floor(i/7);D.hold.str=D.hold.run=D.hold.sk=wk>=40&&wk<46;if(wk===46&&i%7===0)D.holdR=s;if(i===420)D.pause={from:s,to:addD(s,13),why:'ill'};if(i===434&&D.pause)k.pauseEnd(s);}/* A-057 b: the pause ends like in the app (pauseEnd records it in pauseH) */
 /* A-057 b: hard check stones of the mixed course. Tired and Hold: about ⅔ of the working sets of the normal session of the
    same day and state without the cut (A-097: k.noCut; T = round(⅔ · that session), ± 1; T + 2 is noted – round granularity;
@@ -52,10 +52,10 @@ function mixDay(k,i,s){const D=k.D();D.opt.ready=true;const dy=k.day();if(i%9===
    through Hold or the pause; after the 14-day pause an easier re-entry (comeback: fewer sets than before, no trial/test
    for 7 days, no hard run for 3 days). */
 const PZ0=420,PZ1=434,TRN=l=>l.id!=='MO'&&l.id!=='OA';
-function wset(k,S,c,id){const D=k.D();let n=0;S.blocks.forEach(b=>{if(b.warm||b.cool||(D.short&&b.p>1))return;b.items.forEach(it=>{if(!it.k||it.f||it.iso||it.test||k.curVar(it,k.LOC())<0)return;n+=k.setsOf(it,b,c,id);});});return n;}
+function wset(k,S,c,id){const D=k.D();let n=0;S.blocks.forEach(b=>{if(b.warm||b.cool)return;b.items.forEach(it=>{if(!it.k||it.f||it.iso||it.test||k.curVar(it,k.LOC())<0)return;n+=k.setsOf(it,b,c,id);});});return n;}
 function mixChk(k,ev,m){const D=k.D(),X=m.mx;if(ev.type==='session'&&ev.i>=PZ1)X.reA=(X.reA||0)+1;/* A-097: every training session after the pause counts for the re-entry (the app counts the Skill session too) */
   if(ev.type==='session'&&STR.includes(ev.id)){const c=k.ctx(ev.d),dy=k.day(),td=dy.ready===3,hd=D.hold.str,w1=wset(k,ev.s,c,ev.id);
-    if(ev.i<PZ0&&!td&&!hd&&!D.short&&!k.dlWk(ev.d,c)){const a=X.pre[ev.id]=X.pre[ev.id]||[];a.push(w1);if(a.length>4)a.shift();}/* the last 4 normal sessions of each unit before the pause */
+    if(ev.i<PZ0&&!td&&!hd&&!k.dlWk(ev.d,c)){const a=X.pre[ev.id]=X.pre[ev.id]||[];a.push(w1);if(a.length>4)a.shift();}/* the last 4 normal sessions of each unit before the pause */
     if(ev.i>=PZ1){X.reN++;if(!X.re){let hi=0;ev.s.blocks.forEach(b=>{if(b.warm||b.cool||!b.rounds)return;if(k.rounds(b,c,ev.id)>b.rounds[0]+(b.accP?1:0))hi++;});X.re={d:ev.d,id:ev.id,w:w1,low:!!(k.cbInfo(ev.d)||{}).low,hi};}}
     if(ev.i>=PZ1&&ev.i<PZ1+7&&(ev.id==='CH'||ev.id==='TE'))X.bad.push(ev.d+' '+ev.id+' within 7 days after the pause');
     if((td||hd)&&!k.dlWk(ev.d,c)&&!k.gTaper(ev.d)){/* A-097: the reference is the session the cut starts from – the same day and state (Tired/Hold stay on), only the cut switched off (k.noCut) */

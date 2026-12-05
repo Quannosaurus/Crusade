@@ -24,7 +24,7 @@ const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,gk,o){o=o||{};const D=k.D();if(p.startP)D.startP=p.startP;
   Object.assign(D.profile,p.prof||{pull:0,dips:0,push:5,expl:0,mu:0,hsw:0,hsf:0,pike:0,tuck:5,lsit:0,hang:15});D.focus=p.focus;D.emph=p.emph;
   D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick||[],loc:o.loc||p.loc||'g',onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:START,short:false,fav:(p.fav||[]).slice(),never:[]});
+  Object.assign(D,{kickDays:p.kick||[],loc:o.loc||p.loc||'g',onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:START,fav:(p.fav||[]).slice(),never:[]});
   Object.keys(D.home).forEach(q=>D.home[q]=true);k.today(START);if(gk){k.setGoal(gk);D.goal.v=999;}return D;}
 const items=s=>{const a=[];s.blocks.forEach((b,bi)=>b.items.forEach((it,ii)=>a.push({it,b,key:(b.bi!=null?b.bi:bi)+'-'+ii})));return a;};
 
@@ -78,7 +78,7 @@ unitA(HTML,rep).forEach(issue);
 // ---------- b) I-51 ----------
 /* the duplicates check of t69 (name, function, patKey outside warm-up/cool-down, additions and hidden blocks) */
 function dups(k,s){const D=k.D(),loc=k.LOC(),L=[],out=[];
-  s.blocks.forEach(b=>{if(b.warm||b.cool||b.add||(D.short&&b.p>1))return;b.items.forEach(it=>{if(it.gone)return;const v=k.curVar(it,loc);if(v<0)return;L.push({it,n:it.opts[v].n});});});
+  s.blocks.forEach(b=>{if(b.warm||b.cool||b.add)return;b.items.forEach(it=>{if(it.gone)return;const v=k.curVar(it,loc);if(v<0)return;L.push({it,n:it.opts[v].n});});});
   for(let i=0;i<L.length;i++)for(let j=0;j<i;j++){const a=L[j],c=L[i],f=k.funOf(a.n);if(a.n===c.n||(f&&f===k.funOf(c.n))||(a.it.k&&c.it.k&&k.patKey(a.it.k)===k.patKey(c.it.k)))out.push(a.n+' / '+c.n);}
   return out;}
 /* every form Swap offers, put in place, leaves the session without a duplicate */

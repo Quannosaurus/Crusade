@@ -14,7 +14,7 @@ const {longSim,addD}=require('./fixtures/longsim.js');const PROF=require('./fixt
 const P=[];const issue=m=>P.push(m);const rep=[];
 function boot(){const w=TB.window(html,CLK);TB.run(w,html);return {w,k:w.__kz,d:w.document};}
 const START='2026-01-05';
-function setup(k,wk,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:o.focus||'run',emph:'bal',kickDays:[],logs:[],start:START,short:false,goal:null,fav:[],pr:{},runKm:o.runKm||12,runI:o.runI||5,hold:{str:false,run:false,sk:false}});
+function setup(k,wk,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:o.focus||'run',emph:'bal',kickDays:[],logs:[],start:START,goal:null,fav:[],pr:{},runKm:o.runKm||12,runI:o.runI||5,hold:{str:false,run:false,sk:false}});
   delete D.easy;delete D.holdR;D.days={};const re=o.re||8,rh=o.rh||12;
   for(let w=0;w<wk-1;w++){const a=addD(START,w*7);D.logs.push({d:a,id:'KA',t:'KA',rpe:6,min:70,vs:{pull:8},ex:{}});(o.runs||[[1,'RE',re,4],[3,'RE',re,4],[5,'RH',rh,4]]).forEach(([dd,id,km,rpe])=>D.logs.push({d:addD(a,dd),id,t:id,rpe,km,min:km*6}));}
   const T=addD(START,(wk-1)*7+(o.dow==null?2:o.dow));k.today(T);k.setGoal('none');return D;}
@@ -48,7 +48,7 @@ function setup(k,wk,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus
   rep.push('Balanced hard run '+p+' km, after an easy rating 8 → '+D.runKm+' km');}
 // 6 52-week runs of the t49 model
 ['Runner','Captain'].forEach(pn=>{const p=PROF.find(x=>x.n===pn);const {k}=boot();const D=k.D();Object.assign(D.profile,p.prof||{});D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:'2026-11-16',short:false,fav:(p.fav||[]).slice()});k.today('2026-11-16');
+  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:'2026-11-16',fav:(p.fav||[]).slice()});k.today('2026-11-16');
   const runs=[];longSim(k,364,'2026-11-16','prog',11,ev=>{if(ev.type==='run')runs.push(ev);});
   const wk={};runs.forEach(r=>{const w=Math.floor(r.i/7),x=wk[w]||(wk[w]={RE:0,RH:0,RI:0});x[r.id]=Math.max(x[r.id],r.km);});
   let short=0,jump=0,jx='',hard=0,hx='',tr=0;Object.keys(wk).forEach(w=>{const x=wk[w];if(D.focus==='run'&&x.RH&&x.RE&&x.RH<x.RE)short++;});

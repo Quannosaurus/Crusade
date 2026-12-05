@@ -12,7 +12,7 @@ function boot(){const w=TB.window(html,CLK);TB.run(w,html);return {w,k:w.__kz,d:
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const T0='2026-11-17';
 /* history: from `start` a strength log every 2 days, a run every 3 days, a Blitz on every 4th log */
-function setup(k,start,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:'bal',emph:'lower',kickDays:[],logs:[],start,short:false,goal:null,fav:[],theme:o.theme||'templar',pr:{},honSeen:[],goalsDone:[]});
+function setup(k,start,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:'bal',emph:'lower',kickDays:[],logs:[],start,goal:null,fav:[],theme:o.theme||'templar',pr:{},honSeen:[],goalsDone:[]});
   D.ex={};D.days={};let i=0;for(let d=start;d<=(o.end||T0);d=addD(d,1),i++){if(i%2===0)D.logs.push({d,id:'KA',t:'Strength A',rpe:6,min:70,vs:{pull:8},ex:{'a_row#1':[8+(i%5),20+Math.floor(i/30)]},abs:i%8===0?1:undefined,pr:i%40===0?1:undefined});if(i%3===0)D.logs.push({d,id:'RE',t:'Easy run',rpe:4,km:5,min:33});}
   D.logs.forEach(l=>{if(l.abs===undefined)delete l.abs;if(l.pr===undefined)delete l.pr;});k.today(o.today||T0);return D;}
 // 1 period choice: chips in Status and Chronicle, monthly values from 1 year, everything from the first month

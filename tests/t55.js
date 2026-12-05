@@ -14,7 +14,7 @@ function boot(){const w=TB.window(html,CLK);TB.run(w,html);return {w,k:w.__kz,d:
 const START='2026-01-05';const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const PROF={pull:8,dips:10,push:20,expl:3,mu:0,hsw:30,hsf:0,pike:8,tuck:15,lsit:5,hang:40};
 /* a state in training week `wk` (one strength log in every week before, today = Tuesday of week wk) */
-function setup(k,wk,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:o.focus||'bal',emph:o.emph||'lower',kickDays:[],logs:[],start:START,short:false,goal:null,fav:[],easy:'',theme:o.theme||'templar'});
+function setup(k,wk,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:o.focus||'bal',emph:o.emph||'lower',kickDays:[],logs:[],start:START,goal:null,fav:[],easy:'',theme:o.theme||'templar'});
   delete D.easy;Object.assign(D.profile,PROF);D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},o.skills||{});D.ex={};
   for(let w=0;w<wk-1;w++)D.logs.push({d:addD(START,w*7+1),id:'KA',t:'KA',rpe:6,min:70,vs:{pull:8,push:8},ex:{'a_row#1':[10,20]}});
   const T=addD(START,(wk-1)*7+1);k.today(T);k.setGoal('none');return {D,T};}

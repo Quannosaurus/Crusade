@@ -55,14 +55,14 @@ const days=(from,step,n)=>Array.from({length:n},(_,i)=>addD(from,i*step));
 // 8 20-week Captain run, every target hit: no pause-rule step back, weights never under their start and never falling
 {const {k}=boot();const D=k.D();const p=PROF.find(x=>x.n==='Captain'),ST='2026-11-16';
   Object.assign(D.profile,p.prof||{});D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:ST,short:false,fav:(p.fav||[]).slice()});k.today(ST);
+  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:ST,fav:(p.fav||[]).slice()});k.today(ST);
   const W0={},WL={},PL={};let backs=0,bex='',fall=0,fex='',rets=0;
   for(let i=0;i<140;i++){const s=addD(ST,i);k.today(s);const r=k.recAll(s,false)||{};
     if(r.btn==='kick')D.logs.push({d:s,id:'KI',t:'KI',rpe:6,min:90});
     else if(r.btn==='run'){const dy=k.day();dy.run=r.id;const km=k.runPlan(r.id,s).km||5;dy.fin={rpe:5,km:String(km),min:String(km*6)};k.saveRun();}
     else if(r.id==='RS'||!r.id)D.logs.push({d:s,id:'RS',t:'RS',rpe:4});
     else{const id=r.id,dy=k.day(),loc=k.LOC();dy.pick=id;dy.fin={rpe:6};const c=k.ctx(s),S=k.S(id,c);if(S.ab)dy.done['abs-T']=true;/* A-114: the whole session is done, the Core Blitz too (it counts for core) */
-      S.blocks.forEach((b,bi)=>{if(D.short&&b.p>1)return;const bix=b.bi!=null?b.bi:bi;b.items.forEach((it,ii)=>{if(it.gone)return;const v=k.curVar(it,loc);if(v<0)return;const key=id+'-'+bix+'-'+ii;dy.done[key]=true;
+      S.blocks.forEach((b,bi)=>{const bix=b.bi!=null?b.bi:bi;b.items.forEach((it,ii)=>{if(it.gone)return;const v=k.curVar(it,loc);if(v<0)return;const key=id+'-'+bix+'-'+ii;dy.done[key]=true;
         if(it.f||it.iso)return;const n=k.setsOf(it,b,c,id);if(it.test){dy.inp[key]={s:[String((D.profile[it.test]||0)+1)]};return;}
         const g=k.target(it,v),wf=it.opts[v].w||g.wl,q=it.k+'#'+v;if(back(g)){backs++;if(!bex)bex=s+' '+it.opts[v].n+': '+g.note;}if(g.ret)rets++;
         const wt=g.w||(wf?20:0);if(wf&&wt>0){if(W0[q]==null)W0[q]=wt;if(WL[q]!=null&&wt<WL[q]-1e-9&&(g.reset||g.rng))PL[q]=1;if(WL[q]!=null&&wt<WL[q]-1e-9&&!g.reset&&!g.rng){fall++;if(!fex)fex=s+' '+it.opts[v].n+' '+WL[q]+' → '+wt+' ('+g.note+')';}WL[q]=wt;}

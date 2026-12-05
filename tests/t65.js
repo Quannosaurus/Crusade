@@ -13,7 +13,7 @@ const html=TB.html();
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const P=[];const issue=m=>P.push(m);const rep=[];
 function boot(){const w=TB.window(html,CLK);TB.run(w,html);return {w,k:w.__kz,d:w.document};}
-function base(k,o){const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:'bal',emph:'bal',kickDays:[],logs:[],start:'2026-01-05',short:false,goal:null,fav:[],never:[],pr:{},theme:'templar',startP:'s1'},o||{});D.days={};return D;}
+function base(k,o){const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:'bal',emph:'bal',kickDays:[],logs:[],start:'2026-01-05',goal:null,fav:[],never:[],pr:{},theme:'templar',startP:'s1'},o||{});D.days={};return D;}
 const tile=d=>{const t=d.querySelector('.t.hrt');return t?t.textContent:'';};
 const isHard=(k,e)=>e.id==='RI'||(e.id==='RH'&&!k.longMode());
 // a) beginner week 1 (Plain, Balanced, glute emphasis): no hard run planned → no interval run shown as current
@@ -54,12 +54,12 @@ const isHard=(k,e)=>e.id==='RI'||(e.id==='RH'&&!k.longMode());
   D.tab='train';k.day().pick='HO';D._kitAsk=true;D._kitSel=['k'];k.render();
   const n=d.querySelector('[data-a=kitsel][data-k=n]');if(!n)issue('no "Nothing" chip in the kit question');else{n.click();const ok=d.querySelector('[data-a=kitok]');ok.click();if(!(Array.isArray(D.kit)&&D.kit.length===0&&k.kitOn()))issue('"Nothing" does not give an empty kit: '+JSON.stringify(D.kit));}
   const mins={};
-  [[],['k','b']].forEach(kit=>{D.kit=kit;k.day().kit=true;[false,true].forEach(sh=>{D.short=sh;['KA','KB','KC','HO','CH'].forEach(id=>{const s=k.S(id,k.ctx(k.today()));mins[JSON.stringify(kit)+sh+id]=s.min;
+  [[],['k','b']].forEach(kit=>{D.kit=kit;k.day().kit=true;[false].forEach(sh=>{['KA','KB','KC','HO','CH'].forEach(id=>{const s=k.S(id,k.ctx(k.today()));mins[JSON.stringify(kit)+sh+id]=s.min;
     if(s.min>90)issue('kit '+JSON.stringify(kit)+' '+id+': '+s.min+' min > 90');
     if(!kit.length)s.blocks.forEach(b=>{if(sh&&b.p>1)return;b.items.forEach(it=>{const v=k.curVar(it,'m');if(v<0)return;const r=k.kitReq(it.opts[v]);if(r)issue('Nothing '+id+': '+it.opts[v].n+' needs gear ['+r+']');});});});});});
   ['KA','KB','KC','HO','CH'].forEach(id=>{const a=mins['[]true'+id],b=mins['["k","b"]true'+id];if(Math.abs(a-b)>8)issue('Limited time with Nothing '+id+' '+a+' min vs '+b+' with bar+bands');if(mins['[]false'+id]<45)issue('Nothing '+id+' under 45 min: '+mins['[]false'+id]);});
   rep.push('Nothing: '+['KA','KB','KC','HO','CH'].map(id=>id+' '+mins['[]false'+id]+'/'+mins['[]true'+id]).join(' · ')+' min (normal/Limited time)');
-  D.kit=[];D.short=false;D.pain={w:false,s:false,e:false,k:true,b:false,a:false,h:false};
+  D.kit=[];D.pain={w:false,s:false,e:false,k:true,b:false,a:false,h:false};
   ['KC','HO'].forEach(id=>{const s=k.S(id,k.ctx(k.today()));s.blocks.forEach(b=>b.items.forEach(it=>{if(b.rehab)return;const v=k.curVar(it,'m');if(v>=0&&k.painHit(it.opts[v].n))issue('Nothing + knee pain: '+it.opts[v].n);}));});
   D.pain={w:false,s:false,e:false,k:false,b:false,a:false,h:false};const s1=k.S('HO',k.ctx(k.today()));let nm='';s1.blocks.some(b=>!b.warm&&!b.cool&&b.items.some(it=>{if(it.f||it.iso||it.test)return false;const v=k.curVar(it,'m');if(v>=0){nm=it.opts[v].n;return true;}return false;}));
   D.never=[nm];const s2=k.S('HO',k.ctx(k.today()));s2.blocks.forEach(b=>b.items.forEach(it=>{const v=k.curVar(it,'m');if(v>=0&&it.opts[v].n===nm)issue('Nothing + Never: '+nm+' still suggested');}));D.never=[];k.day().kit=false;}

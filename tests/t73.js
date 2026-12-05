@@ -22,7 +22,7 @@ const ORDER=['Pull','Push','Arms & shoulders','Squat & lunge','Glutes & hamstrin
 function boot(html){const w=TB.window(html,CLK);const errs=TB.errs(w);TB.run(w,html);return {k:w.__kz,errs};}
 function fresh(html,kick){const z=boot(html),D=z.k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,start:'2026-09-01',kickDays:kick||[],fav:[],never:[],loc:'g'});
   Object.keys(D.home).forEach(q=>D.home[q]=true);z.k.today(TD);return z;}
-const live=(k,s)=>{const D=k.D(),loc=k.LOC(),L=[];s.blocks.forEach(b=>{if(b.warm||b.cool||(D.short&&b.p>1))return;b.items.forEach(it=>{if(it.gone)return;const v=k.curVar(it,loc);if(v<0)return;L.push({it,b,v,n:it.opts[v].n});});});return L;};
+const live=(k,s)=>{const D=k.D(),loc=k.LOC(),L=[];s.blocks.forEach(b=>{if(b.warm||b.cool)return;b.items.forEach(it=>{if(it.gone)return;const v=k.curVar(it,loc);if(v<0)return;L.push({it,b,v,n:it.opts[v].n});});});return L;};
 function one(k,it,v){const x=Object.assign({},it);x.fx=v;delete x.def;x.ts=3;return {blocks:[{name:'x',p:1,rest:60,items:[x]}]};}
 
 function unitA(html){const bad=[];const z=fresh(html),k=z.k,c=k.ctx(TD),cat=k.favCatalog();
@@ -70,7 +70,7 @@ const PL=PROF.slice();PL.push({n:'Beginner',prof:null,startP:'s0',focus:'bal',em
 function unitD(html,rep){const bad=[];let ses=0,both=0;
   PL.forEach(p=>{const z=boot(html),k=z.k,D=k.D();if(p.startP)D.startP=p.startP;
     Object.assign(D.profile,p.prof||{pull:0,dips:0,push:5,expl:0,mu:0,hsw:0,hsf:0,pike:0,tuck:5,lsit:0,hang:15});D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-    Object.assign(D,{kickDays:p.kick||[],loc:p.loc||'g',onb:true,seenFocus:true,seenFav:true,favP:true,logs:[],ex:{},start:'2026-09-21',short:false,fav:(p.fav||[]).slice(),never:[]});Object.keys(D.home).forEach(q=>D.home[q]=true);
+    Object.assign(D,{kickDays:p.kick||[],loc:p.loc||'g',onb:true,seenFocus:true,seenFav:true,favP:true,logs:[],ex:{},start:'2026-09-21',fav:(p.fav||[]).slice(),never:[]});Object.keys(D.home).forEach(q=>D.home[q]=true);
     longSim(k,168,'2026-09-21','prog',11+p.n.length,ev=>{if(ev.type!=='session')return;ses++;const L=live(k,ev.s),kn=L.filter(x=>TBL.KNEEF.includes(x.n));
       if(kn.length>1)bad.push('d: '+p.n+' '+ev.d+' '+ev.id+': two knee-flexion forms '+kn.map(x=>x.n).join(' + '));
       if(kn.length&&L.some(x=>RDLRX.test(x.n)))both++;

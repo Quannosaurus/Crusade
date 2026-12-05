@@ -23,8 +23,8 @@ const GEAR=/cable|machine|barbell|dumbbell|kettlebell|\bband|\bring|smith|weight
 const TBL=require('./fixtures/pattern-table.js');
 const BAR=/pull-up|chin-up|hang|on bar|bar\/rings|bodyweight rows|explosive rows|l-rows|frenchie/i;
 function setup(k,p){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills={hs:!!p.skills.hs,mu:!!p.skills.mu,ls:false,fl:false,pl:false};
-  D.kickDays=p.kick;D.loc='g';D.onb=true;D.seenFocus=true;D.seenFav=true;D.fav=p.fav.slice();D.short=false;}
-function vis(k,s,loc){const out=[];s.blocks.forEach(b=>{if(k.D().short&&b.p>1)return;b.items.forEach(it=>{const v=k.curVar(it,loc);if(v<0)return;out.push({b,it,n:it.opts[v].n,v});});});return out;}
+  D.kickDays=p.kick;D.loc='g';D.onb=true;D.seenFocus=true;D.seenFav=true;D.fav=p.fav.slice();}
+function vis(k,s,loc){const out=[];s.blocks.forEach(b=>{b.items.forEach(it=>{const v=k.curVar(it,loc);if(v<0)return;out.push({b,it,n:it.opts[v].n,v});});});return out;}
 const KITS=[['Nothing',[]],['Pull-up bar',['k']],['Bands',['b']],['Dumbbells + chair',['d','s']],['Rings',['r']],['Everything',['k','b','d','s','r']]];
 PROF.forEach(p=>{const {k,errs}=boot();setup(k,p);const D=k.D(),T=k.today();
   [0,3].forEach(lw=>{ // fresh week (leg block needed) and a week with history
@@ -67,7 +67,7 @@ PROF.forEach(p=>{const {k,errs}=boot();setup(k,p);const D=k.D(),T=k.today();
   k.WK.plan=null;if(JSON.stringify(k.weekPlan().map(e=>[e.id,e.min]))!==plan0)issue('week preview changed by the kit');if(!k.kitOn())issue('preview switched the kit off');
   // log Strength C under the kit
   const dy=k.day();dy.pick='KC';const c=k.ctx(T),s=k.S('KC',c);
-  s.blocks.forEach((b,bi)=>{if(D.short&&b.p>1)return;b.items.forEach((it,ii)=>{const v=k.curVar(it,'m');if(v<0)return;const key='KC-'+bi+'-'+ii;dy.done[key]=true;
+  s.blocks.forEach((b,bi)=>{b.items.forEach((it,ii)=>{const v=k.curVar(it,'m');if(v<0)return;const key='KC-'+bi+'-'+ii;dy.done[key]=true;
     if(it.f||it.test||it.iso)return;const g=k.target(it,v),n=b.rounds?k.rounds(b,c,'KC'):(parseInt(it.sets,10)||1);dy.inp[key]={s:Array(n).fill(String(g.r+1)),w:it.opts[v].w?'10':''};});});
   dy.fin={rpe:6};const n0=D.logs.length;k.saveTrain();
   const L=D.logs[D.logs.length-1];if(D.logs.length!==n0+1||L.id!=='KC')issue('training under the kit not logged');
@@ -82,7 +82,7 @@ PROF.forEach(p=>{const {k,errs}=boot();setup(k,p);const D=k.D(),T=k.today();
   k.today(T);
   // A-112: Limited time retired – the kit day alone stays within 90 min
   dy.kit=true;const s3=k.S('KA',k.ctx(T));if(s3.min>90)issue('kit day over 90 min');
-  D.short=false;
+  
   // backups: round trip keeps the kit, junk is refused, old backup loads
   const bk=k.bkJSON(),o=JSON.parse(bk);if(JSON.stringify(o.kit)!=='["k"]')issue('kit not in the backup');
   const ci=k.cleanImport(o);if(JSON.stringify(ci.kit)!=='["k"]'||!(ci.days[T]&&ci.days[T].kit))issue('kit lost in import');
@@ -97,7 +97,7 @@ PROF.forEach(p=>{const {k,errs}=boot();setup(k,p);const D=k.D(),T=k.today();
   D.ex['c_dip#1']={r:10,w:20,d:addD(T0,-1),hold:false,n:'Weighted dips',stall:2};
   D.vr['g|c_dip']=1;D.vr['g|l_sq']=0;const kits=[[],['d','s']];let n=0;let lastShared='';
   for(let i=0;i<15;i+=3){const d=addD(T0,i);k.today(d);D.kit=kits[n%2];const dy=k.day();dy.kit=true;dy.pick='KC';const c=k.ctx(d),s=k.S('KC',c);
-    s.blocks.forEach((b,bi)=>{if(D.short&&b.p>1)return;b.items.forEach((it,ii)=>{const v=k.curVar(it,'m');if(v<0)return;const key='KC-'+bi+'-'+ii;dy.done[key]=true;
+    s.blocks.forEach((b,bi)=>{b.items.forEach((it,ii)=>{const v=k.curVar(it,'m');if(v<0)return;const key='KC-'+bi+'-'+ii;dy.done[key]=true;
       if(it.f||it.test||it.iso)return;const g=k.target(it,v),nn=b.rounds?k.rounds(b,c,'KC'):(parseInt(it.sets,10)||1);
       dy.inp[key]={s:Array(nn).fill(String(Math.max(1,(g.r||8)-2))),w:it.opts[v].w?'5':''};});});
     dy.fin={rpe:6};k.saveTrain();if(D.kit.length)lastShared=d;n++;}

@@ -115,9 +115,9 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
  if(errs.length||z.errs.length)issue('JS errors '+errs.concat(z.errs).join('; '));}
 
 // 8 Partner (favourites Barbell hip thrust + Cable kickbacks) and Beginner of the A-087 probe over 48 weeks (tests/fixtures/peaks.js,
-// studio): the 7-day sums over the one limit are counted (t103 names them); every favourite in every planned unit with ≥ 2 sets
-{const PK=require('./fixtures/peaks.js');['Partner','Beginner'].forEach(n=>{const {k,errs}=boot(),r=PK.run(k,PK.PROF[n],'2026-08-10',336),pk=PK.peaks(r,'2026-08-10');
-  rep.push(n+' (48 weeks, A-087 profile): '+r.ses.length+' sessions, 7-day sums over the limit '+pk.length);
+// studio): every favourite in every planned unit with ≥ 2 sets
+{const PK=require('./fixtures/peaks.js');['Partner','Beginner'].forEach(n=>{const {k,errs}=boot(),r=PK.run(k,PK.PROF[n],'2026-08-10',336);
+  rep.push(n+' (48 weeks): '+r.ses.length+' sessions');
   /* A-088 (D-10): every favourite is in every session where it was planned (the strength units of the favourites), with ≥ 2 sets */
   const fo=r.ses.filter(e=>e.fav&&e.fav.length);fo.slice(0,5).forEach(e=>issue('A-088 '+n+' '+e.d+' '+e.id+': favourite '+e.fav.join(', ')));
   const pl=r.ses.filter(e=>PK.STRU.includes(e.id)&&!e.flags),miss=pl.filter(e=>(r.D.fav||[]).some(f=>!e.favs.includes(f)));

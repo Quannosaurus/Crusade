@@ -10,7 +10,7 @@ const P=[];const issue=m=>P.push(m);const rep=[];
 function boot(){const w=TB.window(html,CLK);TB.run(w,html);return {w,k:w.__kz,d:w.document};}
 const START='2026-01-05';const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const PROF={pull:8,dips:10,push:20,expl:3,mu:0,hsw:30,hsf:0,pike:8,tuck:15,lsit:5,hang:40};
-function setup(k,wk,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:o.focus||'bal',emph:o.emph||'lower',kickDays:[],logs:[],start:START,short:false,goal:null,fav:[],theme:o.theme||'templar',runKm:10,runI:5,pr:{}});
+function setup(k,wk,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:o.focus||'bal',emph:o.emph||'lower',kickDays:[],logs:[],start:START,goal:null,fav:[],theme:o.theme||'templar',runKm:10,runI:5,pr:{}});
   delete D.easy;Object.assign(D.profile,PROF);D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},o.skills||{});D.ex={};D.days={};D.hold={str:false,run:false,sk:false};
   for(let w=0;w<wk-1;w++){const a=addD(START,w*7);D.logs.push({d:addD(a,1),id:'KA',t:'KA',rpe:6,min:70,vs:{pull:8,push:8},ex:{}},{d:addD(a,2),id:'RE',t:'Easy run',rpe:4,km:6,min:40},{d:addD(a,4),id:'RH',t:'Hard run',rpe:7,km:10,min:55});}
   const T=addD(START,(wk-1)*7+1);k.today(T);k.setGoal('none');return D;}

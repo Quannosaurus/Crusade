@@ -14,7 +14,7 @@ function boot(){const w=TB.window(html,CLK);const errs=TB.errs(w);TB.run(w,html)
 const TD='2026-11-16',START='2026-09-21';
 const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,start){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:start||START,short:false,fav:(p.fav||[]).slice(),never:[]});
+  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:start||START,fav:(p.fav||[]).slice(),never:[]});
   Object.keys(D.home).forEach(q=>D.home[q]=true);k.today(start||TD);return D;}
 const ADV=/front lever|planche|back lever|dragon flag/i;
 const shown=(k,s)=>{const out=[];s.blocks.forEach(b=>{if(b.warm||b.cool||b.trial)return;b.items.forEach(it=>{const v=k.curVar(it,k.LOC());if(v>=0)out.push({b,it,n:it.opts[v].n});});});return out;};

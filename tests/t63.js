@@ -32,7 +32,7 @@ function scan(d,where){d.querySelectorAll('[data-a]').forEach(el=>{const n=el.ge
   const s=sig[n]||(sig[n]={});if(!s[k])s[k]=where+' '+el.tagName.toLowerCase();});}
 ['templar','plain'].forEach(th=>{const w=TB.window(html,CLK);TB.run(w,html);const k=w.__kz,d=w.document;
   const p=PROF.find(x=>x.n==='Captain'),D=k.D();Object.assign(D.profile,p.prof||{});D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:'2026-11-16',short:false,fav:(p.fav||[]).slice(),theme:th});k.today('2026-11-16');
+  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:'2026-11-16',fav:(p.fav||[]).slice(),theme:th});k.today('2026-11-16');
   longSim(k,28,'2026-11-16','prog',3);D.opt={ready:true,rest:true,oa:true};k.today('2026-12-15');
   ['start','train','run','kick','morgen','stand','verlauf','mehr','favs','other'].forEach(t=>{D.tab=t;try{k.render();}catch(e){issue(th+' tab '+t+': '+e.message);}scan(d,th+'/'+t);
     d.querySelectorAll('details').forEach(x=>x.open=true);});});

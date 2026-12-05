@@ -22,11 +22,11 @@ const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,gk){const D=k.D();if(p.startP)D.startP=p.startP;
   Object.assign(D.profile,p.prof||{pull:0,dips:0,push:5,expl:0,mu:0,hsw:0,hsf:0,pike:0,tuck:5,lsit:0,hang:15});D.focus=p.focus;D.emph=p.emph;
   D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:p.loc||'g',onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:START,short:false,fav:(p.fav||[]).slice(),never:[]});
+  Object.assign(D,{kickDays:p.kick,loc:p.loc||'g',onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:START,fav:(p.fav||[]).slice(),never:[]});
   Object.keys(D.home).forEach(q=>D.home[q]=true);k.today(START);if(gk){k.setGoal(gk);D.goal.v=999;}return D;}
 /* the check itself only uses functions older than A-060 (curVar, funOf, patKey), so it also measures the build before */
 function dups(k,s){const D=k.D(),loc=k.LOC(),L=[],out=[];
-  s.blocks.forEach(b=>{if(b.warm||b.cool||b.add||(D.short&&b.p>1))return;b.items.forEach(it=>{if(it.gone)return;const v=k.curVar(it,loc);if(v<0)return;L.push({it,b,n:it.opts[v].n});});});
+  s.blocks.forEach(b=>{if(b.warm||b.cool||b.add)return;b.items.forEach(it=>{if(it.gone)return;const v=k.curVar(it,loc);if(v<0)return;L.push({it,b,n:it.opts[v].n});});});
   for(let i=0;i<L.length;i++)for(let j=0;j<i;j++){const a=L[j],c=L[i],f=k.funOf(a.n);
     const why=a.n===c.n?'name':(f&&f===k.funOf(c.n))?'function':(a.it.k&&c.it.k&&k.patKey(a.it.k)===k.patKey(c.it.k))?'key':'';
     if(why)out.push(why+' '+a.n+' ['+a.b.name+'] / '+c.n+' ['+c.b.name+']');}

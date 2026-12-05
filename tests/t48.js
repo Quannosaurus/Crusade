@@ -141,7 +141,7 @@ const PLAINBAD=/crusade|Emperor|\boath\b|\bvow\b|Templar|heretic|battle|Battle d
 // Tired today: Today follows the training page (a due Skill Trial waits on both), a picked Skill Trial stays allowed
 {const z=boot(),k=z.k,D=prof(z,2);let td=null,s='2026-10-05';
  for(let i=0;i<70&&!td;i++){k.today(s);const r=k.recAll(s,false);if(r.id==='CH'&&r.btn==='train'){td=s;break;}sim(k,1,s);s=addD(s,1);}
- if(!td)issue('A-047: no Skill Trial day found');else{D.opt.ready=true;k.day().ready=3;const a=k.recAll(td,false),t=k.trainId(k.day());
+ if(!td)issue('A-047: no Skill Trial day found');else{k.day().ready=3;const a=k.recAll(td,false),t=k.trainId(k.day());
    if(a.id==='CH')issue('A-047: Today still recommends the Skill Trial on a tired day');if(a.id!==t.id)issue('A-047: Today '+a.id+' ≠ training page '+t.id+' on a tired day');
    D.tab='start';k.render();const tx=z.$('#app').textContent;if(/Skill Trial ·/.test(tx))issue('A-047: Today card still names the Skill Trial');
    D.tab='train';k.render();const hero=(z.$('.hero')||z.$('#app')).textContent;if(!hero.includes(k.NAMES[t.id]))issue('A-047: training page does not show '+k.NAMES[t.id]);

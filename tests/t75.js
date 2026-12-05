@@ -18,7 +18,7 @@ const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,loc){const D=k.D();if(p.startP)D.startP=p.startP;
   Object.assign(D.profile,p.prof||{pull:0,dips:0,push:5,expl:0,mu:0,hsw:0,hsf:0,pike:0,tuck:5,lsit:0,hang:15});D.focus=p.focus;D.emph='glutes';
   D.skills={hs:false,mu:false,ls:false,fl:false,pl:false};
-  Object.assign(D,{kickDays:[],loc:loc,onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:START,short:false,fav:[],never:[]});
+  Object.assign(D,{kickDays:[],loc:loc,onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:START,fav:[],never:[]});
   Object.keys(D.home).forEach(q=>D.home[q]=true);k.today(START);return D;}
 const items=s=>{const a=[];s.blocks.forEach((b,bi)=>b.items.forEach((it,ii)=>a.push({it,b,key:(b.bi!=null?b.bi:bi)+'-'+ii})));return a;};
 const isLbS=t=>t==='lb'||/^lb[a-j]$/.test(t);

@@ -13,7 +13,7 @@ const P=[];const issue=m=>P.push(m);const rep=[];
 function boot(){const w=TB.window(html,CLK);TB.run(w,html);return {w,k:w.__kz,d:w.document};}
 const START='2026-01-05';const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const PROF={pull:8,dips:10,push:20,expl:3,mu:0,hsw:30,hsf:0,pike:8,tuck:15,lsit:5,hang:40};
-function setup(k,wk,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:o.loc||'g',focus:'bal',emph:o.emph||'lower',kickDays:[],logs:[],start:START,short:false,goal:null,fav:o.fav||[],never:o.never||[],pain:{},theme:'templar'});
+function setup(k,wk,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:o.loc||'g',focus:'bal',emph:o.emph||'lower',kickDays:[],logs:[],start:START,goal:null,fav:o.fav||[],never:o.never||[],pain:{},theme:'templar'});
   delete D.easy;Object.assign(D.profile,PROF);D.skills={hs:false,mu:false,ls:false,fl:false,pl:false};D.ex={};D.days={};Object.keys(D.home).forEach(q=>D.home[q]=true);
   for(let w=0;w<wk-1;w++)D.logs.push({d:addD(START,w*7+1),id:'KA',t:'KA',rpe:6,min:70,vs:{pull:8,push:8},ex:{}});
   const T=addD(START,(wk-1)*7+1);k.today(T);k.setGoal('none');return D;}

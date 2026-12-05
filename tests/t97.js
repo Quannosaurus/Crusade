@@ -23,7 +23,7 @@ const BS='Barbell back squat',BSS='Dumbbell Bulgarian split squat',LP='Leg press
 const BAND='Band external rotation',SLD='Side-lying dumbbell external rotation',SLN='Side-lying external rotation, no weight',CAB='Cable external rotation';
 const TIERS=[{pull:0,dips:0,push:5,expl:0,mu:0,hsw:0,hsf:0,pike:0,tuck:5,lsit:0,hang:15},{pull:6,dips:10,push:20,expl:2,mu:0,hsw:20,hsf:0,pike:6,tuck:15,lsit:5,hang:30},
   {pull:14,dips:20,push:35,expl:8,mu:4,hsw:60,hsf:20,pike:12,tuck:30,lsit:20,hang:60,flSt:2,plSt:2}];
-function prep(k,o){const D=k.D();Object.assign(D.profile,TIERS[o.tier==null?1:o.tier]);Object.assign(D,{focus:'bal',emph:o.emph||'bal',loc:o.loc||'g',onb:true,seenFocus:true,seenFav:true,logs:[],kickDays:[],short:false,
+function prep(k,o){const D=k.D();Object.assign(D.profile,TIERS[o.tier==null?1:o.tier]);Object.assign(D,{focus:'bal',emph:o.emph||'bal',loc:o.loc||'g',onb:true,seenFocus:true,seenFav:true,logs:[],kickDays:[],
     fav:o.fav||[],start:o.start||'2026-11-02'});D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},o.sk||{});if(o.loc==='h')Object.keys(D.home).forEach(q=>D.home[q]=o.home!==false);
   if(o.goal)D.goal={k:o.goal,v:100,b:5,s:'2026-11-01',h:[]};k.today(TD);return D;}
 const items=s=>s.blocks.reduce((a,b)=>a.concat(b.items,b.more||[]),[]);

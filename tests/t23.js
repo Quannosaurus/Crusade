@@ -18,7 +18,7 @@ const PROF=[
 ];
 // Log a training session the way a user does it: every exercise done, target reps entered, weight 20 kg on first sight.
 function doTrain(w,k,id){const D=k.D(),dy=k.day();dy.pick=id;dy.fin={rpe:6};const s=k.S(id,k.ctx(k.today()));const anc=[];
-  s.blocks.forEach((b,bi)=>{if(D.short&&b.p>1)return;b.items.forEach((it,ii)=>{const v=k.curVar(it,D.loc);if(v<0)return;const key=id+'-'+bi+'-'+ii;dy.done[key]=true;
+  s.blocks.forEach((b,bi)=>{b.items.forEach((it,ii)=>{const v=k.curVar(it,D.loc);if(v<0)return;const key=id+'-'+bi+'-'+ii;dy.done[key]=true;
     if(it.f||it.test)return;if(it.iso){return;}
     const g=k.target(it,v),n=b.rounds?k.rounds(b,k.ctx(k.today()),id):(parseInt(it.sets,10)||1);
     dy.inp[key]={s:Array(n).fill(String(g.r)),w:it.opts[v].w?String(g.w||20):''};
@@ -30,7 +30,7 @@ const report=[];const GYMS=['KA','KB','KC','CH','SK','DL','TE'];
 PROF.push({n:'Captain, 6 favourites',prof:PROF[0].prof,focus:'bal',emph:'core',skills:{hs:1,mu:1},kick:[2,5],fav:['Cable kickbacks','Ab wheel rollouts','Dumbbell curls','Frog pumps','Side plank','Banded hip abduction']});
 PROF.forEach(p=>{const {w,k,errs}=boot();const D=k.D();
   Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills={hs:!!p.skills.hs,mu:!!p.skills.mu,ls:false,fl:false,pl:false};
-  D.kickDays=p.kick;D.loc='g';D.onb=true;D.seenFocus=true;D.seenFav=true;D.logs=[];D.start=START;D.short=false;D.fav=p.fav||[];
+  D.kickDays=p.kick;D.loc='g';D.onb=true;D.seenFocus=true;D.seenFav=true;D.logs=[];D.start=START;D.fav=p.fav||[];
   const line=[];
   for(let i=0;i<42;i++){const s=addD(START,i);k.today(s);const r=k.recAll(s,false);
     if(r.btn==='kick'){D.logs.push({d:s,id:'KI',t:'KI',rpe:6});continue;}
@@ -67,7 +67,7 @@ PROF.forEach(p=>{const {w,k,errs}=boot();const D=k.D();
  // plain theme wording
  D.theme='plain';D.tab='train';D.days={};k.day().pick='KC';k.render();const lb=doc.querySelector('.wub');if(!lb||lb.textContent!=='Warm-up sets')issue('plain warm-up label '+(lb&&lb.textContent));
  // under 45 min: hint, no padding
- D.short=true;D.tab='train';D.days={};k.day().pick='KB';k.render();const S2=k.S('KB',k.ctx(k.today()));
+ D.tab='train';D.days={};k.day().pick='KB';k.render();const S2=k.S('KB',k.ctx(k.today()));
  if(S2.min<45&&!/Nothing gets padded/.test(doc.getElementById('app').textContent))issue('no short-session hint at '+S2.min+' min');
  if(errs.length)issue('warm-up sets: JS errors '+errs.join('; '));
 }

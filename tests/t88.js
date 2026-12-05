@@ -61,7 +61,7 @@ function run0(html,only){const bad=[],on=x=>!only||only.indexOf(x)>=0;
    todayBtn(z);d.querySelector('#app [data-a=exopen]').click();const ch=[...d.querySelectorAll('[data-a=exsel]')].map(e=>e.textContent).join('/');
    if(ch!=='Upper body/Lower body/Full body')bad.push('c: quick question chips '+ch);if(!d.querySelector('[data-a=exno]'))bad.push('c: no way to cancel the question');
    d.querySelector('[data-a=exsel][data-v=l]').click();if(D.tab!=='train'||k.trainId(k.day()).id!=='EX')bad.push('c: choosing does not open the Express session');
-   const ex=k.S('EX',k.ctx(TD));D.short=true;if(sig(k.S('EX',k.ctx(TD)))!==sig(ex))bad.push('c: Limited time changes Express');D.short=false;
+   const ex=k.S('EX',k.ctx(TD));
    D.opt=Object.assign({},D.opt,{ready:true});k.day().ready=3;if(sig(k.S('EX',k.ctx(TD)))!==sig(ex))bad.push('c: Tired changes Express');delete k.day().ready;
    k.render();const bk=d.querySelector('#app [data-a=exend]');if(!bk)bad.push('c: no "Back to plan" on the Express page');else bk.click();
    if(k.trainId(k.day()).id!==id0||sig(k.S(id0,k.ctx(TD)))!==s0)bad.push('c: "Back to plan" does not restore the planned session');

@@ -76,13 +76,12 @@ function sweep(html,profs,opt){opt=opt||{};const bad=[],cnt={l:0,u:0,f:0,leg:0,s
 const SW=sweep(HTML,Object.keys(PK.PROF));SW.forEach(m=>issue('2 '+m));
 rep.push('2 focus builds: Legs '+SW.cnt.l+', Upper '+SW.cnt.u+', Full '+SW.cnt.f+' · Upper with the leg block (legs still due) '+SW.cnt.leg+' · issues '+SW.length);
 
-// 2b peaks: a run that logs the chosen focus on two days a week (Mon Legs, Thu Upper): its 7-day sums over the one limit are counted (A-111, proof t103)
-function peakRun(html,n){const {k,errs}=boot(html);PK.setup(k,PK.PROF[n],START);const ses=[],lim={};
-  longSim(k,DAYS,START,'prog',7,ev=>{if(ev.type==='session')ses.push({d:ev.d,id:ev.id,i:ev.i,min:ev.s.min,flags:'',s:ev.s});if(ev.type==='day'){const o={hi:{},hot:{},vol:k.accNow()==='vol'};PK.V.forEach(q=>{o.hi[q]=k.vBand(q)[1];o.hot[q]=!!k.vHot(q);});lim[ev.d]=o;}},
+// 2b a run that logs the chosen focus on two days a week (Mon Legs, Thu Upper): it runs without errors and the entries carry the focus
+function peakRun(html,n){const {k,errs}=boot(html);PK.setup(k,PK.PROF[n],START);
+  longSim(k,DAYS,START,'prog',7,null,
     {day:(k,i,s)=>{const dy=k.day(),wd=new Date(s+'T12:00:00Z').getUTCDay();if(i>=HIST&&(wd===1||wd===4))dy.fo=wd===1?'l':'u';}});
-  const r={D:k.D(),ses,lim},pk=PK.peaks(r,START);
-  return {pk,errs,fo:k.D().logs.filter(l=>l.fo).length};}
-for(const n of ['Captain','Partner']){const r=peakRun(HTML,n);rep.push('2b '+n+': '+r.fo+' focus entries logged, 7-day sums over the limit '+r.pk.length+(r.pk.length?' (first '+r.pk[0].d+' '+r.pk[0].q+' '+r.pk[0].sum+'/'+r.pk[0].lim+')':''));if(r.errs.length)issue('2b JS '+r.errs.join('; '));}
+  return {errs,fo:k.D().logs.filter(l=>l.fo).length};}
+for(const n of ['Captain','Partner']){const r=peakRun(HTML,n);rep.push('2b '+n+': '+r.fo+' focus entries logged');if(r.errs.length)issue('2b JS '+r.errs.join('; '));}
 
 // 3 warnings: c1–c4 (hint only, the choice stays)
 function warnCase(html,n,logs,today,fo){const {k}=boot(html);const D=PK.setup(k,PK.PROF[n],'2026-08-03');D.logs=logs;k.today(today);const dy=k.day();dy.fo=fo;const t=k.trainId(dy),w=k.foWarn(fo);return {w,t,k};}

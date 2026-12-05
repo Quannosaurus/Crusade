@@ -18,12 +18,12 @@ function boot(pre){const w=TB.window(html,CLK);const errs=TB.errs(w);if(pre)w.lo
 const TD='2026-11-16';
 const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,start){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:start||'2026-10-05',short:false,fav:(p.fav||[]).slice(),never:[]});
+  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:start||'2026-10-05',fav:(p.fav||[]).slice(),never:[]});
   Object.keys(D.home).forEach(q=>D.home[q]=true);k.today(TD);return D;}
 const cat=(k,n)=>{const c=k.favCatalog()[n];if(!c)issue('catalogue has no '+n);return c;};
 // log a strength session: every exercise at its target, except the overrides {key:[reps,kg]}
 function logSession(k,id,over){const D=k.D(),dy=k.day();dy.pick=id;dy.fin={rpe:6};const c=k.ctx(k.today()),s=k.S(id,c);
-  s.blocks.forEach((b,bi)=>{if(D.short&&b.p>1)return;const bix=b.bi!=null?b.bi:bi;b.items.forEach((it,ii)=>{const v=k.curVar(it,k.LOC());if(v<0)return;const key=id+'-'+bix+'-'+ii;dy.done[key]=true;
+  s.blocks.forEach((b,bi)=>{const bix=b.bi!=null?b.bi:bi;b.items.forEach((it,ii)=>{const v=k.curVar(it,k.LOC());if(v<0)return;const key=id+'-'+bix+'-'+ii;dy.done[key]=true;
     if(it.f||it.iso)return;const n=b.rounds?k.rounds(b,c,id):(parseInt(it.sets,10)||1);
     if(it.test){dy.inp[key]={s:[String((D.profile[it.test]||0))]};return;}
     const g=k.target(it,v),o=over&&over[it.k];dy.inp[key]={s:Array(n).fill(String(o?o[0]:g.r)),w:it.opts[v].w?String(o?o[1]:(g.w||20)):''};});});

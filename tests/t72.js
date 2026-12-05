@@ -23,9 +23,9 @@ const A32='0123456789ABCDEFGHJKMNPQRSTVWXYZ',CK=A32+'*~$=U';
 function boot(html){const w=TB.window(html,CLK);const errs=TB.errs(w);TB.run(w,html);return {w,k:w.__kz,d:w.document,errs};}
 function prof(html,n,seed){const z=boot(html),k=z.k,D=k.D(),p=PROF.find(x=>x.n===n);
   Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:[],loc:'g',onb:true,seenFocus:true,seenFav:true,favP:true,logs:[],ex:{},start:START,short:false,fav:[],never:[]});Object.keys(D.home).forEach(q=>D.home[q]=true);
+  Object.assign(D,{kickDays:[],loc:'g',onb:true,seenFocus:true,seenFav:true,favP:true,logs:[],ex:{},start:START,fav:[],never:[]});Object.keys(D.home).forEach(q=>D.home[q]=true);
   longSim(k,DAYS,START,'prog',seed,null);k.today(TD);D.opt.tg=true;D.tab='start';return z;}
-const live=(k,s)=>{const D=k.D(),loc=k.LOC(),L=[];s.blocks.forEach(b=>{if(b.warm||b.cool||(D.short&&b.p>1))return;b.items.forEach(it=>{if(it.gone)return;const v=k.curVar(it,loc);if(v<0)return;L.push({it,b,v,n:it.opts[v].n});});});return L;};
+const live=(k,s)=>{const D=k.D(),loc=k.LOC(),L=[];s.blocks.forEach(b=>{if(b.warm||b.cool)return;b.items.forEach(it=>{if(it.gone)return;const v=k.curVar(it,loc);if(v<0)return;L.push({it,b,v,n:it.opts[v].n});});});return L;};
 const allItems=(k,s)=>{const loc=k.LOC(),L=[];s.blocks.forEach(b=>b.items.forEach(it=>{if(it.gone)return;const v=k.curVar(it,loc);if(v>=0)L.push({it,b,v,n:it.opts[v].n,part:b.warm?'w':b.cool?'c':'m'});}));return L;};
 function share(z,id){const k=z.k;z.k.day().pick=id;const s=k.S(id,k.ctx(TD));return {s,code:k.tgMake(id,s).code};}
 function read(z,code){const k=z.k,d=z.d;k.tgUI({mode:'join'});k.render();const el=d.getElementById('tgin');if(!el)return {err:'no input field'};el.value=code;d.querySelector('[data-a=tgread]').click();return k.tgUI()||{};}
@@ -48,7 +48,7 @@ function unitA(html,mutDose){const bad=[];const A=prof(html,'Captain',3),B=prof(
     console.log('a: '+id+' code '+code.length+' signs, '+LA.length+' items at A, '+LB.length+' at B ('+repl+' replaced, '+out+' left out: '+(sb.tgo||[]).join(', ')+'), '+diff+' of '+n+' doses differ');});
   /* coverage: every item of every planned strength session of every profile is known to the dictionaries (no miss) */
   let ns=0,miss=0,ex='';PROF.forEach((p,i)=>{const z=boot(html),k=z.k,D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-    Object.assign(D,{kickDays:p.kick||[],loc:i===3?'h':'g',onb:true,seenFocus:true,seenFav:true,favP:true,logs:[],ex:{},start:START,short:false,fav:(p.fav||[]).slice(),never:[]});Object.keys(D.home).forEach(q=>D.home[q]=true);
+    Object.assign(D,{kickDays:p.kick||[],loc:i===3?'h':'g',onb:true,seenFocus:true,seenFav:true,favP:true,logs:[],ex:{},start:START,fav:(p.fav||[]).slice(),never:[]});Object.keys(D.home).forEach(q=>D.home[q]=true);
     longSim(k,140,START,'prog',20+i,ev=>{if(ev.type!=='session'||k.TGIDL.indexOf(ev.id)<0)return;ns++;const r=k.tgMake(ev.id,ev.s);if(r.miss||r.bmiss){miss+=r.miss+r.bmiss;if(!ex)ex=ev.id+' '+ev.d;}
       if(ns%9===0){k.day().kit=true;D.kit=[];const s2=k.S(ev.id,k.ctx(ev.d)),r2=k.tgMake(ev.id,s2);ns++;if(r2.miss||r2.bmiss){miss+=r2.miss+r2.bmiss;if(!ex)ex='kit '+ev.id+' '+ev.d;}k.day().kit=false;}});});
   if(miss)bad.push('a: '+miss+' items of '+ns+' sessions not in the code (first '+ex+')');console.log('a: coverage '+ns+' sessions, '+miss+' unknown items or block forms');

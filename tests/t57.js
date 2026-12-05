@@ -11,7 +11,7 @@ const P=[];const issue=m=>P.push(m);const rep=[];
 function boot(){const w=TB.window(html,CLK);TB.run(w,html);return {w,k:w.__kz,d:w.document};}
 const START='2026-01-05';const addD=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 /* state in training week wk: one strength log per week, runs per week (easy 8, 8, long 12; o.re/o.rh change them) */
-function setup(k,wk,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:o.focus||'run',emph:'bal',kickDays:[],logs:[],start:START,short:false,goal:null,fav:[],pr:{},runKm:o.runKm||12,runI:o.runI||5});
+function setup(k,wk,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:o.focus||'run',emph:'bal',kickDays:[],logs:[],start:START,goal:null,fav:[],pr:{},runKm:o.runKm||12,runI:o.runI||5});
   delete D.easy;delete D.startP;if(o.startP)D.startP=o.startP;D.days={};
   for(let w=0;w<wk-1;w++){const a=addD(START,w*7);D.logs.push({d:a,id:'KA',t:'KA',rpe:6,min:70,vs:{pull:8},ex:{}});if(!o.noRuns)D.logs.push({d:addD(a,1),id:'RE',t:'Easy run',rpe:4,km:o.re||8,min:52},{d:addD(a,3),id:'RE',t:'Easy run',rpe:4,km:o.re||8,min:52},{d:addD(a,5),id:'RH',t:'Long run',rpe:4,km:o.rh||12,min:80});}
   const T=addD(START,(wk-1)*7+2);k.today(T);k.setGoal('none');return D;}
@@ -60,7 +60,7 @@ function setup(k,wk,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus
   rep.push('just starting, 130 % guard, chain with 42 km');}
 // 7 52-week runner (progress): hard ≤ 1/3 of runs, weekly km ≤ 130 % of the 4-week mean
 {const {k}=boot();const p=PROF.find(x=>x.n==='Runner');const D=k.D();Object.assign(D.profile,p.prof||{});D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick||[],loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:'2026-11-16',short:false,fav:[]});delete D.startP;k.today('2026-11-16');
+  Object.assign(D,{kickDays:p.kick||[],loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:'2026-11-16',fav:[]});delete D.startP;k.today('2026-11-16');
   const ph={},runs=[];let hard=0,over=0;
   longSim(k,52*7,'2026-11-16','prog',11,ev=>{if(ev.type==='run'){const x='all',R=ph[x]||(ph[x]={km:0,lr:[],d:new Set()});R.km+=ev.km;if(ev.id==='RH')R.lr.push(ev.km);runs.push(ev.id);if(ev.id==='RI')hard++;}
     if(ev.type==='day'){const x='all';(ph[x]||(ph[x]={km:0,lr:[],d:new Set()})).d.add(ev.d);if(ev.i%7===6){const st=k.kmStat(ev.d);if(st.n>=4&&st.cur>1.3*st.avg+2.01)over++;}}});

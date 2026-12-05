@@ -17,7 +17,7 @@ const PROF=[
 ];
 // Log a training session the way a user does it: every exercise done, target reps entered, weight 20 kg on first sight.
 function doTrain(w,k,id){const D=k.D(),dy=k.day();dy.pick=id;dy.fin={rpe:6};const s=k.S(id,k.ctx(k.today()));const anc=[];
-  s.blocks.forEach((b,bi)=>{if(D.short&&b.p>1)return;b.items.forEach((it,ii)=>{const v=k.curVar(it,D.loc);if(v<0)return;const key=id+'-'+bi+'-'+ii;dy.done[key]=true;
+  s.blocks.forEach((b,bi)=>{b.items.forEach((it,ii)=>{const v=k.curVar(it,D.loc);if(v<0)return;const key=id+'-'+bi+'-'+ii;dy.done[key]=true;
     if(it.f||it.test)return;if(it.iso){return;}
     const g=k.target(it,v),n=b.rounds?k.rounds(b,k.ctx(k.today()),id):(parseInt(it.sets,10)||1);
     dy.inp[key]={s:Array(n).fill(String(g.r)),w:it.opts[v].w?String(g.w||20):''};
@@ -26,7 +26,7 @@ function doTrain(w,k,id){const D=k.D(),dy=k.day();dy.pick=id;dy.fin={rpe:6};cons
 const report=[];
 PROF.forEach(p=>{const {w,k,errs}=boot();const D=k.D();
   Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills={hs:!!p.skills.hs,mu:!!p.skills.mu,ls:false,fl:false,pl:false};
-  D.kickDays=p.kick;D.loc='g';D.onb=true;D.seenFocus=true;D.seenFav=true;D.logs=[];D.start=START;D.short=false;
+  D.kickDays=p.kick;D.loc='g';D.onb=true;D.seenFocus=true;D.seenFav=true;D.logs=[];D.start=START;
   const weeks=[],ancSeen={},ancProg={};
   for(let i=0;i<42;i++){const s=addD(START,i);k.today(s);const wk=Math.floor(i/7);const c=k.ctx(s);
     if(!weeks[wk])weeks[wk]={legs:0,deload:false,ids:[]};if(c.cyc===6)weeks[wk].deload=true;

@@ -20,7 +20,7 @@ function boot(pre){const w=TB.window(html,CLK);const errs=TB.errs(w);if(pre)w.lo
   return {w,k:w.__kz,errs,$,click,set,txt:()=>w.document.body.textContent};}
 const START='2026-09-21',TD='2026-11-16';const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,start,td){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:start||START,short:false,fav:(p.fav||[]).slice(),bkTs:clock.now(CLK),tab:'start'});k.today(td||start||START);return D;}
+  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:start||START,fav:(p.fav||[]).slice(),bkTs:clock.now(CLK),tab:'start'});k.today(td||start||START);return D;}
 // 1 minutes on logs: kickboxing default 90 and changeable, strength from s.min, old logs estimated
 {const z=boot(),k=z.k,D=setup(k,prof('Captain'),'2026-10-05',TD);D.tab='kick';k.render();
  const dur=z.$('#f_dur');if(!dur||dur.value!=='90')issue('kickboxing duration field missing or not 90: '+(dur&&dur.value));

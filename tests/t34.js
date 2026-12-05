@@ -14,7 +14,7 @@ function boot(pre){const w=TB.window(html,CLK);const errs=TB.errs(w);if(pre)w.lo
   return {w,k:w.__kz,errs,$:s=>w.document.querySelector(s),txt:()=>w.document.body.textContent};}
 const START='2026-09-21';const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,start,td){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:start||START,short:false,fav:(p.fav||[]).slice(),tab:'start',bkTs:clock.now(CLK)});k.today(td||start||START);return D;}
+  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:start||START,fav:(p.fav||[]).slice(),tab:'start',bkTs:clock.now(CLK)});k.today(td||start||START);return D;}
 /* like fixtures/sim.js, but runs are logged with the planned distance (what the run page asks for) */
 function simR(k,days,start,cb){const D=k.D(),out=[];
   for(let i=0;i<days;i++){const s=addD(start,i);k.today(s);const r=k.recAll(s,false);const row={d:s,id:r.id,btn:r.btn};

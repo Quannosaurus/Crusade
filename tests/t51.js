@@ -55,7 +55,7 @@ function base(x){const D=x.k.D();Object.assign(D,{onb:true,seenFocus:true,seenFa
 // 2-year history repeats those entries 8 times back in time (same contents, older dates).
 {const {sim}=require('./fixtures/sim.js');const PROF=require('./fixtures/profiles.json');const x=boot(),k=x.k,D=k.D(),p=PROF[0];
  Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
- const S0=addD(TD,-84);Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:S0,short:false,fav:(p.fav||[]).slice()});k.today(S0);sim(k,84,S0);
+ const S0=addD(TD,-84);Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:S0,fav:(p.fav||[]).slice()});k.today(S0);sim(k,84,S0);
  const L12=D.logs.slice(),L2y=[];for(let j=7;j>=0;j--)L12.forEach(l=>L2y.push(Object.assign({},l,{d:addD(l.d,-84*j)})));
  const t=(L,st)=>{D.logs=L.slice();D.start=st;k.today(TD);const r=[];for(let j=0;j<7;j++){k.WK.plan=null;k.WK.key='';const a=process.hrtime.bigint();k.weekPlan();r.push(Number(process.hrtime.bigint()-a)/1e6);}return r.sort((a,b)=>a-b)[1];};
  t(L12,S0);const a=[],b=[];for(let i=0;i<5;i++){a.push(t(L12,S0));b.push(t(L2y,addD(S0,-84*7)));}const ra=Math.min(...a),rb=Math.min(...b),rat=rb/ra;

@@ -21,7 +21,7 @@ function boot(pre){const w=TB.window(html,CLK);const errs=TB.errs(w);if(pre)w.lo
   return {w,k:w.__kz,errs,$,click,set,txt:()=>w.document.getElementById('app').textContent};}
 const npAfter=r=>r.np;const START='2026-09-21';const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,start){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:start||START,short:false,fav:(p.fav||[]).slice(),never:[],tab:'start'});
+  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:start||START,fav:(p.fav||[]).slice(),never:[],tab:'start'});
   Object.keys(D.home).forEach(q=>D.home[q]=true);k.today(start||START);return D;}
 // one day like sim(), but paused days log nothing
 function step(k,s){const D=k.D();k.today(s);const r=k.recAll(s,false);if(r.pause)return {d:s,id:'PAUSE',pause:1};const row={d:s,id:r.id,btn:r.btn};

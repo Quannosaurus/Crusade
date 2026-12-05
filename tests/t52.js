@@ -63,7 +63,7 @@ function topHist(k,it,v,n,days){const D=k.D(),K=it.k+'#'+v;for(let i=n;i>=1;i--)
   if(c.ex['a#0'].lad!==3)issue('valid lad lost');['b#0','c#0','e#0','f#0'].forEach(q=>{if(c.ex[q].lad!=null)issue('junk lad kept on '+q+': '+c.ex[q].lad);});}
 // 7 26-week long runs: rungs taken, nobody stuck at the top
 ['Captain','Partner glutes','Runner'].forEach(pn=>{const {k}=boot();const p=PROF.find(x=>x.n===pn);const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:T0,short:false,fav:(p.fav||[]).slice()});k.today(T0);
+  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:T0,fav:(p.fav||[]).slice()});k.today(T0);
   const top={};let mx=0,mxN='';longSim(k,182,T0,'prog',11,ev=>{if(ev.type!=='target')return;const {it,v,g}=ev,kk=it.k+'#'+v;
     if(!it.opts[v].w&&!g.wl&&g.top&&ev.nv<0&&!g.lad){const t=top[kk]||(top[kk]={from:ev.d});const w=(Date.parse(ev.d)-Date.parse(t.from))/6048e5;if(w>mx){mx=w;mxN=ev.name;}}else delete top[kk];});
   const lads=Object.keys(D.ex).filter(q=>D.ex[q].lad).map(q=>D.ex[q].n+' '+D.ex[q].lad);

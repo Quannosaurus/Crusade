@@ -12,7 +12,7 @@ function boot(){const w=TB.window(html,TD);const errs=TB.errs(w);TB.run(w,html);
 function fdur(f){f=String(f);let side=/each side|per leg|each way|each direction/.test(f)?2:1,m;
  if(m=f.match(/(\d+)\s*×\s*(\d+)\s*s/))return +m[1]*(+m[2])*side+(+m[1])*10;if(m=f.match(/(\d+)\s*×\s*(\d+)/))return +m[1]*(+m[2])*3*side+(+m[1])*20;
  if(m=f.match(/(\d+)\s*min/))return +m[1]*60;if(m=f.match(/(\d+)\s*s/))return +m[1]*side+10;if(m=f.match(/(\d+)/))return +m[1]*3*side+10;return 45;}
-function est(k,D,s,loc){let tot=0;s.blocks.forEach(b=>{if(D.short&&b.p>1)return;let t=0;const c=k.ctx(TD),R=b.rounds?k.rounds(b,c,s.id):0;const its=b.items.filter(it=>k.curVar(it,loc)>=0);
+function est(k,D,s,loc){let tot=0;s.blocks.forEach(b=>{let t=0;const c=k.ctx(TD),R=b.rounds?k.rounds(b,c,s.id):0;const its=b.items.filter(it=>k.curVar(it,loc)>=0);
  its.forEach(it=>{if(it.f){t+=fdur(it.f)*(R||1);return;}if(it.iso){const q=k.isoP(D.profile[it.iso]);t+=q.n*(q.h+(b.rounds?0:(b.rest||60)));return;}if(it.test){t+=180;return;}
   const n=R||parseInt(it.sets||1)||1,g=k.target(it,k.curVar(it,loc)),reps=parseInt(g.r)||it.lo;t+=n*(/^s/.test(it.unit)?reps:reps*3)+(b.rounds?0:(n-1)*(b.rest||60))+20;});
  if(R)t+=R*(b.rest||90);tot+=t;});return Math.round(tot/60)+4;}
@@ -50,7 +50,6 @@ P.forEach(p=>{const {w,k,d,errs}=boot();const D=k.D();const flags=[];/* fixed da
   s.blocks.forEach((b,i)=>{if(b.items.length&&avail[i]===0&&b.name!=='Cool-down')flags.push(id+': block "'+b.name+'" empty with this equipment');});
   const dm=s.min;durs.push(id+' '+dm+'m');
   const painUp=p.pain&&(p.pain.s||p.pain.w),gymStr=['KA','KB','KC'].concat(painUp?[]:['CH']).includes(id);
-  if(gymStr&&D.short&&(dm<30||dm>60))flags.push(id+' Limited time estimated '+dm+' min (30–60)');
   if(dm>90)flags.push(id+' estimated '+dm+' min (over 90)');
   if(!['RS'].includes(id)){const wi=s.blocks.findIndex(b=>b.warm),ci=s.blocks.findIndex(b=>b.cool);
     if(ci>=0&&ci!==s.blocks.length-1)flags.push(id+': cool-down not last');if(wi>0)flags.push(id+': warm-up not first');if(!['DL','TE','SK','HK'].includes(id)&&wi!==0)flags.push(id+': no warm-up');}

@@ -16,7 +16,7 @@ const START='2026-09-21';
 const BEG={n:'Beginner',prof:{pull:0,dips:0,push:3,expl:0,mu:0,hsw:0,hsf:0,tuck:5,lsit:0,hang:12,pike:0},focus:'bal',emph:'bal',skills:{},kick:[]};
 const prof=n=>n==='Beginner'?BEG:PROF.find(p=>p.n===n);
 function setup(k,p,start){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:start||START,short:false,fav:(p.fav||[]).slice()});k.today(start||START);return D;}
+  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:start||START,fav:(p.fav||[]).slice()});k.today(start||START);return D;}
 const gap=(k,a,b)=>{const g0=Math.round((Date.parse(b)-Date.parse(a))/864e5);let g=g0;for(let q=1;q<g0;q++)if(k.ctx(addD(a,q)).cyc===6)g--;return [g0,g];};
 // 1 twelve-week simulations
 ['Captain','Partner lower','Partner glutes','Beginner'].forEach(pn=>{const {k,errs}=boot(),p=prof(pn),D=setup(k,p);

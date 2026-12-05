@@ -19,7 +19,7 @@ function boot(){const w=TB.window(html,CLK);const errs=TB.errs(w);TB.run(w,html)
 const TD='2026-11-16',START='2026-09-21';
 const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,start){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:start||START,short:false,fav:(p.fav||[]).slice(),never:[]});
+  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:start||START,fav:(p.fav||[]).slice(),never:[]});
   Object.keys(D.home).forEach(q=>D.home[q]=true);k.today(start||START);return D;}
 const day=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
 const STR={KA:1,KB:1,KC:1,CH:1,HO:1,DL:1,TE:1};
@@ -110,7 +110,7 @@ PROF.forEach(p=>{const z=boot(),k=z.k,D=setup(k,p,START);let strDays=0,runDays=0
 
 // 8 Tired may shorten to 45 min; the other floors stay (A-047: a leg session keeps ≥ 4 leg sets on the tired day, the
 //   weekly legs + hinge floor is checked over the week in t37)
-PROF.forEach(p=>{const z=boot(),k=z.k,D=setup(k,p,START);sim(k,28,START);const td=addD(START,28);k.today(td);D.opt.ready=true;const c=k.ctx(td);let under60=0;
+PROF.forEach(p=>{const z=boot(),k=z.k,D=setup(k,p,START);sim(k,28,START);const td=addD(START,28);k.today(td);const c=k.ctx(td);let under60=0;
  ['KA','KB','KC'].forEach(id=>{k.day().ready=2;const sn=k.S(id,c);k.day().ready=3;const st=k.S(id,c);if(st.min<45&&sn.min>=45)issue(p.n+' '+id+': tired '+st.min+' min (< 45)');if(st.min<60)under60++;
    st.blocks.forEach(b=>b.items.forEach(it=>{if(!k.itPat(it)||k.curVar(it,'g')<0)return;const fl=it.gx||(b.rounds&&!b.lowb)?2:1;if(k.setsOf(it,b,c,id)<fl)issue(p.n+' '+id+' '+it.k+': tired under '+fl+' sets');}));
    if(k.legSets(sn,c,id)>=6&&k.legSets(st,c,id)<4)issue(p.n+' '+id+': tired leg session under 4 leg sets (A-047)');

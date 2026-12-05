@@ -16,7 +16,7 @@ function boot(){const w=TB.window(html,CLK);const errs=TB.errs(w);TB.run(w,html)
 const TD='2026-11-16',START='2026-09-21';const R=['w','s','e','k','b','a','h'];
 const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,start){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:start||START,short:false,fav:(p.fav||[]).slice(),never:[]});
+  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:start||START,fav:(p.fav||[]).slice(),never:[]});
   Object.keys(D.home).forEach(q=>D.home[q]=true);k.today(start||TD);return D;}
 const pain=(D,r)=>{D.pain={w:false,s:false,e:false,k:false,b:false,a:false,h:false};if(r)D.pain[r]=true;};
 const rep={};

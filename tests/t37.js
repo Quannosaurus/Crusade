@@ -15,7 +15,7 @@ function boot(pre){const w=TB.window(html,CLK);const errs=TB.errs(w);if(pre)w.lo
   return {w,k:w.__kz,errs,$,click,txt:()=>w.document.getElementById('app').textContent};}
 const START='2026-09-21',V=['pull','push','legs','hinge','core'];const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,start){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:start||START,short:false,fav:(p.fav||[]).slice(),never:[],tab:'start'});
+  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:start||START,fav:(p.fav||[]).slice(),never:[],tab:'start'});
   Object.keys(D.home).forEach(q=>D.home[q]=true);k.today(start||START);return D;}
 function simR(k,days,rd,cb){const D=k.D();let s=START;for(let i=0;i<days;i++){k.today(s);if(rd)k.day().ready=rd;const r=k.recAll(s,false);
     if(r.btn==='kick')D.logs.push({d:s,id:'KI',t:'KI',rpe:6});else if(r.btn==='run')D.logs.push({d:s,id:r.id,t:r.id,rpe:6,km:5,min:30});

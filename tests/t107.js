@@ -19,7 +19,7 @@ const PROF={
   R50:{focus:'run',runKm:15,runs:[[0,'RE',11],[1,'RI',8],[3,'RE',11],[4,'RE',6],[6,'RH',15]]},
   BAL:{focus:'bal',runKm:6,one:1,runs:[[4,'RE',6]]},
   BEG:{focus:'bal',runKm:4,beg:1,runs:[],weeks:6}};
-function setup(k,o){const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:o.focus,emph:'bal',kickDays:(o.kick||[]).slice(),logs:[],start:o.beg?START:SEED,short:false,goal:null,fav:[],pr:{},runKm:o.runKm,runI:4,hold:{str:false,run:false,sk:false}});
+function setup(k,o){const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:o.focus,emph:'bal',kickDays:(o.kick||[]).slice(),logs:[],start:o.beg?START:SEED,goal:null,fav:[],pr:{},runKm:o.runKm,runI:4,hold:{str:false,run:false,sk:false}});
   if(o.beg)D.startP='s0';
   for(let w=0;w<6&&!o.beg;w++){const a=addD(SEED,w*7);o.runs.forEach(([dd,id,km])=>D.logs.push({d:addD(a,dd),id,t:id,rpe:5,km,min:km*6}));D.logs.push({d:addD(a,2),id:'KA',t:'KA',rpe:6,min:70,vs:{pull:8,push:8},ex:{}});}
   D.logs.sort((a,b)=>a.d<b.d?-1:1);k.today(START);k.setGoal('none');}

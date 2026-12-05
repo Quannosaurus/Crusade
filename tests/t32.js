@@ -14,7 +14,7 @@ function boot(pre){const w=TB.window(html,CLK);const errs=TB.errs(w);if(pre)w.lo
   return {w,k:w.__kz,errs,$:s=>w.document.querySelector(s)};}
 const START='2026-09-21';const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,start){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:start||START,short:false,fav:(p.fav||[]).slice()});k.today(start||START);return D;}
+  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:start||START,fav:(p.fav||[]).slice()});k.today(start||START);return D;}
 const names=(k,s,b)=>b.items.map(it=>it.opts[Math.max(0,k.curVar(it,k.LOC()))].n);
 // 1 eight-week simulations: rhythm, KC weekly, legs, week preview
 ['Partner lower','Partner glutes','Captain'].forEach(pn=>{const {k,errs}=boot(),D=setup(k,prof(pn));const chD=[],wk=[],planned={};

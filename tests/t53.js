@@ -8,7 +8,7 @@ const html=TB.html();
 const P=[];const issue=m=>P.push(m);const rep=[];
 function boot(){const w=TB.window(html,CLK);TB.run(w,html);return {w,k:w.__kz,d:w.document};}
 const T0='2026-11-16';const J=x=>JSON.stringify(x);
-function setup(k){const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:'bal',emph:'',kickDays:[],logs:[],start:'2026-06-01',short:false,goal:null});k.today(T0);return D;}
+function setup(k){const D=k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',focus:'bal',emph:'',kickDays:[],logs:[],start:'2026-06-01',goal:null});k.today(T0);return D;}
 // 1 suggestions per goal
 {const {k}=boot();const D=setup(k);Object.assign(D.profile,{mu:1,pull:10,dips:12,push:30,flSt:4,plSt:0,hsf:10,lsit:10});D.pr={'run:long':{km:5}};
   const ex={mu:[['mu',3],'pl'],/* front lever already at its last stage here, so the next related goal */pull:[['pull',15],'dips'],fl:[null,'pl'],d5:[['d10',10],'t5'],d10:[['d21',21],'t10'],d21:[['d25',25],'t10'],d25:[['d30',30],'t10'],d30:[['d42',42],'t10'],d42:[['t10',null],'t5']};

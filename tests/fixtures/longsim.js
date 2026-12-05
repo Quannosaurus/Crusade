@@ -11,7 +11,7 @@ function train(k,id,s,i,days,course,rnd,cb,o){o=o||{};const D=k.D(),dy=k.day(),l
   const hit=0.9-0.45*(i/days),pTest=i<84?0.8:0.1,swaps=[],lads=[];
   if(cb)cb({type:'session',d:s,id,s:S,i});
   if(S.ab)dy.done['abs-T']=true;
-  S.blocks.forEach((b,bi)=>{if(D.short&&b.p>1)return;const bix=b.bi!=null?b.bi:bi;b.items.forEach((it,ii)=>{if(it.gone)return;const v=k.curVar(it,loc);if(v<0)return;const key=id+'-'+bix+'-'+ii;dy.done[key]=true;
+  S.blocks.forEach((b,bi)=>{const bix=b.bi!=null?b.bi:bi;b.items.forEach((it,ii)=>{if(it.gone)return;const v=k.curVar(it,loc);if(v<0)return;const key=id+'-'+bix+'-'+ii;dy.done[key]=true;
     if(it.f||it.iso)return;const n=k.setsOf(it,b,c,id);
     if(it.test){const t=it.test,cur=D.profile[t]||0;const val=course==='prog'?cur+(rnd()<pTest?1:0):Math.max(cur,1);dy.inp[key]={s:[String(val)]};return;}
     const g=k.target(it,v),st=D.ex[it.k+'#'+v],w=it.opts[v].w||g.wl;
