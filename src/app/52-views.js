@@ -180,7 +180,8 @@ function hard3OK(s){var n=0,h=0,lo=addD(s,-14);for(var i=D.logs.length-1;i>=0;i-
   return (h+1)*3<=n+1;}
 /* A-038: summed from the entries per date (onDay index) instead of a scan of the whole history. */
 function weekKm(ws){var a=0;for(var i=0;i<7;i++)onDay(addD(ws,i)).forEach(function(l){a+=l.km||0;});return a;}
-function kmStat(s){s=s||TODAY;var ws=weekKey(s),cur=weekKm(ws),prev=[];
+/* the run week is the training week (A-117): it counts from D.start like the strength week */
+function kmStat(s){s=s||TODAY;var ws=blkStart(s),cur=weekKm(ws),prev=[];
   for(var i=1;i<=12&&prev.length<4;i++){var w=addD(ws,-7*i),ran=false;for(var q=0;q<7&&!ran;q++)ran=onDay(addD(w,q)).some(isRun);if(ran)prev.push(weekKm(w));}
   return {cur:Math.round(cur*10)/10,avg:prev.length?Math.round(prev.reduce(function(a,x){return a+x;},0)/prev.length*10)/10:0,n:prev.length};}
 /* A-115 (Captain: no fixed caps where a rule from the own history does the same): every distance is a share of the

@@ -2996,7 +2996,8 @@ function hard3OK(s){var n=0,h=0,lo=addD(s,-14);for(var i=D.logs.length-1;i>=0;i-
   return (h+1)*3<=n+1;}
 /* A-038: summed from the entries per date (onDay index) instead of a scan of the whole history. */
 function weekKm(ws){var a=0;for(var i=0;i<7;i++)onDay(addD(ws,i)).forEach(function(l){a+=l.km||0;});return a;}
-function kmStat(s){s=s||TODAY;var ws=weekKey(s),cur=weekKm(ws),prev=[];
+/* the run week is the training week (A-117): it counts from D.start like the strength week */
+function kmStat(s){s=s||TODAY;var ws=blkStart(s),cur=weekKm(ws),prev=[];
   for(var i=1;i<=12&&prev.length<4;i++){var w=addD(ws,-7*i),ran=false;for(var q=0;q<7&&!ran;q++)ran=onDay(addD(w,q)).some(isRun);if(ran)prev.push(weekKm(w));}
   return {cur:Math.round(cur*10)/10,avg:prev.length?Math.round(prev.reduce(function(a,x){return a+x;},0)/prev.length*10)/10:0,n:prev.length};}
 /* A-115 (Captain: no fixed caps where a rule from the own history does the same): every distance is a share of the
@@ -3541,8 +3542,8 @@ function statsHTML(){var h='';
   h+='<div class="sec"><h3>Balance · last 4 weeks</h3><p class="muted">Sessions per area against the target for your focus. The tick marks the target.</p>'+
     Object.keys(t).filter(function(k){return t[k]>0;}).map(function(k){var f=Math.min(1.25,c[k]/t[k]);return '<div class="bal"><span>'+AREAN[k]+'</span><svg class="bt" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><rect class="b0" width="100" height="12" rx="6"/><rect class="b1" width="'+Math.round(f/1.25*100)+'" height="12" rx="6"/><rect class="tk" x="79.5" y="0" width="1.4" height="12"/></svg><b>'+c[k]+'/'+t[k]+'</b></div>';}).join("")+'</div>';
   var mon=perNow()!=="12w",pm=mon?perMonths():null;
-  var wk=[],wl=[],km=[];for(var i=11;i>=0;i--){var ws=addD(weekKey(TODAY),-i*7);wl.push(dLab(ws));wk.push(D.logs.filter(function(l){return l.id!=="MO"&&l.d>=ws&&l.d<addD(ws,7);}).length);km.push(D.logs.filter(function(l){return l.d>=ws&&l.d<addD(ws,7);}).reduce(function(a,l){return a+(l.km||0);},0));}
-  if(mon){wk=pm.n;wl=pm.l;km=pm.km;}
+  var wk=[],wl=[],km=[],kl=[];for(var i=11;i>=0;i--){var ws=addD(weekKey(TODAY),-i*7),rs=addD(blkStart(TODAY),-i*7);wl.push(dLab(ws));kl.push(dLab(rs));wk.push(D.logs.filter(function(l){return l.id!=="MO"&&l.d>=ws&&l.d<addD(ws,7);}).length);km.push(D.logs.filter(function(l){return l.d>=rs&&l.d<addD(rs,7);}).reduce(function(a,l){return a+(l.km||0);},0));}
+  if(mon){wk=pm.n;wl=pm.l;km=pm.km;kl=pm.l;}
   h+='<div class="sec"><h3>'+(mon?'Sessions per month':'Sessions per week')+'</h3>'+perHTML()+barChart(wk,wl,"sessions",mon?"Training sessions per month, "+perName():"Training sessions per week, last 12 weeks")+tableView([mon?"Month":"Week of","Sessions"],wl.map(function(x,i){return [x,wk[i]];}))+'</div>';
   var ld=[];for(var j=11;j>=0;j--)ld.push(Math.round(weekLoad(addD(weekKey(TODAY),-j*7))));var lst=loadStat();if(mon)ld=pm.ld;
   h+='<div class="sec"><h3>'+esc(W("load"))+'</h3><p class="muted">How hard × minutes, every session, run, class and activity. This week '+lst.cur+(mon?' · chart: '+perName()+' in monthly sums':(lst.n?' · 4-week average '+lst.avg+' (dashed line)':''))+'. Weeks without training do not count for the average.</p>'+barChart(ld,wl,"load",mon?"Load per month, "+perName():"Weekly load, last 12 weeks",mon?null:lst.avg)+tableView([mon?"Month":"Week of","Load"],wl.map(function(x,i){return [x,ld[i]];}))+'</div>';
@@ -3560,9 +3561,9 @@ function statsHTML(){var h='';
   if(D.focus!=="str"||D.logs.some(function(l){return l.km;})){
     var runs=D.logs.filter(function(l){return l.km>0&&l.min>0;}).slice(-15);
     var kst=kmStat(),r28=D.logs.filter(function(l){return isRun(l)&&diff(l.d,TODAY)<28&&diff(l.d,TODAY)>=0;}),ez=r28.filter(function(l){return !hardRunL(l);}).length;
-    h+='<div class="sec"><h3>Running</h3><p class="muted">This week '+fmtKg(kst.cur)+' km'+(mon?' · chart: '+perName()+' in monthly sums':(kst.n?' · 4-week average '+fmtKg(kst.avg)+' km (dashed line)':''))+(r28.length?' · easy share '+Math.round(100*ez/r28.length)+' % of '+r28.length+' runs in 4 weeks':'')+'.</p>'+barChart(km,wl,"km",mon?"Kilometres per month, "+perName():"Kilometres per week, last 12 weeks",mon?null:kst.avg);
+    h+='<div class="sec"><h3>Running</h3><p class="muted">This week '+fmtKg(kst.cur)+' km'+(mon?' · chart: '+perName()+' in monthly sums':(kst.n?' · 4-week average '+fmtKg(kst.avg)+' km (dashed line)':''))+(r28.length?' · easy share '+Math.round(100*ez/r28.length)+' % of '+r28.length+' runs in 4 weeks':'')+'.</p>'+barChart(km,kl,"km",mon?"Kilometres per month, "+perName():"Kilometres per week, last 12 weeks",mon?null:kst.avg);
     if(runs.length>=2){h+='<p class="muted">Pace per run (higher is faster)</p>'+lineChart(runs.map(function(l){return {y:l.min/l.km,l:dLab(l.d),t:dLab(l.d)+": "+fmtKg(l.km)+" km in "+pace(l)};}),"pace","Running pace per run",true);}
-    h+=tableView(["Week of","km"],wl.map(function(x,i){return [x,Math.round(km[i]*10)/10];}))+'</div>';}
+    h+=tableView(["Week of","km"],kl.map(function(x,i){return [x,Math.round(km[i]*10)/10];}))+'</div>';}
   var H=honours();
   h+='<div class="sec"><h3>'+W("honours")+' · '+H.filter(function(x){return x.got;}).length+' of '+H.length+'</h3><div class="hon">'+H.map(function(x){return '<div class="hn'+(x.got?" got":"")+'"><span class="hi" aria-hidden="true">'+(x.got?"✠":"○")+'</span><b>'+esc(x.n)+'</b><span>'+esc(x.d)+(x.got?"":(x.prog?" · "+x.prog:""))+'</span><span class="vh">'+(x.got?"earned":"not yet")+'</span></div>';}).join("")+'</div></div>';
   h+=tierHTML();
