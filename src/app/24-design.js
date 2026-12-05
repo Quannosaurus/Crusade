@@ -37,8 +37,7 @@ var NOBUD=false;
    circuit grows to 3 sets (rounds) at most; the share beyond that stays unused today. */
 var SETMAX=3;
 var PATN2={pull:"Pull",push:"Push",legs:"Legs",hinge:"Glutes & hamstrings",core:"Core"};
-function dayShare(id,c){var u=vsZero(),wk0=blkStart(TODAY);
-  D.logs.forEach(function(l){if(l.bl||l.d<wk0||l.d>=TODAY)return;var v=STR[l.id]?logVs(l):l.vs;if(!v)return;VPAT.forEach(function(p){u[p]+=v[p]||0;});});
+function dayShare(id,c){var u=wkSets(TODAY),wk0=blkStart(TODAY);
   var f=(dlWk(TODAY,c)||cbInfo(TODAY).low)?0.6:1,nd=diff(TODAY,addD(wk0,6)),fr=vsZero(),first="",out={_u:u,_rest:{},_n:{}};
   if(nd<0||nd>6)nd=0;
   D.logs.forEach(function(l){if(!STR[l.id]||l.bl)return;if(!first||l.d<first)first=l.d;var x=diff(l.d,TODAY);if(x<1||x>28)return;var v=logVs(l);if(v)VPAT.forEach(function(p){if((v[p]||0)>=2)fr[p]++;});});

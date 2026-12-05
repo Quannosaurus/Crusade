@@ -98,7 +98,7 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
  const old={d:addD(TD,-1),id:'KB',t:'KB',rpe:6,vs:{pull:4,push:4,legs:4,hinge:10,core:0},ex:{'g_ab#0':[15,30],'g_45#0':[12,0]}};
  const neu={d:addD(TD,-2),id:'KA',t:'KA',rpe:6,vs:{pull:4,push:4,legs:0,hinge:6,core:0},vm:1,ex:{'g_ab#0':[15,30]}};
  D.logs=[vlog('2026-10-20','KA',{}),neu,old];const snap=JSON.stringify(D.logs);
- const t=k.vs7(TD);if(t.hinge!==16)issue('logs not read as logged (A-113: no old mapping): hinge '+t.hinge+' (expected 10 + 6)');
+ D.start=addD(TD,-3);const t=k.wkSets(TD);if(t.hinge!==16)issue('logs not read as logged (A-113: no old mapping): hinge '+t.hinge+' (expected 10 + 6)');
  if(JSON.stringify(D.logs)!==snap)issue('reading the stats changed the logs');
  const ci=k.cleanImport({v:3,logs:[neu,old]});if(!ci||ci.logs[0].vm!==1||ci.logs[1].vm!=null)issue('cleanImport: vm not kept/added as sent');
  const ci2=k.cleanImport({v:3,logs:[Object.assign({},neu,{vm:'<b>'}),Object.assign({},neu,{vm:99})]});if(!ci2||ci2.logs.some(l=>l.vm!=null&&!(l.vm>=0&&l.vm<=4)))issue('cleanImport: junk vm accepted');

@@ -38,7 +38,7 @@ function check(html){const out=[];
     if(errs.length)out.push('c: JS '+errs.join('; '));}
   return out;}
 check(HTML).forEach(issue);
-const M=TB.mutate(HTML,'if(l.bl||l.d<wk0||l.d>=TODAY)return;','if(l.bl||diff(l.d,TODAY)<1||diff(l.d,TODAY)>6)return;');
+const M=TB.mutate(HTML,'if(l.bl||l.d<w0||l.d>=s)return;','if(l.bl||diff(l.d,s)<1||diff(l.d,s)>6)return;');
 if(!M)issue('mutation "rolling 6 days": text not found');else{const m=check(M);rep.push('mutation "rolling 6 days": '+m.length+' finding(s)'+(m[0]?' – '+m[0]:''));if(!m.length)issue('mutation "rolling 6 days" stays green');}
 rep.forEach(r=>console.log(r));
 console.log('=== AUFFÄLLIGKEITEN ('+P.length+') ===');P.forEach(m=>console.log(' - '+m));

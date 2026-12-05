@@ -178,7 +178,7 @@ if(TESTENV)window.__kz={/* A-098: one key per line, so parallel orders add their
   streaks:streaks,
   itPat:itPat,
   volSets:volSets,
-  vs7:vs7,
+  wkSets:wkSets,
   vBand:vBand,
   platHTML:platHTML,
   kgStep:kgStep,

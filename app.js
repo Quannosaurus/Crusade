@@ -683,9 +683,9 @@ function EMB(id,pres){var e=emph();var cfg={lower:[GLUTES,"Lower body focus","Gl
   var cnt=D.logs.filter(function(l){return l.id===id;}).length,n=Math.min(big?3:2,all.length),out=[];
   if(ANCH[e]&&all.length){var anc=null;(ANCH[e][id]||[]).some(function(k){anc=all.filter(function(it){return it.k===k;})[0]||null;return !!anc;});if(!anc)anc=all[0];
     anc.anc=1;out.push(anc);var rest=all.filter(function(it){return it!==anc;});
-    /* A-027: the second exercise takes its turn among the emphasis patterns with the most room in the 7-day band (e.g. legs once
-       calf raises no longer count); pattern-free accessory comes when the emphasis patterns are full. */
-    if(rest.length){var rot=rest.slice(cnt%rest.length).concat(rest.slice(0,cnt%rest.length)),t7=vs7(TODAY),sc=function(it){var p=itPat(it);if(!t7.on)return 0;if(!p)return 1.5;if((EMPAT[e]||[]).indexOf(p)<0)return 1.8;var hi=vBand(p)[1];return t7[p]+3<=hi?t7[p]/hi:2;},bi=0;
+    /* A-027: the second exercise takes its turn among the emphasis patterns with the most room in the training week's band
+       (A-117); pattern-free accessory comes when the emphasis patterns are full. */
+    if(rest.length){var rot=rest.slice(cnt%rest.length).concat(rest.slice(0,cnt%rest.length)),tw=wkSets(TODAY),sc=function(it){var p=itPat(it);if(!p)return 1.5;if((EMPAT[e]||[]).indexOf(p)<0)return 1.8;var hi=vBand(p)[1];return tw[p]+3<=hi?tw[p]/hi:2;},bi=0;
       rot.forEach(function(it,q){if(sc(it)<sc(rot[bi]))bi=q;});out.push(rot[bi]);}}
   else for(var i=0;i<n;i++)out.push(all[(cnt*n+i)%all.length]);
   var more=all.filter(function(it){return out.indexOf(it)<0;});more=more.slice(cnt%(more.length||1)).concat(more.slice(0,cnt%(more.length||1)));
@@ -1329,8 +1329,7 @@ var NOBUD=false;
    circuit grows to 3 sets (rounds) at most; the share beyond that stays unused today. */
 var SETMAX=3;
 var PATN2={pull:"Pull",push:"Push",legs:"Legs",hinge:"Glutes & hamstrings",core:"Core"};
-function dayShare(id,c){var u=vsZero(),wk0=blkStart(TODAY);
-  D.logs.forEach(function(l){if(l.bl||l.d<wk0||l.d>=TODAY)return;var v=STR[l.id]?logVs(l):l.vs;if(!v)return;VPAT.forEach(function(p){u[p]+=v[p]||0;});});
+function dayShare(id,c){var u=wkSets(TODAY),wk0=blkStart(TODAY);
   var f=(dlWk(TODAY,c)||cbInfo(TODAY).low)?0.6:1,nd=diff(TODAY,addD(wk0,6)),fr=vsZero(),first="",out={_u:u,_rest:{},_n:{}};
   if(nd<0||nd>6)nd=0;
   D.logs.forEach(function(l){if(!STR[l.id]||l.bl)return;if(!first||l.d<first)first=l.d;var x=diff(l.d,TODAY);if(x<1||x>28)return;var v=logVs(l);if(v)VPAT.forEach(function(p){if((v[p]||0)>=2)fr[p]++;});});
@@ -2064,16 +2063,18 @@ function logVs(l){return l.vs||VSEST[l.id]||null;}
 function volSets(s,c,id){var t=vsZero();s.blocks.forEach(function(b){b.items.forEach(function(it){var q=curVar(it,LOC()),p=itPat(it,q),fp=fPat(it);if(q<0||painHit(it.opts[q].n))return;if(fp){t[fp]+=it.fv||1;return;}if(!p)return;t[p]+=setsOf(it,b,c,id);});});
   t.core+=blitzSets(s.ab);
   VPAT.forEach(function(p){t[p]=Math.min(60,t[p]);});return t;}
+/* Sets per pattern of the training week before day s (D-22: one time window, A-117) – the budget build, the emphasis
+   rotation and the rounds outside the band units read the same sums. Logs of day s itself are left out. */
 var VSC={};
-function vs7(s){var n=D.logs.length,key=s+"|"+n+"|"+(n?D.logs[n-1].d+D.logs[n-1].id:"");if(VSC.L===D.logs&&VSC.k===key)return VSC.v;
-  var t=vsZero(),first="";D.logs.forEach(function(l){if(!STR[l.id]||l.bl)return;if(!first||l.d<first)first=l.d;var x=diff(l.d,s);if(x<0||x>6)return;var v=logVs(l);if(v)VPAT.forEach(function(p){t[p]+=v[p]||0;});});
-  t.on=!!first&&diff(first,s)>=7;VSC={L:D.logs,k:key,v:t};return t;}
+function wkSets(s){var n=D.logs.length,key=s+"|"+D.start+"|"+n+"|"+(n?D.logs[n-1].d+D.logs[n-1].id:"");if(VSC.L===D.logs&&VSC.k===key)return VSC.v;
+  var t=vsZero(),w0=blkStart(s);D.logs.forEach(function(l){if(l.bl||l.d<w0||l.d>=s)return;var v=STR[l.id]?logVs(l):l.vs;if(v)VPAT.forEach(function(p){t[p]+=v[p]||0;});});
+  VSC={L:D.logs,k:key,v:t};return t;}
 function goalPat(){var g=D.goal;return g&&GOALS[g.k]?(GPAT[g.k]||""):"";}
 function vHot(p){return goalPat()===p||(EMPAT[emph()]||[]).indexOf(p)>=0;}
 /* Two fixed bands per training week (D-22): 8–14 sets, 12–20 for the emphasis/goal pattern. */
 function vBand(p){return vHot(p)?[12,20]:[8,14];}
 function volBias(b){var P={};b.items.forEach(function(it){var p=itPat(it);if(p&&curVar(it,LOC())>=0)P[p]=1;});var ps=Object.keys(P);if(!ps.length)return 0;
-  var t=vs7(TODAY);if(!t.on)return 0;
+  var t=wkSets(TODAY);
   if(ps.some(function(p){return t[p]>vBand(p)[1];}))return -1;
   if(ps.every(function(p){return t[p]<vBand(p)[0];}))return 1;return 0;}
 /* A-112 Tired (A-029/A-047 slimmed; sources Bell et al. 2023, Sports Medicine – Open 9:87; Spiering et al. 2021, J Strength
@@ -4503,7 +4504,7 @@ if(TESTENV)window.__kz={/* A-098: one key per line, so parallel orders add their
   streaks:streaks,
   itPat:itPat,
   volSets:volSets,
-  vs7:vs7,
+  wkSets:wkSets,
   vBand:vBand,
   platHTML:platHTML,
   kgStep:kgStep,

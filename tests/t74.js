@@ -97,14 +97,14 @@ function unitC(html){const bad=[];let z=prof(html,'Partner lower',9,57),k=z.k,D=
   /* a day that is not the last of its training week, so tomorrow is in the same week */
   let td=z.td;while(Math.floor((Date.parse(td)-Date.parse(D.start))/864e5)%7===6||D.logs.some(l=>l.d===td)){td=addD(td,1);}k.today(td);
   const nx=addD(td,1),L=legEx(k),cat=k.favCatalog(),H=Object.keys(cat).find(n=>k.itPat(cat[n].it,cat[n].v)==='hinge');
-  const legW0=k.hist(nx).legW,vs0=k.vs7(nx);
+  const legW0=k.hist(nx).legW,vs0=k.wkSets(nx);
   const e=ui(z,{d:td,rows:[[L,[8,8,8,8],40],[H,[10,10,10],30]],rpe:8,min:60});if(e)return ['c: '+e];
   const l=D.logs.find(x=>x.id==='OW');if(!l)return ['c: no entry'];
   const r=k.recAll(nx,false)||{};k.today(nx);const r2=k.recAll(nx,false)||{};k.today(td);
   if(r2.btn==='train'&&{KA:1,KB:1,KC:1,CH:1,HO:1}[r2.id])bad.push('c: tomorrow Today suggests '+r2.id+' after an OW leg day');
   const legW1=k.hist(nx).legW;if(legW1!==legW0+1)bad.push('c: the training week counts '+legW1+' leg sessions (before '+legW0+')');
   k.WK.key='';const wp=k.weekPlan();if(!wp[0]||wp[0].id!=='OW'||!wp[0].leg)bad.push('c: week preview day 0 '+JSON.stringify(wp[0]&&{id:wp[0].id,leg:wp[0].leg}));
-  const vs1=k.vs7(nx);if(vs1.legs-vs0.legs!==4||vs1.hinge-vs0.hinge!==3)bad.push('c: set band counts legs +'+(vs1.legs-vs0.legs)+', hinge +'+(vs1.hinge-vs0.hinge)+' (want +4, +3)');
+  const vs1=k.wkSets(nx);if(vs1.legs-vs0.legs!==4||vs1.hinge-vs0.hinge!==3)bad.push('c: set band counts legs +'+(vs1.legs-vs0.legs)+', hinge +'+(vs1.hinge-vs0.hinge)+' (want +4, +3)');
   D.tab='start';k.render();if(!/Own/.test(z.d.querySelector('.wk')?z.d.querySelector('.wk').textContent:z.d.body.textContent))bad.push('c: week strip does not name the OW day');
   if(z.errs.length)bad.push('c: JS errors '+z.errs.slice(0,2).join('; '));return bad;}
 
@@ -141,7 +141,7 @@ function unitE(html){const bad=[];const z=prof(html,'Captain',3),k=z.k,D=k.D(),t
   const u=boot(html);u.k.today(td);u.k.restore(JSON.stringify(bk),'start');const F=u.k.D();
   if(!F.logs.some(l=>l.t==='Old kit'))bad.push('e: entry with unknown keys dropped');
   ['start','train','run','kick','morgen','stand','verlauf','mehr','favs','other','own'].forEach(t=>{F.tab=t;try{u.k.render();}catch(x){bad.push('e: unknown keys, tab '+t+': '+x.message);}});
-  try{u.k.WK.key='';u.k.weekPlan();u.k.vs7(td);u.k.patDates('@pull');}catch(x){bad.push('e: unknown keys break the plan: '+x.message);}
+  try{u.k.WK.key='';u.k.weekPlan();u.k.wkSets(td);u.k.patDates('@pull');}catch(x){bad.push('e: unknown keys break the plan: '+x.message);}
   [z,y,r,u].forEach(q=>{if(q.errs.length)bad.push('e: JS errors '+q.errs.slice(0,2).join('; '));});return bad;}
 
 const U={a:unitA,b:unitB,c:unitC,d:unitD,e:unitE};

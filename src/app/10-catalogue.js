@@ -389,9 +389,9 @@ function EMB(id,pres){var e=emph();var cfg={lower:[GLUTES,"Lower body focus","Gl
   var cnt=D.logs.filter(function(l){return l.id===id;}).length,n=Math.min(big?3:2,all.length),out=[];
   if(ANCH[e]&&all.length){var anc=null;(ANCH[e][id]||[]).some(function(k){anc=all.filter(function(it){return it.k===k;})[0]||null;return !!anc;});if(!anc)anc=all[0];
     anc.anc=1;out.push(anc);var rest=all.filter(function(it){return it!==anc;});
-    /* A-027: the second exercise takes its turn among the emphasis patterns with the most room in the 7-day band (e.g. legs once
-       calf raises no longer count); pattern-free accessory comes when the emphasis patterns are full. */
-    if(rest.length){var rot=rest.slice(cnt%rest.length).concat(rest.slice(0,cnt%rest.length)),t7=vs7(TODAY),sc=function(it){var p=itPat(it);if(!t7.on)return 0;if(!p)return 1.5;if((EMPAT[e]||[]).indexOf(p)<0)return 1.8;var hi=vBand(p)[1];return t7[p]+3<=hi?t7[p]/hi:2;},bi=0;
+    /* A-027: the second exercise takes its turn among the emphasis patterns with the most room in the training week's band
+       (A-117); pattern-free accessory comes when the emphasis patterns are full. */
+    if(rest.length){var rot=rest.slice(cnt%rest.length).concat(rest.slice(0,cnt%rest.length)),tw=wkSets(TODAY),sc=function(it){var p=itPat(it);if(!p)return 1.5;if((EMPAT[e]||[]).indexOf(p)<0)return 1.8;var hi=vBand(p)[1];return tw[p]+3<=hi?tw[p]/hi:2;},bi=0;
       rot.forEach(function(it,q){if(sc(it)<sc(rot[bi]))bi=q;});out.push(rot[bi]);}}
   else for(var i=0;i<n;i++)out.push(all[(cnt*n+i)%all.length]);
   var more=all.filter(function(it){return out.indexOf(it)<0;});more=more.slice(cnt%(more.length||1)).concat(more.slice(0,cnt%(more.length||1)));

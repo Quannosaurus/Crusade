@@ -106,18 +106,18 @@ const findIt=(k,s,key)=>{let r=null;s.blocks.forEach(b=>b.items.forEach(it=>{if(
  if(!l.vs||['pull','push','legs','hinge','core'].some(p=>typeof l.vs[p]!=='number'))issue('no vs on the log '+JSON.stringify(l.vs));
  else{const lg=D.logs.pop(),exp=k.volSets(s,k.ctx(TD),'KC');D.logs.push(lg);/* A-111: rounds follow the band live, so the session sets are read as they were planned (before the log) */if(l.vs.legs!==exp.legs||l.vs.pull!==exp.pull)issue('vs '+JSON.stringify(l.vs)+' ≠ session sets '+JSON.stringify(exp));if(l.vs.legs+l.vs.hinge<6)issue('Strength C with '+(l.vs.legs+l.vs.hinge)+' leg sets');}
  if(k.itPat({k:'mx_l_sq',opts:[{n:'x'}]})!=='legs'||k.itPat({k:'fav_u_row',opts:[{n:'x'}]})!=='pull'||k.itPat({k:'u_lat',opts:[{n:'x'}]})!=='')issue('pattern by key wrong');
- // band in rounds(): a pull block in cycle week 3 → low when pull is over 14, high when under 8; in cycle week 1 under the band → high
- const z2=boot(),k2=z2.k,D2=setup(k2,prof('Captain'),'2026-10-26');k2.today(TD);
+ // band in rounds(): the training week's sets – a pull block in cycle week 3 → low when pull is over 14, high when under 8; in cycle week 1 under the band → high
+ const z2=boot(),k2=z2.k,D2=setup(k2,prof('Captain'),'2026-10-28');k2.today(TD);/* training week 11-11 … 11-17 holds TD-2 and TD-1 */
  const pullB={name:'Pull',rounds:[3,4],items:[{k:'a2_wpu',lo:4,hi:8,unit:'reps',opts:[{n:'Wide pull-ups',req:'',w:false}]}]};
  const mk=pull=>{D2.logs=[{d:'2026-10-27',id:'KA',t:'KA',rpe:6,vs:{pull:0,push:0,legs:0,hinge:0,core:0}},{d:addD(TD,-2),id:'KA',t:'KA',rpe:6,vs:{pull,push:8,legs:6,hinge:6,core:0}}];};
  const c3={cyc:3},c1={cyc:1};
- mk(24);if(k2.rounds(pullB,c3,'KB')!==3)issue('pull 24 sets in 7 days: rounds '+k2.rounds(pullB,c3,'KB')+' (want low 3)');
- mk(4);if(k2.rounds(pullB,c1,'KB')!==4)issue('pull 4 sets in 7 days, cycle week 1: rounds '+k2.rounds(pullB,c1,'KB')+' (want high 4)');
+ mk(24);if(k2.rounds(pullB,c3,'KB')!==3)issue('pull 24 sets this training week: rounds '+k2.rounds(pullB,c3,'KB')+' (want low 3)');
+ mk(4);if(k2.rounds(pullB,c1,'KB')!==4)issue('pull 4 sets this training week, cycle week 1: rounds '+k2.rounds(pullB,c1,'KB')+' (want high 4)');
  mk(10);if(k2.rounds(pullB,c1,'KB')!==3||k2.rounds(pullB,c3,'KB')!==4)issue('pull inside the band: old rule not kept');
  mk(4);D2.logs[1].rpe=10;D2.logs[1].id='KB';if(k2.rounds(pullB,c1,'KB')!==3)issue('session at the limit last time: band overrode the low count');D2.logs[1].rpe=6;
  
  // a logged past day without values never feeds the band
- mk(4);D2.logs.push({d:addD(TD,-1),id:'KA',t:'KA',rpe:6,bl:1});const v0=k2.vs7(TD).pull;if(v0!==4)issue('bl log counted for the band: pull '+v0);
+ mk(4);D2.logs.push({d:addD(TD,-1),id:'KA',t:'KA',rpe:6,bl:1});const v0=k2.wkSets(TD).pull;if(v0!==4)issue('bl log counted for the band: pull '+v0);
  // goal band and plateau boost +2 for 3 weeks
  k2.setGoal('pull');let b=k2.vBand('pull');if(b[0]!==12||b[1]!==20)issue('goal pattern band '+b);if(k2.vBand('push')[1]!==14)issue('other pattern band '+k2.vBand('push'));
  D2.goal.pz=addD(TD,-5);b=k2.vBand('pull');if(b[0]!==12||b[1]!==20)issue('plateau: band not fixed (A-111) '+b);
@@ -162,11 +162,11 @@ PROF.forEach(p=>{const z=boot(),k=z.k,D=setup(k,p,'2026-09-21');const wk={};
 {const z=boot(),k=z.k,D=setup(k,prof('Captain'),'2026-10-05');k.setGoal('pull');D.goal.v=99;D.goal.np=2;
  const s=k.S('KC',k.ctx(TD)),sq=findIt(k,s,'l_sq'),v=k.curVar(sq,'g');D.ex['l_sq#'+v]={r:8,w:60,d:addD(TD,-20),hold:false,n:sq.opts[v].n,stall:2};
  D.logs=[{d:'2026-10-20',id:'KA',t:'KA',rpe:6,vs:{pull:6,push:6,legs:0,hinge:0,core:0}}];
- const ex0=JSON.stringify(D.ex),vs0=JSON.stringify(k.vs7(TD)),g0=JSON.stringify(D.goal),pr0=JSON.stringify(D.pr);
+ const ex0=JSON.stringify(D.ex),vs0=JSON.stringify(k.wkSets(addD(TD,-1))),g0=JSON.stringify(D.goal),pr0=JSON.stringify(D.pr);
  D.tab='verlauf';k.render();z.$('[data-a=blopen]').click();z.$('#bl_d').value=addD(TD,-3);z.$('#bl_id').value='KC';z.$('#bl_rpe').value='8';z.$('[data-a=blsave]').click();
  const l=D.logs.find(x=>x.bl);if(!l)issue('past day not logged');else{if(l.vs||l.ex)issue('bl log carries values '+JSON.stringify(l));if(!k.legLog(l))issue('bl Strength C does not count as a leg session');}
  if(JSON.stringify(D.ex)!==ex0)issue('bl log changed exercise values or stall');
- if(JSON.stringify(k.vs7(TD))!==vs0)issue('bl log fed the set band '+JSON.stringify(k.vs7(TD))+' vs '+vs0);
+ if(JSON.stringify(k.wkSets(addD(TD,-1)))!==vs0)issue('bl log fed the set band '+JSON.stringify(k.wkSets(addD(TD,-1)))+' vs '+vs0);
  const g1=JSON.parse(g0);if(D.goal.np!==g1.np||D.goal.pm!==g1.pm)issue('bl log counted as a plateau check '+JSON.stringify(D.goal));
  if(JSON.stringify(D.pr)!==pr0)issue('bl log changed records');
  if(/back/.test(k.target(sq,v).note||''))issue('bl log did not count for the pause rule');
@@ -184,7 +184,7 @@ PROF.forEach(p=>{const z=boot(),k=z.k,D=setup(k,p,'2026-09-21');const wk={};
   if(!v||v.pull!==0||v.push!==60||v.legs!==0||'x' in v)issue('junk vs '+JSON.stringify(v));if(g.pm||g.pz||g.pk||g.np!==0||g.lp||g.cw||g.nb)issue('junk plateau fields '+JSON.stringify(g));}
  const old={v:3,onb:true,start:'2026-08-03',profile:{pull:6,dips:10},focus:'bal',ex:{'l_sq#1':{r:8,w:60,d:'2026-11-01',hold:false,n:'Barbell back squat',stall:1}},logs:[{d:'2026-11-12',id:'KC',t:'Strength C',rpe:6},{d:'2026-11-14',id:'KA',t:'Strength A',rpe:6}],kickDays:[],theme:'templar',goal:{k:'sq',v:100,b:60,s:'2026-11-01',h:[['2026-11-01',60]]}};
  const o=boot();o.k.today(TD);if(!o.k.restore(JSON.stringify(old)))issue('old backup refused');else{['start','train','verlauf','stand'].forEach(t=>{o.k.D().tab=t;o.k.render();});
-  const t=o.k.vs7(TD);if(t.legs!==9||t.pull!==14)issue('old logs: estimate per session type '+JSON.stringify(t));if(o.errs.length)issue('old backup JS errors '+o.errs.join('; '));}
+  const t=o.k.wkSets(addD(TD,-1));if(t.legs!==9||t.pull!==14)issue('old logs: estimate per session type '+JSON.stringify(t));if(o.errs.length)issue('old backup JS errors '+o.errs.join('; '));}
  if(z.errs.length||y.errs.length||j.errs.length)issue('JS errors '+z.errs.concat(y.errs,j.errs).join('; '));}
 
 console.log(rep.join('\n'));console.log('=== AUFFÄLLIGKEITEN ('+P.length+') ===');P.forEach(m=>console.log(' - '+m));process.exit(0);

@@ -58,7 +58,7 @@ TBL.ROWS.forEach(r=>{const leg=TBL.ROWS.some(x=>x[0]===r[0]&&(x[1]==='*'||x===TB
 // 8 (A-113: the readings of logs from before VMAP 4 are retired) a log is read as logged, unchanged
 {const v0={d:'2026-11-13',id:'KB',t:'KB',rpe:6,vm:4,vs:{pull:4,push:4,legs:3,hinge:9,core:0},ex:{'g_ab#0':[15,30]}};
  D.logs=[{d:'2026-10-01',id:'KA',t:'KA',rpe:6,vs:{pull:0,push:0,legs:0,hinge:0,core:0}},v0];const snap=JSON.stringify(D.logs);
- const t=k.vs7(TD);['pull','push','legs','hinge','core'].forEach(q=>{if(t[q]!==v0.vs[q])issue('log not read as logged: '+q+' '+t[q]+' (expected '+v0.vs[q]+')');});
+ const t=k.wkSets(TD);['pull','push','legs','hinge','core'].forEach(q=>{if(t[q]!==v0.vs[q])issue('log not read as logged: '+q+' '+t[q]+' (expected '+v0.vs[q]+')');});
  if(JSON.stringify(D.logs)!==snap)issue('logs were changed');
  // a log written today carries vm 4 (A-035: b2_tr counts as push, vm 2 logs get its sets on push; A-064: knee flexion hinge)
  D.logs=[];const dy=k.day();dy.pick='KC';dy.fin={rpe:6};const c=k.ctx(TD),s=k.S('KC',c);s.blocks.forEach((b,bi)=>b.items.forEach((it,ii)=>{if(k.curVar(it,'g')>=0)dy.done['KC-'+bi+'-'+ii]=true;}));dy.done['abs-T']=!!s.ab;k.saveTrain();
