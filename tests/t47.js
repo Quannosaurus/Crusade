@@ -2,8 +2,7 @@
 // A-033 Skill Trial content. M-5: blocks 2–4 follow skills and level – without any skill the "Pull & push" circuit plus one
 // core block, no front lever, planche, back lever or dragon flags for profiles without those skills, level 0 starts every
 // item with its easy variant; the front lever / planche skill brings its own work. M-6: no Skill Trial the day after a hard
-// other activity; a trial on such a day carries only the emphasis anchor with 2 sets and no jumps. Day before kickboxing
-// (also the 16-day fallback): no jumps, every Romanian deadlift at most 2 sets.
+// other activity. A skill profile's trial keeps its jump block, also the day before kickboxing (no trial-day exceptions).
 const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const html=TB.html();
@@ -39,32 +38,20 @@ const shown=(k,s)=>{const out=[];s.blocks.forEach(b=>{if(b.warm||b.cool||b.trial
  const pu=s=>{const it=b2(s).items.find(x=>x.fp==='push');return it.opts[k.curVar(it,'g')].n;};const hi=pu(k.S('CH',k.ctx(TD)));
  Object.assign(D.profile,{pull:0,dips:0,mu:0});const lo=pu(k.S('CH',k.ctx(TD)));if(hi!=='Push-ups'||!/easier/.test(lo))issue('level 1 → '+hi+', level 0 → '+lo+' (want Push-ups / the easy variant)');}
 
-// 2 M-6: no trial the day after a hard other activity; a trial on such a day: anchor only with 2 sets, no jumps
+// 2 M-6: no trial the day after a hard other activity
 ['Partner lower','Partner glutes','Captain'].forEach(pn=>{const z=boot(),k=z.k,D=setup(k,prof(pn),START);D.kickDays=[];
  let due=null;sim(k,70,START,(r,s)=>{if(!due&&r.id==='CH'&&s>addD(START,30))due=s;});if(!due){issue(pn+': no trial found in the simulation');return;}
  D.logs=D.logs.filter(l=>l.d<due);D.days={};k.today(due);const r0=k.recAll(due,false);if(r0.id!=='CH')issue(pn+' setup: '+due+' recommends '+r0.id);
  D.logs.push({d:addD(due,-1),id:'OA',t:'Hiking',rpe:8,min:180});D.logs.sort((a,b)=>a.d<b.d?-1:1);const r1=k.recAll(due,false);if(r1.id==='CH')issue(pn+': Skill Trial the day after a hard other activity');
- const c=k.ctx(due),s=k.S('CH',c),lb=s.blocks.find(b=>b.lowb);
- if(lb){if(lb.items.length!==1||!lb.items[0].anc)issue(pn+' after hard OA: emphasis block '+lb.items.map(it=>it.k).join()+' (want the anchor only)');lb.items.forEach(it=>{if(k.setsOf(it,lb,c,'CH')!==2)issue(pn+' after hard OA: anchor '+k.setsOf(it,lb,c,'CH')+' sets (want 2)');});}
- else if(['lower','glutes'].includes(D.emph))issue(pn+' after hard OA: no emphasis block');
- shown(k,s).forEach(x=>{if(/jump/i.test(x.n))issue(pn+' after hard OA: jumps in the trial ("'+x.n+'")');});
- rep.push(pn+' after hard OA on '+due+': recommendation '+r1.id+' · trial '+s.min+' min, emphasis '+(lb?lb.items.map(it=>it.k+'×'+k.setsOf(it,lb,c,'CH')).join(' '):'-'));
- const s0=(()=>{D.logs=D.logs.filter(l=>l.id!=='OA');return k.S('CH',c);})();if(['lower','glutes'].includes(D.emph)){const l0=s0.blocks.find(b=>b.lowb);if(!l0||l0.items.length<2)issue(pn+': without the other activity the emphasis block is cut too');}
+ rep.push(pn+' after hard OA on '+due+': recommendation '+r1.id);
  if(z.errs.length)issue(pn+' JS errors '+z.errs.join('; '));});
 
-// 3 day before kickboxing (also the 16-day fallback): no jumps, Romanian deadlift at most 2 sets
+// 3 a skill profile's trial carries its jump block (A-117: the same content before kickboxing, no trial-day exceptions)
 ['Partner lower','Captain'].forEach(pn=>{const z=boot(),k=z.k,D=setup(k,prof(pn),START);
  let day=null;sim(k,70,START,(r,s)=>{if(!day&&r.id==='CH'&&s>addD(START,30))day=s;});if(!day){issue(pn+': no trial');return;}
- D.logs=D.logs.filter(l=>l.d<day);D.days={};k.today(day);D.kickDays=[new Date(addD(day,1)+'T12:00:00Z').getUTCDay()];
- const c=k.ctx(day),s=k.S('CH',c),v=shown(k,s);v.forEach(x=>{if(/jump/i.test(x.n))issue(pn+' day before kickboxing: jumps in the trial ("'+x.n+'")');
-   if(/romanian deadlift/i.test(x.n)&&x.it.k&&k.setsOf(x.it,x.b,c,'CH')>2)issue(pn+' day before kickboxing: '+x.n+' '+k.setsOf(x.it,x.b,c,'CH')+' sets in '+x.b.name);});
- const rdl=v.filter(x=>/romanian deadlift/i.test(x.n)&&x.it.k);rep.push(pn+' day before kickboxing '+day+': trial '+s.min+' min, RDL '+(rdl.map(x=>x.b.name+' '+k.setsOf(x.it,x.b,c,'CH')).join(', ')||'none')+', jumps '+(v.some(x=>/jump/i.test(x.n))?'yes':'none'));
- if(s.min>90)issue(pn+' day before kickboxing: trial '+s.min+' min');
- // the 16-day fallback lands on the day before kickboxing with the same rules
- const h=k.hist(day),gap=k.chGap(day,h);if(gap<16){const d16=addD(day,16-gap);k.today(d16);D.kickDays=[new Date(addD(d16,1)+'T12:00:00Z').getUTCDay()];const r=k.recAll(d16,false);
-   if(r.id==='CH'){const s16=k.S('CH',k.ctx(d16));shown(k,s16).forEach(x=>{if(/jump/i.test(x.n))issue(pn+' 16-day fallback: jumps ("'+x.n+'")');if(/romanian deadlift/i.test(x.n)&&x.it.k&&k.setsOf(x.it,x.b,k.ctx(d16),'CH')>2)issue(pn+' 16-day fallback: RDL over 2 sets');});rep.push(pn+' 16-day fallback '+d16+': trial checked');}}
- // without the kick rule the jumps are back (skill profiles)
- D.kickDays=[];k.today(day);const sn=k.S('CH',c);if(Object.keys(D.skills).some(q=>D.skills[q])&&!shown(k,sn).some(x=>/jump/i.test(x.n))&&!k.painHit('Jumping Squats'))issue(pn+': no jumps on a normal trial day');
+ D.logs=D.logs.filter(l=>l.d<day);D.days={};k.today(day);const c=k.ctx(day);
+ [[],[new Date(addD(day,1)+'T12:00:00Z').getUTCDay()]].forEach(kd=>{D.kickDays=kd;const sn=k.S('CH',c);rep.push(pn+' trial '+day+(kd.length?' before kickboxing':'')+': '+sn.min+' min');
+   if(Object.keys(D.skills).some(q=>D.skills[q])&&!shown(k,sn).some(x=>/jump/i.test(x.n))&&!k.painHit('Jumping Squats'))issue(pn+': no jumps in the trial'+(kd.length?' before kickboxing':''));});
  if(z.errs.length)issue(pn+' JS errors '+z.errs.join('; '));});
 
 console.log(rep.join('\n'));console.log('=== AUFFÄLLIGKEITEN ('+P.length+') ===');P.forEach(m=>console.log(' - '+m));process.exit(0);

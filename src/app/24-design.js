@@ -105,7 +105,7 @@ function budgetBuild(X){var s=X.s,c=X.c,id=X.id,est=X.est,sh=X.share=dayShare(id
   /* the Core Blitz counts for core like any work: full, compact or not today */
   if(ab0&&!full){var L=left(used()),fs=blitzSets(ab0);if(!ab0.mini&&L.core<fs){ab0.rounds=4;ab0.mini=true;fs=blitzSets(ab0);}if(L.core>=fs){s.ab=ab0;if(est()>DURMAX)s.ab=null;}}
   /* extras from the emphasis pool for an emphasis pattern that still has sets left */
-  var lbx=null;s.blocks.forEach(function(b){if(b.lowb&&b.more&&b.more.length&&!b.oa&&!lbx)lbx=b;});
+  var lbx=null;s.blocks.forEach(function(b){if(b.lowb&&b.more&&b.more.length&&!lbx)lbx=b;});
   var exP=(EMPAT[emph()]||[]).slice();if(sh._leg&&legSets(s,c,id)<6)["legs","hinge"].forEach(function(p){if(exP.indexOf(p)<0)exP.push(p);});
   exP=exP.filter(function(p){return DP[p]||(sh._leg&&FOC!=="u"&&(p==="legs"||p==="hinge"));});
   if(lbx&&!full)exP.forEach(function(p){for(var g=0;g<3&&!full;g++){if(left(used())[p]<2)return;var j=-1;lbx.more.some(function(m,q){if(itPat(m)===p&&curVar(m,LOC())>=0&&!sesHas(s,m)){j=q;return true;}});if(j<0)return;
@@ -181,11 +181,3 @@ function trialBlocks(L){var sk=D.skills,fl=!!sk.fl,pl=!!sk.pl,any=["hs","mu","ls
   b3.unshift(pl?ez(F("60 s accumulated","",["Tuck planche on parallettes","Planche lean (easier)"])):ez(F("60 s accumulated","Lower back on the floor, ribs down",["Hollow body hold","Dead bug (easier)"])));
   b4.unshift(fl?ez(F("60 s accumulated","",["Tuck Back Lever","Reverse hyperextension hold"])):F("60 s accumulated","",["Reverse hyperextension hold","Superman hold"]));
   return [{name:"Block 2",info:"60 s rest between exercises",p:1,rest:60,items:b2},{name:"Block 3",info:"60 s rest",p:2,rest:60,items:b3},{name:"Block 4",info:"60 s rest",p:2,rest:60,jump:1,items:b4}];}
-/* A-033 (M-6 and the kick rule): a Skill Trial the day after a hard other activity carries only the emphasis anchor with 2
-   sets; after a hard other activity and the day before kickboxing (also the 16-day fallback) it has no jump block, and on the
-   day before kickboxing every Romanian deadlift has at most 2 sets. */
-function trialDay(s,c){var oa=hist(TODAY).oaY,kt=isKick(addD(TODAY,1));if(!oa&&!kt)return;
-  /* the jump block loses its jumps (its hold and core work stay, so the trial keeps its time) */
-  if(oa||kt)s.blocks.forEach(function(b){if(b.jump){b.items=b.items.filter(function(it){return it.fp!=="legs";});b.jump=0;}});
-  if(oa)s.blocks.forEach(function(b){if(!b.lowb)return;var a=b.items.filter(function(it){return it.anc;});if(a.length)b.items=a.slice(0,1);b.items.forEach(function(it){it.ts=2;});b.more=[];b.oa=1;});
-  if(kt)s.blocks.forEach(function(b){if(b.warm||b.cool)return;b.items.forEach(function(it){var v=curVar(it,LOC());if(v>=0&&it.k&&/romanian deadlift/i.test(it.opts[v].n)){var n=setsOf(it,b,c,"CH");if(n>2)it.ts=2;}});});}
