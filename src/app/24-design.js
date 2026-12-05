@@ -27,23 +27,24 @@ var NOCUT=false;
 /* A-114: test switch (only through the test hook): the unit's whole pool as planned before the budget build – for the tests
    of the steps before it (planDedup, rotation, filters) */
 var NOBUD=false;
-/* A-114: what today may add per pattern. rest = band upper limit − every logged set of the last 6 days (today's own logs
-   left out, so a logged session does not shrink afterwards); share = rest spread over the sessions of that pattern still
-   to come this training week, today included. The sessions to come are read from the rhythm of the last 28 days (sessions
-   with ≥ 2 sets of the pattern per week; 3 without history) – the week preview itself builds sessions through S() and
-   cannot be asked from inside a build. A deload week or the first sessions after a comeback take 0.6 of the share. */
+/* What today may add per pattern (D-19, D-22): rest = band upper limit − every set logged this training week before
+   today (today's own logs left out, so a logged session does not shrink afterwards); share = rest spread over the sessions
+   of that pattern still to come this training week, today included. The sessions to come are read from the rhythm of the
+   last 28 days (sessions with ≥ 2 sets of the pattern per week; 3 without history) – the week preview itself builds
+   sessions through S() and cannot be asked from inside a build. A deload week or the first sessions after a comeback take
+   0.6 of the share. */
 /* [Q71] (docs/longterm-concept.md, time-efficient design): 2–3 sets per exercise in its own rep range – an exercise or a
    circuit grows to 3 sets (rounds) at most; the share beyond that stays unused today. */
 var SETMAX=3;
 var PATN2={pull:"Pull",push:"Push",legs:"Legs",hinge:"Glutes & hamstrings",core:"Core"};
-function dayShare(id,c){var t=vsZero();
-  D.logs.forEach(function(l){if(!STR[l.id]||l.bl)return;var x=diff(l.d,TODAY);if(x<1||x>6)return;var v=logVs(l);if(!v)return;VPAT.forEach(function(p){t[p]+=v[p]||0;});});
-  var u=pgU(t),f=(dlWk(TODAY,c)||cbInfo(TODAY).low)?0.6:1,nd=diff(TODAY,addD(blkStart(TODAY),6)),fr=vsZero(),first="",out={_u:u,_rest:{},_n:{}};
+function dayShare(id,c){var u=vsZero(),wk0=blkStart(TODAY);
+  D.logs.forEach(function(l){if(l.bl||l.d<wk0||l.d>=TODAY)return;var v=STR[l.id]?logVs(l):l.vs;if(!v)return;VPAT.forEach(function(p){u[p]+=v[p]||0;});});
+  var f=(dlWk(TODAY,c)||cbInfo(TODAY).low)?0.6:1,nd=diff(TODAY,addD(wk0,6)),fr=vsZero(),first="",out={_u:u,_rest:{},_n:{}};
   if(nd<0||nd>6)nd=0;
   D.logs.forEach(function(l){if(!STR[l.id]||l.bl)return;if(!first||l.d<first)first=l.d;var x=diff(l.d,TODAY);if(x<1||x>28)return;var v=logVs(l);if(v)VPAT.forEach(function(p){if((v[p]||0)>=2)fr[p]++;});});
   var hd=first?Math.min(28,diff(first,TODAY)):0,hist=hd>=14,w0d=D.focus==="run"?2:3;
   /* legs twice per training week (A-009): legs and hinge keep sets for the leg sessions the week still needs */
-  var wk0=blkStart(TODAY),lw=D.logs.filter(function(l){return STR[l.id]&&!l.bl&&l.d>=wk0&&l.d<TODAY&&legLog(l);}).length,lneed=Math.min(nd+1,Math.max(1,2-lw));
+  var lw=D.logs.filter(function(l){return STR[l.id]&&!l.bl&&l.d>=wk0&&l.d<TODAY&&legLog(l);}).length,lneed=Math.min(nd+1,Math.max(1,2-lw));
   VPAT.forEach(function(p){var rest=Math.max(0,vBand(p)[1]-u[p]),w=hist?fr[p]*7/hd:w0d,n=1+Math.min(nd,Math.round(nd*w/7));if(p==="legs"||p==="hinge")n=Math.max(n,lneed,w>=2?2:1);
     out._rest[p]=rest;out._n[p]=n;out[p]=Math.floor(Math.ceil(rest/n)*f);});
   /* the focus Legs (A-088) asks for a leg session today as well */
@@ -115,9 +116,9 @@ function budgetBuild(X){var s=X.s,c=X.c,id=X.id,est=X.est,sh=X.share=dayShare(id
   var ch=true;while(ch&&!full){ch=false;ON.slice().sort(function(a,b){return a.pr-b.pr||a.i-b.i;}).forEach(function(u){if(full||u.free)return;var n=cnt(u),L=left(used(),u);
       if(curN(u)>=(u.max!=null?Math.min(u.max,SETMAX):SETMAX))return;if(!VPAT.every(function(p){return !(n[p]>0)||L[p]>=n[p];}))return;
       var o=curN(u);u.n=o+1;setN(u,o+1);if(est()>DURMAX){u.n=o;setN(u,o);full=true;return;}ch=true;});}
-  /* (the pattern furthest under its band lower limit over the 7 days first) */
   /* a pattern whose share is still open once every exercise of it stands at 3 sets: more exercises of that pattern from the
-     catalogue (the same search as the replacements: available here, pain-free, not on the Never list, nothing twice), 2–3 sets */
+     catalogue (the same search as the replacements: available here, pain-free, not on the Never list, nothing twice), 2–3 sets;
+     the pattern furthest under its band lower limit this training week first */
   var xb=null,cat0=null,v9=used();VPAT.slice().sort(function(a,b){return (sh._u[a]+v9[a]-vBand(a)[0])-(sh._u[b]+v9[b]-vBand(b)[0]);}).forEach(function(p){if(!DP[p]||(FOC&&FOPAT[FOC]&&FOPAT[FOC].indexOf(p)<0&&p!=="core"))return;for(var g=0;g<3&&!full;g++){if(left(used())[p]<2)return;cat0=cat0||favCatalog();
       var x=repCat(cat0,PGRP[p],LOC(),{ok:function(y){if(itPat(y.it,y.v)!==p)return false;var t=repTake(y);return !sesHas(s,t)&&!(xb&&xb.items.some(function(z){return z.opts[z.fx].n===y.it.opts[y.v].n;}));}});if(!x)return;
       var it=repTake(x);it.pex=1;it.ts=2;if(!xb){xb={name:"More from your week",info:"Sets your week still holds for this movement · 60 s rest",p:2,rest:60,pex:1,bi:84,tgb:"s|60|0||s",items:[]};var ci=s.blocks.length;s.blocks.forEach(function(b,i){if(b.cool&&ci===s.blocks.length)ci=i;});s.blocks.splice(ci,0,xb);}

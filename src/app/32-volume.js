@@ -49,7 +49,7 @@ function vs7(s){var n=D.logs.length,key=s+"|"+n+"|"+(n?D.logs[n-1].d+D.logs[n-1]
   t.on=!!first&&diff(first,s)>=7;VSC={L:D.logs,k:key,v:t};return t;}
 function goalPat(){var g=D.goal;return g&&GOALS[g.k]?(GPAT[g.k]||""):"";}
 function vHot(p){return goalPat()===p||(EMPAT[emph()]||[]).indexOf(p)>=0;}
-/* A-111 (D-16), A-112: two fixed bands – 8–14 sets per 7 days, 12–20 for the emphasis/goal pattern; no accent block shifts them. */
+/* Two fixed bands per training week (D-22): 8–14 sets, 12–20 for the emphasis/goal pattern. */
 function vBand(p){return vHot(p)?[12,20]:[8,14];}
 function volBias(b){var P={};b.items.forEach(function(it){var p=itPat(it);if(p&&curVar(it,LOC())>=0)P[p]=1;});var ps=Object.keys(P);if(!ps.length)return 0;
   var t=vs7(TODAY);if(!t.on)return 0;
@@ -126,10 +126,6 @@ function swapOpts(s){var loc=LOC(),ch=false;
     if(it.fx!=null){var pf=D.vr[loc+"|"+vkey(it)];if(pf!==cur&&ok.indexOf(pf)>=0){it.fx=pf;ch=true;}}
     it.swa=ok;});});
   return ch;}
-/* A-111 (D-16, tolerance of A-026): the one upper limit per 7 days – the band upper limit + 2 for an emphasis/goal pattern,
-   + 4 for the others, core none; the volume block's + 2 is left out (it raises the weekly band, not the limit). pgU counts
-   every logged set of the last 6 days, also of sessions outside the band design (Skill session). */
-function pgU(t){var u={};VPAT.forEach(function(q){u[q]=t[q];});D.logs.forEach(function(l){if(STR[l.id]||!l.vs||l.bl)return;var x=diff(l.d,TODAY);if(x<1||x>6)return;var w=logVs(l);VPAT.forEach(function(q){u[q]+=w[q]||0;});});return u;}
 function legLog(l){return l.lg!=null?!!l.lg:(l.id==="KC"||l.id==="HO");}
 function ago(n){return n===Infinity?"still to do":(n===1?"was yesterday":"last done "+n+" days ago");}
 function cap(n){return n===Infinity?21:Math.min(n,21);}

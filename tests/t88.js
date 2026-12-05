@@ -129,7 +129,7 @@ const MUT=[
   ['button only on strength days','  h+=exBtn(dy);','  if(r.btn==="train"&&r.id!=="RS")h+=exBtn(dy);','c','C'],
   ['Tired shortens Express','function exFit(s,c,a,pool,used,loc0){','function exFit(s,c,a,pool,used,loc0){if(rdDay()===3){s.blocks.forEach(function(b){if(b.exb)b.items=b.items.slice(0,1);});return;}','c','C'],
   /* A-114: the budget build sets every round of a band unit – the compensation would come through the day share */
-  ['compensation on later days','var u=pgU(t),f=(dlWk','var u=pgU(t);if(D.logs.some(function(l){return l.id==="EX";}))VPAT.forEach(function(p){u[p]=Math.max(0,u[p]-12);});var f=(dlWk','f','F'],
+  ['compensation on later days','var f=(dlWk(TODAY,c)||cbInfo','if(D.logs.some(function(l){return l.id==="EX";}))VPAT.forEach(function(p){u[p]=Math.max(0,u[p]-12);});var f=(dlWk(TODAY,c)||cbInfo','f','F'],
   ['theme name missing','NAMES.EX=W("exp")+" · 30 min"','NAMES.EX="Express · 30 min"','g','G'],
   ['back to plan keeps Express','"exend":["sr",function(t,dy,a){delete dy.ex;D._exAsk=false;}','"exend":["sr",function(t,dy,a){D._exAsk=false;}','c','C'],
   ['patterns outside the area','EXP={u:[["ph","rh"],["pv","rv"]]','EXP={u:[["ph","rh"],["sq","rv"]]','b','A'],

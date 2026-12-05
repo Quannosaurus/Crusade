@@ -34,7 +34,9 @@ function ui(z,o){const k=z.k,d=z.d,D=k.D();D.tab='verlauf';k.render();const ob=b
     while(D._ow.ex[i].s.length<sets.length)btn(d,'owset',b=>+b.dataset.i===i).click();
     while(D._ow.ex[i].s.length>sets.length)btn(d,'owsetrm',b=>+b.dataset.i===i).click();
     d.querySelectorAll('[data-owi="'+i+'"][data-ows]').forEach((e,j)=>{e.value=String(sets[j]);});
-    const w=d.querySelector('[data-owi="'+i+'"][data-oww]');if(w)w.value=kg!=null?String(kg):'';}
+    const w=d.querySelector('[data-owi="'+i+'"][data-oww]');if(w)w.value=kg!=null?String(kg):'';
+    /* a bar lift has Bar + Added instead of one kg field: the total is the kg asked for */
+    const bar=d.querySelector('[data-owi="'+i+'"][data-owbar]'),add=d.querySelector('[data-owi="'+i+'"][data-owadd]');if(bar&&add&&kg!=null){const bw=Math.min(+bar.value||20,kg);bar.value=String(bw);add.value=String(kg-bw);}}
   d.getElementById('ow_d').value=o.d;if(o.nm!=null)d.getElementById('ow_nm').value=o.nm;if(o.min!=null)d.getElementById('ow_min').value=String(o.min);
   if(o.rpe)btn(d,'owrpe',b=>+b.dataset.v===o.rpe).click();btn(d,'owsave').click();return '';}
 // a catalogue exercise of the next planned session with the same store (key) and the shown variant
@@ -86,7 +88,7 @@ function unitB(html){const bad=[];const z=prof(html,'Captain',5),k=z.k,td=z.td,n
   const g1=tgt();if(!(sc(g1)>sc(g0)))bad.push('b: target did not rise after a clean OW ('+f.n+': '+JSON.stringify(g0)+' → '+JSON.stringify(g1)+')');
   const pr=k.D().pr[K];if(!pr||pr.d!==td)bad.push('b: record not taken from the OW');
   /* weak OW lowers nothing */
-  k.setD(JSON.parse(snap));k.today(td);e=ui(z,{d:td,rows:[[f.n,[Math.max(1,g0.r-3),Math.max(1,g0.r-4)],g0.w||0]],rpe:8});if(e)return ['b: '+e];
+  k.setD(JSON.parse(snap));k.today(td);/* at the stored weight (the target may already ask for more: more weight would count as a raise) */const w0=(k.D().ex[K]||{}).w||g0.w||0;e=ui(z,{d:td,rows:[[f.n,[Math.max(1,g0.r-3),Math.max(1,g0.r-4)],w0]],rpe:8});if(e)return ['b: '+e];
   const g2=tgt();if(sc(g2)<sc(g0))bad.push('b: a weak OW lowered the target '+JSON.stringify(g0)+' → '+JSON.stringify(g2));
   if(JSON.stringify(k.D().ex[K]||null)!==st0)bad.push('b: a weak OW changed the stored value');
   if(z.errs.length)bad.push('b: JS errors '+z.errs.slice(0,2).join('; '));return bad;}

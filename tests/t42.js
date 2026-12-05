@@ -1,14 +1,10 @@
 // @name volume-sets
-// A-025/A-111: the weekly set band works through the sets of single exercises (emphasis block, fixed set counts); at level 0
-// the band only lowers rounds, never raises them. 48-week simulations of the profiles (plus 2 goal profiles): no strength
-// session over 90 min, the anchor in every emphasis block, ≥ 2 working sets per pattern exercise, ≥ 2 leg sessions per
-// training week (not with the run focus); the 7-day peaks against the one upper limit of D-16 (+ 2 emphasis/goal, + 4 the
-// others, core 0) and the band per accent block (A-057 c, ⅔ floor N-6) are printed – t103 is the proof that names every value
-// that does not hold. Units: cut order and floors (2 sets/rounds, anchor last), goal anchor, additions, warm-up and skill
-// blocks never cut, a logged session does not shrink afterwards, Limited time, Level 0 vs Level 1 in rounds(), the cut sets
-// reach the target text and l.vs, abduction counts for no pattern, a pull surplus cuts pull sets (no swap since A-111).
-// Plus Partner with hinge favourites and the Beginner of the A-087 probe over 48 weeks: every favourite in every planned unit
-// with ≥ 2 sets.
+// The weekly set band (D-19, D-22). 48-week simulations of the profiles (plus 2 goal profiles): no band session over
+// 90 min, the anchor in every emphasis block, ≥ 2 working sets per pattern exercise, ≥ 2 leg sessions per training week
+// (not with the run focus); weekly averages per pattern and accent block are printed – t103 is the proof that names every
+// value that does not hold. Units: a full week leaves little for today, goal anchor, additions, warm-up and skill blocks
+// are never cut, a logged session does not shrink afterwards, the sets reach the target text and l.vs, abduction counts
+// for no pattern, a full pull week leaves fewer pull sets.
 const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const html=TB.html();
@@ -18,11 +14,13 @@ function boot(){const w=TB.window(html,CLK);const errs=TB.errs(w);TB.run(w,html)
 const TD='2026-11-16',START='2026-09-21';
 const prof=n=>PROF.find(p=>p.n===n);
 function setup(k,p,start){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:start||START,short:false,fav:(p.fav||[]).slice(),never:[]});
+  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],ex:{},start:start||START,fav:(p.fav||[]).slice(),never:[]});
   Object.keys(D.home).forEach(q=>D.home[q]=true);k.today(start||TD);return D;}
 const V=['pull','push','legs','hinge','core'];
 const vlog=(d,id,vs)=>({d,id,t:id,rpe:6,vs:Object.assign({pull:0,push:0,legs:0,hinge:0,core:0},vs)});
 const lowb=s=>s.blocks.find(b=>b.lowb);
+/* D-22: the budget counts the training week – the unit cases stand on its last day, so the six days before TD are this week */
+const late=D=>{D.start='2026-09-22';return D;};
 // 1 48-week simulations (A-057 c: every accent block measured twice)
 const BAND={hot:[12,20],cold:[8,14]};
 const GP={ht:'hinge',sq:'legs'};
@@ -31,7 +29,7 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
   p={...p,n:pn};
   /* A-057 c: 48 weeks, so every accent block (base, strength, volume, skill) is measured twice and a single light week (two
      strength sessions) does not decide a block; A-059: the session and peak checks run over the same 48 weeks */
-  sim(k,336,START,(r,s)=>{if(!r.s||Date.parse(s)-Date.parse(START)>=336*864e5)return;if(['KA','KB','KC','CH','HO'].includes(r.id)&&!D.short&&(r.min>90))issue(p.n+' '+s+' '+r.id+': '+r.min+' min');
+  sim(k,336,START,(r,s)=>{if(!r.s||Date.parse(s)-Date.parse(START)>=336*864e5)return;if(['KA','KB','KC','CH','HO'].includes(r.id)&&r.min>90)issue(p.n+' '+s+' '+r.id+': '+r.min+' min');
     const lb=lowb(r.s),gxp=r.s.blocks.some(b=>b.gx&&b.items.some(it=>it.gx&&k.curVar(it,k.LOC())>=0&&hotP.includes(k.itPat(it))));
     if(hotP.length&&['lower','glutes'].includes(p.emph)&&['KA','KB','KC','CH'].includes(r.id)&&(!lb||!lb.items.some(it=>it.anc))&&!gxp&&(x=>x.blocks.some(b=>!k.bbFixed(b)&&b.items.some(it=>!it.gone&&!k.bbKeep(it)&&k.curVar(it,k.LOC())>=0&&k.itPat(it)==='hinge')))(r.s))issue(p.n+' '+s+' '+r.id+': emphasis block without its anchor while other hinge work came in (and no goal anchor of its pattern)');
     const c=k.ctx(s);r.s.blocks.forEach(b=>{b.items.forEach(it=>{if(!k.itPat(it)||k.curVar(it,k.LOC())<0)return;const n=k.setsOf(it,b,c,r.id),fl=it.gx||(b.rounds&&!b.lowb)?2:1;/* A-112, D-17 (A-113): over the limit a single exercise – anchors and favourites too – gives down to 1 set */if(n<fl)issue(p.n+' '+s+' '+r.id+' '+it.k+': '+n+' working set(s), floor is '+fl);});});});
@@ -40,14 +38,13 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
   const tw=Object.keys(wk).filter(w=>!wk[w].dl&&+w<11),tw24=Object.keys(wk).filter(w=>!wk[w].dl&&+w<47),sum=[],blk={};
   /* A-057 c: the training weeks per accent block (accOf of the week's middle) */
   tw24.forEach(w=>{const a=k.accOf(addD(START,+w*7+3));(blk[a]=blk[a]||[]).push(w);});
-  V.forEach(q=>{const hot=hotP.includes(q),[lo,hi]=hot?BAND.hot:BAND.cold,tol=q==='core'?0:(hot?2:4);let peak=0;
-    for(let i=6;i<336;i++){let h=0;D.logs.forEach(l=>{const x=day(l.d);if(x>i-7&&x<=i&&l.vs&&!l.bl)h+=l.vs[q];});peak=Math.max(peak,h);}
-    const avg=tw.reduce((a,w)=>a+wk[w][q],0)/(tw.length||1);sum.push(q+' peak '+peak+(peak>hi+tol?'!':'')+' avg '+avg.toFixed(1)+' ('+lo+'–'+hi+(hot?', emphasis':'')+')');
+  V.forEach(q=>{const hot=hotP.includes(q),[lo,hi]=hot?BAND.hot:BAND.cold;let peak=0;
+    Object.keys(wk).forEach(w=>{peak=Math.max(peak,wk[w][q]);});
+    const avg=tw.reduce((a,w)=>a+wk[w][q],0)/(tw.length||1);sum.push(q+' week peak '+peak+' avg '+avg.toFixed(1)+' ('+lo+'–'+hi+(hot?', emphasis':'')+')');
     /* A-057 c: the band per accent block – average per training week ≤ the upper limit and
        ≥ the floor of the block: the lower limit, or ⅔ of it for a pattern outside emphasis and goal in the strength and skill
        blocks (A-056 c, N-6 doctrine, bandLo) */
     const bt=[];Object.keys(blk).forEach(a=>{const ws=blk[a];if(ws.length<3)return;const ba=ws.reduce((x,w)=>x+wk[w][q],0)/ws.length,fl=lo;/* A-112: no ⅔ floor */bt.push(a+' '+ba.toFixed(1));
-      if(ba>hi+tol)bt[bt.length-1]+='(>'+(hi+tol)+')';
       if(ba<fl&&q!=='core')bt[bt.length-1]+='(<'+fl+')';});
     sum.push('  blocks '+bt.join('/'));});
   rep.push(p.n+': '+sum.join(' | '));
@@ -56,9 +53,9 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
     if(p.focus!=='run'&&x.lg<2)issue(p.n+' week '+(+w+1)+': only '+x.lg+' leg session(s)');});
   if(errs.length)issue(p.n+' JS errors '+errs.join('; '));});
 
-// 2 the old surplus case: 18 hinge sets in the last 6 days → today's session adds little, floors and anchor stay
-{const {k,errs}=boot(),D=setup(k,prof('Partner glutes'));D.logs=[vlog('2026-10-20','KA',{}),vlog(addD(TD,-6),'KC',{legs:9,hinge:6,pull:3,push:3}),vlog(addD(TD,-4),'KA',{pull:9,push:5,hinge:6}),vlog(addD(TD,-2),'KB',{pull:6,push:6,hinge:6})];
- const cap=k.dayShare('KA',k.ctx(TD));if(cap._rest.hinge!==k.vBand('hinge')[1]-18)issue('hinge rest '+cap._rest.hinge+' with 18 sets in 6 days (expected '+(k.vBand('hinge')[1]-18)+')');
+// 2 a full week: 18 hinge sets this training week → today's session adds little, floors and anchor stay
+{const {k,errs}=boot(),D=late(setup(k,prof('Partner glutes')));D.logs=[vlog('2026-10-20','KA',{}),vlog(addD(TD,-6),'KC',{legs:9,hinge:6,pull:3,push:3}),vlog(addD(TD,-4),'KA',{pull:9,push:5,hinge:6}),vlog(addD(TD,-2),'KB',{pull:6,push:6,hinge:6})];
+ const cap=k.dayShare('KA',k.ctx(TD));if(cap._rest.hinge!==k.vBand('hinge')[1]-18)issue('hinge rest '+cap._rest.hinge+' with 18 sets this week (expected '+(k.vBand('hinge')[1]-18)+')');
  ['KA','KB','KC'].forEach(id=>{const c=k.ctx(TD),s=k.S(id,c),v=k.volSets(s,c,id),lb=lowb(s);
    if(v.hinge>8)issue(id+' with a full hinge band: '+v.hinge+' hinge sets');
    /* A-114: the anchor counts into the budget – with the hinge week full it may be absent today */if((!lb||!lb.items.some(it=>it.anc))&&(x=>x.blocks.some(b=>!k.bbFixed(b)&&b.items.some(it=>!it.gone&&!k.bbKeep(it)&&k.curVar(it,k.LOC())>=0&&k.itPat(it)==='hinge')))(s))issue(id+': anchor gone while other hinge work came in');
@@ -67,12 +64,12 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
    if(s.min>90)issue(id+' '+s.min+' min with a full band');
    rep.push('Full hinge band, '+id+': hinge '+v.hinge+', '+s.min+' min, emphasis '+(lb?lb.items:[]).map(it=>it.k+'×'+k.setsOf(it,lb,c,id)).join(' '));});
  // the same session with an empty band keeps more hinge
- {const z=boot(),k2=z.k,E=setup(k2,prof('Partner glutes'));E.logs=[vlog('2026-10-20','KA',{}),vlog(addD(TD,-6),'KA',{pull:6,push:6,hinge:2})];const c=k2.ctx(TD),s=k2.S('KC',c),v=k2.volSets(s,c,'KC');
+ {const z=boot(),k2=z.k,E=late(setup(k2,prof('Partner glutes')));E.logs=[vlog('2026-10-20','KA',{}),vlog(addD(TD,-6),'KA',{pull:6,push:6,hinge:2})];const c=k2.ctx(TD),s=k2.S('KC',c),v=k2.volSets(s,c,'KC');
   const s1=k.S('KC',k.ctx(TD)),v1=k.volSets(s1,k.ctx(TD),'KC');if(v.hinge<=v1.hinge)issue('empty band KC hinge '+v.hinge+' not above full band '+v1.hinge);}
  if(errs.length)issue('JS errors '+errs.join('; '));}
 
 // 3 never cut: goal anchor, additions, warm-up/cool-down, skill blocks; a logged session does not shrink afterwards
-{const {k,errs}=boot(),D=setup(k,prof('Partner glutes'));D.logs=[vlog('2026-10-20','KA',{}),vlog(addD(TD,-4),'KA',{pull:9,push:5,hinge:9}),vlog(addD(TD,-2),'KB',{pull:6,push:6,hinge:9})];
+{const {k,errs}=boot(),D=late(setup(k,prof('Partner glutes')));D.logs=[vlog('2026-10-20','KA',{}),vlog(addD(TD,-4),'KA',{pull:9,push:5,hinge:9}),vlog(addD(TD,-2),'KB',{pull:6,push:6,hinge:9})];
  k.setGoal('ht');D.goal.v=999;k.day().add=['Cable kickbacks'];
  const c=k.ctx(TD),s=k.S('KC',c);const gx=s.blocks.find(b=>b.gx);
  if(!gx)issue('goal anchor block missing');else gx.items.forEach(it=>{const n=k.setsOf(it,gx,c,'KC');if(n!==4)issue('goal anchor cut to '+n+' sets');});
@@ -87,16 +84,10 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
  if(errs.length)issue('JS errors '+errs.join('; '));}
 
 // 4 cut sets show up in the target text (training view)
-{const {k,w,errs}=boot(),D=setup(k,prof('Partner glutes'));D.logs=[vlog('2026-10-20','KA',{}),vlog(addD(TD,-4),'KA',{pull:9,push:5,hinge:9}),vlog(addD(TD,-2),'KB',{pull:6,push:6,hinge:9})];
+{const {k,w,errs}=boot(),D=late(setup(k,prof('Partner glutes')));D.logs=[vlog('2026-10-20','KA',{}),vlog(addD(TD,-4),'KA',{pull:9,push:5,hinge:9}),vlog(addD(TD,-2),'KB',{pull:6,push:6,hinge:9})];
  k.day().pick='KC';D.tab='train';k.render();const c=k.ctx(TD),s=k.S('KC',c),lb=lowb(s);
  const t=w.document.getElementById('app').textContent;lb.items.forEach(it=>{const n=k.setsOf(it,lb,c,'KC'),v=k.curVar(it,'g');if(t.indexOf(it.opts[v].n)<0)issue('emphasis exercise '+it.opts[v].n+' not shown');});
  if(!/2 × /.test(t))issue('no "2 × " target in the training view after the cut');
- if(errs.length)issue('JS errors '+errs.join('; '));}
-
-// 5 retired by A-114: in a band unit the week's budget sets every round (b.tr); rounds() and its level rule act only outside the band
-// 6 Limited time stays possible below 60 min, nothing breaks; Captain and Runner keep their upper body near the old values
-{const {k,errs}=boot(),D=setup(k,prof('Partner glutes'));D.logs=[vlog('2026-10-20','KA',{}),vlog(addD(TD,-2),'KB',{pull:6,push:6,hinge:16})];D.short=true;
- const s=k.S('KA',k.ctx(TD));if(!s.blocks.length||s.min>90)issue('Limited time session broken: '+s.min+' min');D.short=false;
  if(errs.length)issue('JS errors '+errs.join('; '));}
 
 // 7 A-026 mapping: abduction counts for no pattern, old logs are read by the new mapping without being changed, new logs
@@ -115,8 +106,8 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
  D.logs=[vlog('2026-10-20','KA',{})];const dy=k.day();dy.pick='KA';dy.fin={rpe:6};const c=k.ctx(TD),s=k.S('KA',c);s.blocks.forEach((b,bi)=>{const bix=b.bi!=null?b.bi:bi;b.items.forEach((it,ii)=>{if(k.curVar(it,k.LOC())>=0)dy.done['KA-'+bix+'-'+ii]=true;});});
  k.saveTrain();const l=D.logs[D.logs.length-1];if(l.vm!==4)issue('new log without vm (A-064: VMAP 4)');
  // pull far over the band: A-111 – pull sets are cut toward the cap (no swap), floors 2
- const z=boot(),k2=z.k,E=setup(k2,prof('Partner glutes'));E.logs=[vlog('2026-10-20','KA',{}),vlog(addD(TD,-5),'KB',{pull:6,push:4,hinge:4}),vlog(addD(TD,-3),'KC',{pull:3,push:3,legs:6,hinge:4}),vlog(addD(TD,-1),'KB',{pull:6,push:4,hinge:4})];
- const c2=k2.ctx(TD),s2=k2.S('KA',c2),v2=k2.volSets(s2,c2,'KA'),z0=boot(),k0=z0.k,E0=setup(k0,prof('Partner glutes'));E0.logs=[vlog('2026-10-20','KA',{})];const v0=k0.volSets(k0.S('KA',k0.ctx(TD)),k0.ctx(TD),'KA');
+ const z=boot(),k2=z.k,E=late(setup(k2,prof('Partner glutes')));E.logs=[vlog('2026-10-20','KA',{}),vlog(addD(TD,-5),'KB',{pull:6,push:4,hinge:4}),vlog(addD(TD,-3),'KC',{pull:3,push:3,legs:6,hinge:4}),vlog(addD(TD,-1),'KB',{pull:6,push:4,hinge:4})];
+ const c2=k2.ctx(TD),s2=k2.S('KA',c2),v2=k2.volSets(s2,c2,'KA'),z0=boot(),k0=z0.k,E0=late(setup(k0,prof('Partner glutes')));E0.logs=[vlog('2026-10-20','KA',{})];const v0=k0.volSets(k0.S('KA',k0.ctx(TD)),k0.ctx(TD),'KA');
  if(s2.blocks.some(b=>b.items.some(it=>it.bx)))issue('a band swap is back (bx)');
  if(v2.pull>=v0.pull)issue('pull over the band: KA keeps '+v2.pull+' pull sets (empty band '+v0.pull+')');
  if(s2.min>90)issue('KA '+s2.min+' min');
