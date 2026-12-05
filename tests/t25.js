@@ -28,7 +28,7 @@ function doTrain(k,id){const D=k.D(),dy=k.day();dy.pick=id;dy.fin={rpe:6};const 
     if(it.f||it.test||it.iso)return;const g=k.target(it,v),n=b.rounds?k.rounds(b,c,id):(parseInt(it.sets,10)||1);
     dy.inp[key]={s:Array(n).fill(String(g.r)),w:it.opts[v].w?String(g.w||20):''};});});
   k.saveTrain();}
-const report=[];let checked=0;
+const report=[];let checked=0,nolegFav=0;
 PROF.forEach(p=>{const {w,k,errs}=boot();const D=setup(k,p);const line=[];
   for(let i=0;i<42;i++){const s=addD(START,i);k.today(s);const r=k.recAll(s,false);
     if(r.btn==='kick'){D.logs.push({d:s,id:'KI',t:'KI',rpe:6});continue;}
@@ -41,11 +41,15 @@ PROF.forEach(p=>{const {w,k,errs}=boot();const D=setup(k,p);const line=[];
       if((p.emph==='lower'||p.emph==='glutes')&&['KA','KB','KC'].includes(r.id)&&!S.blocks.some(b=>b.lowb&&b.items.some(it=>it.anc))&&(x=>x.blocks.some(b=>!k.bbFixed(b)&&b.items.some(it=>!it.gone&&!k.bbKeep(it)&&k.curVar(it,k.LOC())>=0&&k.itPat(it)==='hinge')))(S))issue(tag+': anchor missing while other hinge work came in (A-114: the anchor comes first)');
       if(r.id==='KC'&&D.fav.length>=2){const fb=S.blocks.find(b=>b.fav),acc=S.blocks.some(b=>b.acc);if(acc&&(!fb||fb.items.length<2))issue(tag+': fewer than 2 favourites while accessory work stays');
         if(!fb||fb.items.length<2)issue(tag+': fewer than 2 favourites on Strength C');}
-      if(c.legB&&['KA','KB','CH'].includes(r.id)&&!S.blocks.some(b=>b.legs))issue(tag+': needed leg block missing');}
+      /* A-117: Always include stands above the app's rules – a needed leg block may only be missing when the starred
+         exercises fill the time (D-20); the same session without them must carry it */
+      if(c.legB&&['KA','KB','CH'].includes(r.id)&&!S.blocks.some(b=>b.legs)){const f0=D.fav;D.fav=[];const S2=k.S(r.id,c);D.fav=f0;
+        if(!S2.blocks.some(b=>b.legs))issue(tag+': needed leg block missing');else nolegFav++;}}
     doTrain(k,r.id);}
   if(errs.length)issue(p.n+': JS errors '+errs.join('; '));
   report.push(p.n+': '+line.join(' · '));});
 if(checked<40)issue('only '+checked+' strength sessions checked');
+report.push('needed leg block left out because Always include fills the time: '+nolegFav+' session(s)');
 // Header: duration shown, no trim wording
 {const {w,k,errs}=boot();const D=setup(k,PROF[3]);k.today('2026-09-21');D.tab='train';k.day().pick='KA';k.render();
  const dur=w.document.querySelector('.dur'),txt=w.document.getElementById('app').textContent;

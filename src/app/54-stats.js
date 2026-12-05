@@ -254,7 +254,7 @@ function vFavs(){
       '<li><b>⚓ '+esc(W("anchor"))+'</b> (Legs & glutes, Glutes): each session keeps one fixed main exercise week after week, so its weight and reps can climb. The second exercise rotates.</li>'+
       '<li><b>Tap an exercise to star it ★ – Always include.</b> Starred exercises are in every strength session, in the block “★ Always include”, with their own sets; they are never cut and count into the week\'s sets.</li>'+
       '<li>Already in today\'s session? Then your starred variant is used there, nothing doubles up.</li>'+
-      '<li>More than 4 stars? Each session takes 4 and they take turns.</li>'+
+      '<li>Every star is in every session it fits. Many stars make a session longer and can use the sets of your emphasis block: nothing is cut for the clock.</li>'+
       '<li>At home only what works with your equipment shows up. Exercises marked <span class="gt">Gym</span> wait for the gym.</li>'+
       '<li>During training you can also star any exercise with “☆ Always include”. Tap a star again to remove it.</li></ol></details></div>'+
     '<div class="sec">'+emphHTML("f")+'</div>'+
