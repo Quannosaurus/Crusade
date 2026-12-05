@@ -33,7 +33,6 @@ The lessons of the slimming rounds (`claude/lessons-learned.md` in the project).
 | `src/app/NN-name.js` | The app logic in 23 parts (map below). `tools/build.py` joins them in sorted order into one script; one function wrapper spans all parts (`00-storage.js` opens it, `63-boot.js` closes it) |
 | `src/icons/`, `src/fonts/` | App icons, self-hosted fonts (OFL) |
 | `tools/build.py` | Builds the PWA into the **repo root** and `.build/index.html` (single file for tests); byte-identical on macOS and Linux (`t61`) |
-| `tools/record-fixture.js` | Re-records `tests/fixtures/t31-nogoal.json` and prints the changed days per profile; `--check` writes nothing. Only with a documented rule change |
 | `tools/snapdiff.js`, `clickdiff.js`, `savediff.js`, `impdiff.js` | Proofs against a base commit, see **Proofs** |
 | `tools/encrypt_love.py` | Encrypts the love notes (run by the Captain only) |
 | `tests/` | `tests/run.sh` (fast suite), `tests/longterm.sh` (long runs), `tests/README.md` lists every test |
@@ -150,7 +149,7 @@ exercise names stay. No letter labels in display names. `t24` holds the banned l
 | Progression | Guide | weight step ≈ 5 %, three stalls → −10 % | – |
 | Step ladder | Rule | after the variations: slow lowering, pause, less rest, load | [Q8] |
 | Skill Trial | Guide | every 14 ± 2 days, takes an upper-body slot, never the leg day | – |
-| Run week | Rule | ≤ 130 % of the 4-week mean | [Q18][Q44] |
+| Run week | Rule | ≤ 130 % of the 4-week mean; the run week is the training week | [Q18][Q44] |
 | Easy run / long run | Rule | 25 % / ≤ 30 % of the 4-week mean, +10 % after a run rated easy; the easy run never under the old start value | [Q44][Q61][Q62], Captain 05.12.2026 |
 | Hard runs | Rule | at most 1 of 3 runs of the last 14 days; never before kickboxing, after a hard other activity or in the beginner weeks | [Q44] |
 | Recommender weights | Guide | weights per focus and emphasis, minimum gaps between sessions | – |
@@ -161,7 +160,7 @@ exercise names stay. No letter labels in display names. `t24` holds the banned l
 
 ## Sessions
 **Pipeline `S1()`** (each step relies on the ones before): `S0` → `postBlocks` → `rotApply` → `foApply` → `kitApply` or
-`gymApply` → `neverApply` → `painApply` → `trialDay` → `accApply` → `holdSk` → `planDedup` → `design` (budget build,
+`gymApply` → `neverApply` → `painApply` → `accApply` → `holdSk` → `planDedup` → `design` (budget build,
 taper, Tired/Hold cut) → `planDedup` → `swapOpts` → additions → `gymThaw`.
 
 - **Plans:** `S0(id,ctx)` builds the unit's pool; `postBlocks` adds skill rotation, emphasis block, Always include block,
@@ -179,14 +178,14 @@ taper, Tired/Hold cut) → `planDedup` → `swapOpts` → additions → `gymThaw
 - **Emphasis** (`D.emph` lower/glutes/upper/core): block with a fixed anchor per session (`ANCH`, `it.anc`), anchor set by
   set with full rest. **Rotation:** 15 secondary exercises change their set every block (`ROT`). **Accent blocks:** `accApply`.
 - **Skill Trial (`CH`):** tests for pull-ups, the goal and the active skills, plus a lower-body test with a leg emphasis;
-  `trialDay` drops jumps after a hard other activity and before kickboxing.
+  the same content on every day.
 - **Tired / Hold:** the normal session is designed first, then `tiredCut`. Hold (`D.hold`) also holds targets, the run
   plan (× ⅔) and skill blocks.
 - **Goal:** one active goal (`D.goal`); goal anchor block after the warm-up, taper in the 7 days before a date
-  (`dzTaper`, about half the sets). Without a goal the plan is identical (`t31`).
+  (`dzTaper`, about half the sets). Without a goal the plan keeps its properties (`t31`).
 
 ## What the user sets
-- **Always include** (`D.fav`): in every strength session it fits, own sets, never cut.
+- **Always include** (`D.fav`): every star in every strength session it fits, own sets, no cap, never cut.
 - **Additions** (`day().add`): block "Your additions" after the design, may pass 90 min.
 - **Never** (`D.never`): excluded forms; an item with nothing left gets a stand-in of the same muscle group.
 - **Pain** (`D.pain`): filter over plan, warm-up, cool-down, Core Blitz, morning routine; some regions block units.
@@ -207,7 +206,8 @@ pain-free, never on the Never list), `repPool` (Field kit pool), `repTake`. Call
 - `target()`: weight steps, stall reset, pause rule per movement pattern (`patKey`, `patLast`), accent ranges; Field kit
   and gym-replacement days count as training of the pattern and never lower a stored value.
 - Step ladder (`D.ex[key].lad` 1–5) after the last variation; "Next variation" and "I can do this already" (`harderVar`).
-- One level `lvl()` 0–2 picks variations and blocks. Outside the band units `rounds()` picks the round count.
+- One level `lvl()` 0–2 picks variations and blocks. Outside the band units `rounds()` picks the round count (level, cycle
+  week, the training week's sets `wkSets`).
 - Pause (`D.pause`) stops recommendations; comeback (`cbInfo`) keeps the first sessions light.
 
 ## Recommender and week
@@ -218,8 +218,8 @@ pain-free, never on the Never list), `repPool` (Field kit pool), `repTake`. Call
 - Cycle: 6 training weeks, week 6 is the deload week with the Test session; "Easy week now" moves it.
 
 ## Running
-`runPlan` / `runBase` in `52-views.js`: every distance is a share of the 4-week mean (`kmStat`); without history the
-fixed start values stand. Long-run mode with the run focus or a run goal. Hold × ⅔, the week after × 0.9. Pace hints
+`runPlan` / `runBase` in `52-views.js`: every distance is a share of the 4-week mean of training weeks (`kmStat`); without the
+history the fixed start values stand. Long-run mode with the run focus or a run goal. Hold × ⅔, the week after × 0.9. Pace hints
 from real efforts (`effPace`). Run times are entered as min:s and stored as decimal minutes. `t107`, `t57`, `t64`.
 
 ## Logging and import
@@ -250,5 +250,5 @@ from real efforts (`effPace`). Run times are entered as min:s and stored as deci
 - Test hook `window.__kz` only outside the live site (`file:`, localhost, `*.test`), one key per line in `63-boot.js`;
   a key no test calls goes.
 - Fixtures: `tests/fixtures/sim.js`, `longsim.js`, `peaks.js` (profiles and runs), `pattern-table.js` (doctrine table of
-  the movement patterns), `t31-nogoal.json` (recorded plans, re-record only with a documented rule change).
+  the movement patterns).
 - `tests/README.md` has the row of every test and the retired numbers.
