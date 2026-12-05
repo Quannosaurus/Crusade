@@ -6,7 +6,7 @@
 // of a training week the rest is the whole band, whatever the days before held; (d) the share never passes the rest;
 // (e) the built session stays inside the share plus the work outside the budget. Mutation: the rolling 6 days back → red.
 const TB=require('./boot');
-const CLK='2026-11-19';/* test day of this test (tests/clock.js), a Thursday: day 4 of the training week that starts on 2026-11-16 */
+const clock=require('./clock'),CLK='2026-11-19';/* test day of this test, k.today and Date (tests/clock.js); a Thursday: day 4 of the training week that starts on 2026-11-16 */
 const HTML=TB.html();const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const rep=[];
 const V=['pull','push','legs','hinge','core'],TD=CLK,START='2026-09-21';
