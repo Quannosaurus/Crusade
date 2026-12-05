@@ -1,18 +1,15 @@
 // @name goals-plan
-// P-2 goals II: the goal steers selection, content and the date. Regression: without a goal the 6-week simulation of 4
-// profiles (3 audit profiles + runner) gives exactly the recommendations and sessions recorded before P-2
-// (fixtures/t31-nogoal.json; re-recorded with P-5: the set band raises a round in some sessions, same exercises; re-recorded with A-025: the set band
-// cuts single sets and level 0 is no longer raised, same exercises, only the estimates move; re-recorded with A-026: abduction
-// counts for no pattern and a full pattern outside the emphasis block swaps for a pattern-free exercise, first change Partner glutes day 3: step-ups → abductor machine in the glute block; re-recorded with A-027: pattern table – calf raises and abduction pattern-free, knee flexion legs, u_tri push, Core Blitz and loaded fixed items count – and the emphasis block's second exercise by band room; 28 of 168 days changed, all in exercises only, no session type: Captain 2, Partner lower 9, Partner glutes 14, Runner 3). 6-week simulations per goal type: skill goal first and in its long form (shortened only after favourites; re-recorded with A-035: anchored emphasis block right after warm-up/skill blocks with the anchor set by set (full rest) and its extra for the band lower limit, b2_tr counts as push, band of the other patterns +2 for the 4-session focus, run focus trial on its 14 ± 2 day slot and 2 strength sessions per week – 50 of 168 days changed: Captain 0, Partner lower 15 (6 order only, 9 exercises), Partner glutes 18 (5 order only, 13 exercises), Runner 17 (session types: trial slot and second strength session); re-recorded with A-032: Strength C takes the bigger share of the legs/hinge cap, at most 1 band swap per session (never a first or basic exercise, no function twice), leave-out instead of further swaps, the anchor rest estimated at 2 min – 32 of 168 days changed, no session type: Captain 2 (exercises), Partner lower 15 (11 exercises, 4 estimate only), Partner glutes 13 (10 exercises, 3 estimate only), Runner 2 (estimate only); re-recorded with A-033: Skill Trial blocks 2–4 by skills and level (no skills: Pull & push + core block, no lever/planche/dragon flags without those skills, level 0 easy variants), no jumps the day before kickboxing – 15 of 168 days changed, no session type: 8 Skill Trial days plus 7 strength sessions after them whose band follows the trial volume (Captain 2, Partner lower 5, Partner glutes 6, Runner 2; exercises and estimates)
-// are down to 2, D1), 5 skill contacts as the weekly target (≥ 2 per training week reached); strength goals (pull-ups, squat kg, hip thrust kg) get a goal anchor right after the warm-up at least
+// Goals and plan properties. (1) Without a goal, 4 profiles over 42 days with a Never list and pain: band per training week
+// (or covered), Always include, anchors, session frame, nothing twice, Never and pain filter (A-117, replaces recorded
+// plans). (2) Skill goals: 5 skill contacts as the weekly target (≥ 2 per training week reached); strength goals (pull-ups, squat kg, hip thrust kg) get a goal anchor right after the warm-up at least
 // twice per training week that is never trimmed, every session ≤ 90 min; run goal (10 km with the strength focus) keeps
 // ≥ 2 runs and 1 long run per week, time goal adds fast runs. Date: taper only in the 7 days before it (about half the
 // working sets, same exercises), test on the date, deload week replaced, ended after the date; trend label; one-time focus
 // hint; never list vs goal exercise; Field kit bodyweight goal anchor; additions stay outside the precedence.
-const TB=require('./boot');const fs=require('fs'),path=require('path');const R=path.resolve(__dirname,'..');
+const TB=require('./boot');
 const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const html=TB.html();
-const {sim,addD}=require('./fixtures/sim.js');const INV=require('./fixtures/invariants.js');const PROF=require('./fixtures/profiles.json'),FX=require('./fixtures/t31-nogoal.json');
+const {sim,addD}=require('./fixtures/sim.js');const PROF=require('./fixtures/profiles.json');
 /* the goal card of Today as plain text – what the user reads */const gline=k=>k.goalCard().replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 const P=[];const issue=m=>P.push(m);const rep=[];
 function boot(){const w=TB.window(html,CLK);const errs=TB.errs(w);TB.run(w,html);const $=s=>w.document.querySelector(s);
@@ -22,12 +19,39 @@ function setup(k,p,start){const D=k.D();Object.assign(D.profile,p.prof);D.focus=
   Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:start||START,fav:(p.fav||[]).slice()});k.today(start||START);return D;}
 const prof=n=>PROF.find(p=>p.n===n);
 const vol=(k,s,c,id)=>{let n=0;s.blocks.forEach(b=>{if(b.warm||b.cool)return;b.items.forEach(it=>{if(k.curVar(it,k.LOC())<0||!it.k||it.f||it.iso||it.test)return;n+=k.setsOf(it,b,c,id);});});return n;};
-// 1 regression without a goal
-/* A-034: invariants on the same run instead of the snapshot alone: 60–90 min, warm-up first, cool-down last, 2 working
-   sets, tolerance rule. Re-record the snapshot only with a documented rule change: node tools/record-fixture.js. */
-PROF.forEach(p=>{const {k,errs}=boot();setup(k,p);const got=sim(k,42,START,(r,s)=>INV.session(k,r,s,issue,'no goal, '+p.n+' ')).map(r=>r.id+(r.sig?' '+r.sig:''));let d=0;
-  got.forEach((x,i)=>{if(x!==FX[p.n][i]){d++;if(d<=2)issue('no goal, '+p.n+' day '+(i+1)+' differs: '+x.slice(0,90)+' ≠ '+FX[p.n][i].slice(0,90));}});
-  if(d>2)issue('no goal, '+p.n+': '+d+' days differ');if(errs.length)issue('regression JS errors: '+errs.join('; '));});
+// 1 properties without a goal (A-117: instead of recorded plans): the same 4 profiles over 42 days each (168 days), with a
+// Never list and an ankle on the pain list. Stones: every training-week sum per pattern ≤ the band upper limit, unless the
+// overhang is covered by the week's work outside the budget (D-21: Always include, anchors, goal anchor, skill/trial/test work,
+// deload); Always include in every strength session; the emphasis anchor in every unit of a lower/glutes emphasis; warm-up
+// first, 5 min cool-down last; no exercise twice; Never and the pain filter hold in every block. Each stone has a mutation.
+const NEV=['Romanian deadlift','Dumbbell Bulgarian split squat'],V5=['pull','push','legs','hinge','core'],SIDS={KA:1,KB:1,KC:1,CH:1,HO:1};
+function cover(k,r,s){const o={pull:0,push:0,legs:0,hinge:0,core:0},c=k.ctx(s),loc=k.LOC();
+  if(k.dlWk(s,c)){const v=k.volSets(r.s,c,r.id);V5.forEach(q=>o[q]=v[q]);return o;}
+  r.s.blocks.forEach(b=>{const all=b.fav||b.trial||b.gx||b.skill||b.mu||b.hsb||b.lng;b.items.forEach(it=>{const v=k.curVar(it,loc);if(v<0||it.gone)return;
+    if(it.fp){if(o[it.fp]!=null)o[it.fp]+=it.fv||1;return;}const p=k.itPat(it,v);if(!p)return;if(all||it.gx||it.test||it.anc||k.isFavIt(it))o[p]+=k.setsOf(it,b,c,r.id);});});return o;}
+function props(html,only,quiet){const out=[];PROF.forEach(p=>{if(only&&!only.includes(p.n))return;const w=TB.window(html,CLK),errs=TB.errs(w);TB.run(w,html);const k=w.__kz;const D=setup(k,p);D.never=NEV.slice();D.pain.a=true;
+  const wk={},anc=p.emph==='lower'||p.emph==='glutes',bad=m=>out.push(p.n+' '+m);let n=0;
+  sim(k,42,START,(r,s)=>{const x=Math.floor((Date.parse(s)-Date.parse(START))/864e5/7),W=wk[x]||(wk[x]={cov:{pull:0,push:0,legs:0,hinge:0,core:0},dl:false});if(k.dlWk(s,k.ctx(s)))W.dl=true;
+    if(!r.s||!SIDS[r.id])return;n++;const bl=r.s.blocks,loc=k.LOC(),cv=cover(k,r,s);V5.forEach(q=>W.cov[q]+=cv[q]);
+    if(bl.findIndex(b=>b.warm)!==0)bad(s+' '+r.id+': warm-up not first');const cb=bl[bl.length-1];if(!cb||!cb.cool||!/^5 min/.test(cb.info||''))bad(s+' '+r.id+': no 5 min cool-down last');
+    const names=[],seen={},all=[];bl.forEach(b=>b.items.forEach(it=>{const v=k.curVar(it,loc);if(v<0||it.gone)return;const nm=it.opts[v].n;all.push(nm);if(b.warm||b.cool)return;names.push(nm);if(!it.k)return;if(seen[nm])bad(s+' '+r.id+': '+nm+' twice');seen[nm]=1;}));
+    all.forEach(nm=>{if(D.never.includes(nm))bad(s+' '+r.id+': Never form '+nm);if(k.PAINRX.a.test(nm))bad(s+' '+r.id+': pain-hit form '+nm);});
+    (D.fav||[]).forEach(f=>{if(!D.never.includes(f)&&!names.includes(f))bad(s+' '+r.id+': Always include '+f+' missing');});
+    if(anc&&!bl.some(b=>b.lowb&&b.items.some(it=>it.anc&&k.curVar(it,loc)>=0)))bad(s+' '+r.id+': no emphasis anchor');});
+  if(n<10)bad('only '+n+' strength sessions');
+  D.logs.forEach(l=>{if(l.bl||!l.vs)return;const x=Math.floor((Date.parse(l.d)-Date.parse(START))/864e5/7),W=wk[x];if(!W)return;W.sum=W.sum||{pull:0,push:0,legs:0,hinge:0,core:0};V5.forEach(q=>W.sum[q]+=l.vs[q]||0);});
+  Object.keys(wk).forEach(x=>{const W=wk[x];if(W.dl||!W.sum)return;V5.forEach(q=>{const hi=k.vBand(q)[1];if(W.sum[q]>hi+W.cov[q])bad('week '+(+x+1)+' '+q+': '+W.sum[q]+' sets > band '+hi+' + covered '+W.cov[q]);});});
+  if(!quiet)rep.push('properties, '+p.n+': '+n+' strength sessions, week sums '+Object.keys(wk).map(x=>wk[x].sum?V5.map(q=>wk[x].sum[q]).join('/'):'-').join(' · '));
+  if(errs.length)bad('JS errors: '+errs.join('; '));});return out;}
+props(html).forEach(issue);
+[['band ignores the week','function dayShare(id,c){var u=wkSets(TODAY),','function dayShare(id,c){var u=vsZero(),'],
+ ['Always include dropped','return items.length?{name:"★ Always include"','return false?{name:"★ Always include"'],
+ ['no anchor','anc.anc=1;out.push(anc);','out.push(anc);'],
+ ['cool-down not last','if(COOLK[id]) out.push(COOL(COOLK[id]));','if(COOLK[id]) out.splice(1,0,COOL(COOLK[id]));'],
+ ['exercise twice',h=>h.replace('function planDedup(s){var loc=LOC(),','function planDedup(s){return;var loc=LOC(),').replace('return present.indexOf(n)<0&&!isNever(n);','return !isNever(n);'),null],
+ ['Never ignored','function isNever(n){return nev().indexOf(n)>=0;}','function isNever(n){return false;}'],
+ ['pain filter off','function painHit(name){','function painHit(name){return false;']].forEach(([tg,a,b])=>{const h=TB.mutate(html,a,b);if(h===null){issue('mutation "'+tg+'": anchor missing');return;}
+  const red=props(h,['Captain','Partner lower','Partner glutes'],1);rep.push('mutation "'+tg+'": '+(red.length?'red ('+red.length+')':'GREEN'));if(!red.length)issue('mutation "'+tg+'" stayed green');});
 // 2 six-week simulations per goal type (open goal: target out of reach, no date)
 function goalSim(pn,gk,check){const {k,errs}=boot(),D=setup(k,prof(pn));k.setGoal(gk);D.goal.v=gk[0]==='t'?1:999;const wk=[];
   sim(k,42,START,(r,s)=>{const w=Math.floor(k.D().logs.length?(Date.parse(s)-Date.parse(START))/864e5/7:0);const x=wk[w]||(wk[w]={runs:0,rh:0,ri:0,ga:0,str:0,dl:false,sk:0,ids:[]});
