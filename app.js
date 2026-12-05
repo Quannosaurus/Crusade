@@ -3164,21 +3164,25 @@ function owAct(a,t){
   if(a==="owtpl"){var T0=owTpls(),tp=T0[+t.dataset.i];if(!tp)return;var ct=favCatalog(),o0=owNew();o0.nm=tp.nm;o0.tk=+t.dataset.i;o0.tpl=true;
     tp.ex.forEach(function(n){if(own(ct,n)&&o0.ex.length<OWMAX)o0.ex.push(owRow(n,ct));});D._ow=o0;D._owOk="";D._addq="";D.tab="own";save();render();window.scrollTo(0,0);return;}
   if(a==="owtdel"){var o1=owSt(),T1=owTpls().slice();if(o1.tk>=0&&o1.tk<T1.length){T1.splice(o1.tk,1);D.owT=T1;}o1.tk=-1;o1.tpl=false;save();render();return;}
-  var o=owSt(),i=+t.dataset.i,x=o.ex[i];owRead();o.err="";o.at=-1;
+  /* A-118: a tap on a card makes it the active exercise in place: no render, so focus, keyboard and position stay */
+  if(a==="owon"){var o3=owSt(),k=+t.dataset.i;if(!(k>=0&&k<o3.ex.length)||o3.at===k)return;owRead();o3.at=k;save();
+    document.querySelectorAll("#owf .owx").forEach(function(e){e.classList.toggle("on",e.id==="owr-"+k);});return;}
+  /* the active exercise (o.at) and the jump target are two things: only a new or re-picked exercise moves the screen */
+  var o=owSt(),i=+t.dataset.i,x=o.ex[i],jump=-1,y=window.scrollY;owRead();o.err="";
   if(a==="owpick"){o.pick=true;D._addq="";}
   else if(a==="owshut"){o.pick=false;D._addq="";}
   else if(a==="owx"){var n=t.dataset.n,cat=favCatalog(),j=-1;o.ex.forEach(function(y,q){if(y.n===n)j=q;});
     /* each exercise once: a second add jumps to its row */
-    if(j<0&&own(cat,n)&&o.ex.length<OWMAX){o.ex.push(owRow(n,cat));j=o.ex.length-1;}o.pick=false;D._addq="";o.at=j;}
-  else if(a==="owset"){if(x&&x.s.length<OWSMAX)x.s.push(x.s.length?x.s[x.s.length-1]:"");o.at=i;}
-  else if(a==="owsetrm"){if(x&&x.s.length>1)x.s.pop();o.at=i;}
-  else if(a==="owpw"){if(x){if(x.pw){delete x.pw;delete x.ws;delete x.wa;}else x.pw=1;}o.at=i;}
-  else if(a==="owrm"){if(x)o.ex.splice(i,1);}
+    if(j<0&&own(cat,n)&&o.ex.length<OWMAX){o.ex.push(owRow(n,cat));j=o.ex.length-1;}o.pick=false;D._addq="";o.at=j;jump=j;}
+  else if(a==="owset"){if(x&&x.s.length<OWSMAX)x.s.push(x.s.length?x.s[x.s.length-1]:"");}
+  else if(a==="owsetrm"){if(x&&x.s.length>1)x.s.pop();}
+  else if(a==="owpw"){if(x){if(x.pw){delete x.pw;delete x.ws;delete x.wa;}else x.pw=1;}}
+  else if(a==="owrm"){if(x){o.ex.splice(i,1);if(o.at===i)o.at=-1;else if(o.at>i)o.at--;}}
   else if(a==="owrpe"){o.rpe=+t.dataset.v;}
   else if(a==="owcancel"){D._ow=null;D._addq="";D.tab="verlauf";save();render();window.scrollTo(0,0);return;}
   else if(a==="owsave"){if(owSave()){save();render();window.scrollTo(0,0);return;}}
   save();render();
-  var r=o.at>=0?document.getElementById("owr-"+o.at):(a==="owpick"?document.getElementById("addp"):(a==="owsave"?document.getElementById("owerr"):null));if(r&&r.scrollIntoView)r.scrollIntoView({block:"center"});
+  var r=jump>=0?document.getElementById("owr-"+jump):(a==="owpick"?document.getElementById("addp"):(a==="owsave"?document.getElementById("owerr"):null));if(r&&r.scrollIntoView)r.scrollIntoView({block:"center"});else window.scrollTo(0,y);
   if(a==="owpick"){var qe=document.getElementById("addq");if(qe)qe.focus({preventScroll:true});}}
 /* the picker: groups, search and favourites, every catalogue exercise (whatever was done, at the gym or at home) */
 function owPick(o){var gmh=D.loc==="g"&&!kitOn()&&gymOn(),q=(D._addq||"").toLowerCase(),inW={},cat=favCatalog(),G=favGroups(),fv=(D.fav||[]).filter(function(n){return own(cat,n);}).sort();
@@ -3208,7 +3212,7 @@ function vOwn(){var o=owSt(),cat=favCatalog(),h='<button type="button" class="ln
   h+='<div class="sec"><h3>Exercises</h3>'+(o.ex.length?'':'<p class="muted">No exercise yet.</p>');
   o.ex.forEach(function(x,i){var c=own(cat,x.n)?cat[x.n]:null;if(!c){h+='<div class="owx" id="owr-'+i+'"><b>'+esc(x.n)+'</b><p class="muted">Not in the catalogue of this version.</p><button type="button" class="lnk" data-a="owrm" data-i="'+i+'">✕ Remove</button></div>';return;}
     var it=c.it,v=c.v,isS=it.unit==="s"||/^s\b/.test(it.unit||""),pv=own(D.ex,it.k+"#"+v)?D.ex[it.k+"#"+v]:null,lt=lastTxt(it,v,pv);
-    h+='<div class="owx'+(o.at===i?" on":"")+'" id="owr-'+i+'"><b>'+esc(x.n)+'</b><span class="muted"> · '+esc(it.lo+"–"+it.hi+" "+it.unit)+(lt?' · last: '+esc(lt):'')+'</span><div class="inp">';
+    h+='<div class="owx'+(o.at===i?" on":"")+'" id="owr-'+i+'" data-a="owon" data-i="'+i+'"><b>'+esc(x.n)+'</b><span class="muted"> · '+esc(it.lo+"–"+it.hi+" "+it.unit)+(lt?' · last: '+esc(lt):'')+'</span><div class="inp">';
     if(barEx(it,v)){var ob=x.bar!=null&&x.bar!==""?x.bar:barW(x.n),ow=num(x.w),oa=ow===null?"":Math.max(0,ow-(num(ob)||0));
       h+='<div class="barp"><label>Bar kg<input type="number" step="0.5" min="0" inputmode="decimal" data-ow="bar" data-owi="'+i+'" data-owbar="1" value="'+esc(ob)+'"></label><label>Added kg<input type="number" step="0.5" min="0" inputmode="decimal" data-ow="add" data-owi="'+i+'" data-owadd="1" value="'+esc(oa)+'"></label></div>';}
     else if(wOn(it,v))h+='<label>kg<input type="number" step="0.5" inputmode="decimal" data-ow="w" data-owi="'+i+'" data-oww="1" value="'+esc(x.w)+'"></label>';
@@ -4094,7 +4098,7 @@ document.addEventListener("copy",function(e){var t=e.target;if(t&&t.id==="bk"&&D
    scroll, a hand-off, or nothing); "pre" = a storage card, tried before the tab links. Names that share a branch share one
    step function ac_<first name> with the branches in their old order; bodies are the old branches word for word. */
 function ac_impok(t,dy,a){if(a==="impok"||a==="impx"||a==="impdone"){impAct(a,t);return true;}}
-function ac_owopen(t,dy,a){if(a==="owopen"||a==="owpick"||a==="owshut"||a==="owx"||a==="owset"||a==="owsetrm"||a==="owrm"||a==="owrpe"||a==="owsave"||a==="owcancel"||a==="owtpl"||a==="owtdel"||a==="owpw"){owAct(a,t);return true;}}
+function ac_owopen(t,dy,a){if(a==="owopen"||a==="owpick"||a==="owshut"||a==="owx"||a==="owset"||a==="owsetrm"||a==="owrm"||a==="owrpe"||a==="owsave"||a==="owcancel"||a==="owtpl"||a==="owtdel"||a==="owpw"||a==="owon"){owAct(a,t);return true;}}
 function ac_gyopen(t,dy,a){if(a==="gyopen"||a==="gysel"||a==="gyadd"||a==="gyren"||a==="gydel"||a==="gyeq"||a==="nothere"){gymAct2(a,t);return true;}}
 function ac_obnext(t,dy,a){if(a==="obnext"||a==="obback"){D._msg="";D.obStep=Math.max(0,Math.min(3,(D.obStep||0)+(a==="obnext"?1:-1)));save();render();window.scrollTo(0,0);var hd=document.getElementById("dlgt");if(hd)hd.focus({preventScroll:true});return true;}}
 function ac_tgshare(t,dy,a){if(a==="tgshare"||a==="tgjoin"||a==="tgx"||a==="tgread"||a==="tgstart"||a==="tgend"||a==="tgcopy"||a==="tgsend"){if(tgAct(a))save();render();return true;}}
@@ -4128,6 +4132,7 @@ var ACT={
   "owtpl":["own",ac_owopen],
   "owtdel":["own",ac_owopen],
   "owpw":["own",ac_owopen],
+  "owon":["own",ac_owopen],
   "gyopen":["own",ac_gyopen],
   "gysel":["own",ac_gyopen],
   "gyadd":["own",ac_gyopen],

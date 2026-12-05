@@ -5,7 +5,7 @@ document.addEventListener("copy",function(e){var t=e.target;if(t&&t.id==="bk"&&D
    scroll, a hand-off, or nothing); "pre" = a storage card, tried before the tab links. Names that share a branch share one
    step function ac_<first name> with the branches in their old order; bodies are the old branches word for word. */
 function ac_impok(t,dy,a){if(a==="impok"||a==="impx"||a==="impdone"){impAct(a,t);return true;}}
-function ac_owopen(t,dy,a){if(a==="owopen"||a==="owpick"||a==="owshut"||a==="owx"||a==="owset"||a==="owsetrm"||a==="owrm"||a==="owrpe"||a==="owsave"||a==="owcancel"||a==="owtpl"||a==="owtdel"||a==="owpw"){owAct(a,t);return true;}}
+function ac_owopen(t,dy,a){if(a==="owopen"||a==="owpick"||a==="owshut"||a==="owx"||a==="owset"||a==="owsetrm"||a==="owrm"||a==="owrpe"||a==="owsave"||a==="owcancel"||a==="owtpl"||a==="owtdel"||a==="owpw"||a==="owon"){owAct(a,t);return true;}}
 function ac_gyopen(t,dy,a){if(a==="gyopen"||a==="gysel"||a==="gyadd"||a==="gyren"||a==="gydel"||a==="gyeq"||a==="nothere"){gymAct2(a,t);return true;}}
 function ac_obnext(t,dy,a){if(a==="obnext"||a==="obback"){D._msg="";D.obStep=Math.max(0,Math.min(3,(D.obStep||0)+(a==="obnext"?1:-1)));save();render();window.scrollTo(0,0);var hd=document.getElementById("dlgt");if(hd)hd.focus({preventScroll:true});return true;}}
 function ac_tgshare(t,dy,a){if(a==="tgshare"||a==="tgjoin"||a==="tgx"||a==="tgread"||a==="tgstart"||a==="tgend"||a==="tgcopy"||a==="tgsend"){if(tgAct(a))save();render();return true;}}
@@ -39,6 +39,7 @@ var ACT={
   "owtpl":["own",ac_owopen],
   "owtdel":["own",ac_owopen],
   "owpw":["own",ac_owopen],
+  "owon":["own",ac_owopen],
   "gyopen":["own",ac_gyopen],
   "gysel":["own",ac_gyopen],
   "gyadd":["own",ac_gyopen],
