@@ -74,9 +74,6 @@ function goalSteps(g){var G=GOALS[g.k],p=D.profile,out=[];if(!G)return out;
   return out;}
 function goalPos(g){var s=goalSteps(g),i=0;while(i<s.length&&s[i].ok)i++;return {s:s,done:i,cur:s[Math.min(i,s.length-1)]};}
 function goalVal(x){return x.stage?(x.ok?"done":"next "+x.l):(x.lo?(x.c?fmtKg(x.c):"–")+" / "+fmtKg(x.v)+" min":fmtKg(Math.round(x.c*10)/10)+"/"+fmtKg(x.v)+" "+x.l);}
-function goalLine(){var g=D.goal;if(!g||!GOALS[g.k])return "";var q=goalPos(g),n=q.s.length,c=q.cur;
-  var tail=c.stage?(c.ok?"stage reached":"next "+c.l):goalVal(c);
-  var tr=gTrend();return esc(W("goal"))+': '+esc(goalName(g))+' · step '+Math.min(n,q.done+1)+' of '+n+' · '+esc(tail)+(tr?' · '+tr:'');}
 function setGoal(k){D._gmsg="";D.goalNext=[];if(k==="none"||!k){D.goal=null;return;}
   if(k==="legs")k=emph()==="glutes"?"ht":"sq";if(!GOALS[k])return;
   var G=GOALS[k],c=goalCur(k);D.goal={k:k,v:goalDef(k),b:c,s:TODAY,h:[[TODAY,c]]};if(G.g==="k"&&!c)D.goal.nb=1;D.goal.st=goalPos(D.goal).done;D.goal.s0=D.goal.st;

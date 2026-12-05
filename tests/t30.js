@@ -8,6 +8,7 @@
 const TB=require('./boot');const fs=require('fs'),path=require('path');const R=path.resolve(__dirname,'..');
 const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const html=TB.html();
+/* the goal card of Today as plain text – what the user reads */const gline=k=>k.goalCard().replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 const P=[];const issue=m=>P.push(m);
 function boot(pre){const w=TB.window(html,CLK);const errs=TB.errs(w);if(pre)w.localStorage.setItem('kz_app_v3',JSON.stringify(pre));
   TB.run(w,html);if(!(pre&&pre.theme))w.__kz.D().theme='templar';/* A-074: new installs start in Plain; this test checks templar words */const $=s=>w.document.querySelector(s);
@@ -34,21 +35,21 @@ const sig=(k,id)=>JSON.stringify(k.S(id,k.ctx(k.today())).blocks.map(b=>[b.name,
 // 2 every catalogue goal: default, line, steps; exactly one active
 {const z=boot(),k=z.k,D=ready(k);Object.assign(D.profile,{pull:6,dips:10,push:20,hsw:25,hsf:0,tuck:12,lsit:0,flSt:1,plSt:0,expl:2,negmu:1,mu:0});
  Object.keys(k.GOALS).forEach(key=>{k.setGoal(key);const g=D.goal;if(!g||g.k!==key||!(g.v>0))issue(key+': no goal '+JSON.stringify(g));
-   const pos=k.goalPos(g);if(!pos.s.length)issue(key+': no milestones');if(!/step \d+ of \d+/.test(k.goalLine()))issue(key+': line '+k.goalLine());});
+   const pos=k.goalPos(g);if(!pos.s.length)issue(key+': no milestones');if(!/Step \d+ of \d+/.test(gline(k)))issue(key+': line '+gline(k));});
  if(typeof D.goal!=='object'||Array.isArray(D.goal))issue('more than one goal shape');
  k.setGoal('pull');if(D.goal.v!==11||D.goal.b!==6)issue('pull default '+JSON.stringify(D.goal));
  k.setGoal('push');if(D.goal.v!==30)issue('push default '+D.goal.v);
- k.setGoal('mu');if(D.goal.v!==1||!/2\/5 explosive/.test(k.goalLine())&&!/6\/8 pull-ups/.test(k.goalLine()))issue('mu line '+k.goalLine());
+ k.setGoal('mu');if(D.goal.v!==1||!/Step 1 of 4 · 8 pull-ups 6\/8/.test(gline(k)))issue('mu line '+gline(k));
  k.setGoal('fl');if(D.goal.v!==2)issue('fl default stage '+D.goal.v);
  // kg goal from history (Barbell back squat in D.ex), run goals from records
  D.ex['l_sq#0']={r:8,w:60,d:'2026-11-10',n:'Barbell back squat'};D.ex['c_rdl#0']={r:8,w:200,d:'2026-11-10',n:'Barbell hip thrust'};
  if(k.goalCur('sq')!==60)issue('sq current '+k.goalCur('sq'));k.setGoal('sq');if(D.goal.v!==65)issue('sq default '+D.goal.v);
  if(k.goalCur('rdl')!==0)issue('rdl reads a wrong exercise '+k.goalCur('rdl'));
- D.pr['run:long']={km:3.2,d:'2026-11-10'};k.setGoal('d5');if(!/step 4 of 5 · 3\.2\/4 km/.test(k.goalLine()))issue('d5 line '+k.goalLine());
+ D.pr['run:long']={km:3.2,d:'2026-11-10'};k.setGoal('d5');if(!/Step 4 of 5 · 4 km 3\.2\/4/.test(gline(k)))issue('d5 line '+gline(k));
  if(z.errs.length)issue('catalogue JS errors: '+z.errs.join('; '));}
 // 3 progress follows values without a tap; milestone toast; reached goal → toast + archive
 {const z=boot(),k=z.k,D=ready(k);D.profile.pull=6;k.setGoal('pull');D.goal.v=8;
- D.profile.pull=7;if(!/7\/8/.test(k.goalLine()))issue('progress: profile change not shown '+k.goalLine());
+ D.profile.pull=7;if(!/7\/8/.test(gline(k)))issue('progress: profile change not shown '+gline(k));
  // run goal: two runs via saveRun (the real flow)
  k.setGoal('d5');const run=(km,mn)=>{const dy=k.day();dy.run='RE';dy.fin={rpe:4,km:String(km),min:String(mn)};k.saveRun();};
  const toast=()=>(z.$('.toast')||{}).textContent||'';

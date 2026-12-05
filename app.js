@@ -749,7 +749,7 @@ function rotApply(s,id,c){var set=c&&c.blk?(c.blk-1)%3:rotSet();s.rset=set;
 function favCatalog(){var cat={};function add(it,v){var n=it.opts[v].n;if(!cat[n])cat[n]={it:it,v:v};}
   GLUTES().concat(GLUTEX(),UPPERX(),COREX(),GYMX()).forEach(function(it){it.opts.forEach(function(o,v){add(it,v);});});
   Object.keys(ROT).forEach(function(k){ROT[k].forEach(function(x){var it=P(x[0],x[1],x[2],x[3],x[4],x[5],"more weight or the next variation");it.opts.forEach(function(o,v){add(it,v);});});});
-  ["KA","KB","KC","HO"].forEach(function(id){[1,2].forEach(function(ph){var s=S0(id,{phase:ph,week:2,cyc:2,lowFreq:false});s.blocks.forEach(function(b){b.items.forEach(function(it){if(it.f||it.test||it.iso)return;it.opts.forEach(function(o,v){add(it,v);});});});});});
+  ["KA","KB","KC","HO"].forEach(function(id){[1,2].forEach(function(ph){var s=S0(id,{phase:ph,week:2,cyc:2});s.blocks.forEach(function(b){b.items.forEach(function(it){if(it.f||it.test||it.iso)return;it.opts.forEach(function(o,v){add(it,v);});});});});});
   /* A-084: after every older entry, so no existing name changes its item: plan forms first, then each new form as the lead of its item */
   CATPLAN().forEach(function(x){add(x[0],x[1]);});var gx=GYMX2();gx.forEach(function(it){add(it,0);});gx.forEach(function(it){it.opts.forEach(function(o,v){add(it,v);});});
   /* A-089: after every older entry again (no old name changes its item): the new options of existing items, each new lead, its alternatives */
@@ -910,7 +910,7 @@ var EXA={u:"Upper body",l:"Lower body",f:"Full body"},EXMIN=27,EXMAX=33,
   EXGS={pull:"rv",dips:"pv",push:"ph",sq:"sq",ht:"hg",rdl:"hg"};
 function exPool(){var m={};function add(it){if(it&&it.k&&!it.f&&!it.iso&&!it.test&&!m[it.k])m[it.k]=it;}
   GLUTES().concat(GLUTEX(),COREX()).forEach(add);
-  ["KA","KB","KC","HO","CH"].forEach(function(id){[1,2].forEach(function(ph){try{S0(id,{phase:ph,week:2,cyc:2,lowFreq:false,legB:true}).blocks.forEach(function(b){if(b.warm||b.cool)return;b.items.concat(b.more||[]).forEach(add);});}catch(x){}});});
+  ["KA","KB","KC","HO","CH"].forEach(function(id){[1,2].forEach(function(ph){try{S0(id,{phase:ph,week:2,cyc:2,legB:true}).blocks.forEach(function(b){if(b.warm||b.cool)return;b.items.concat(b.more||[]).forEach(add);});}catch(x){}});});
   return m;}
 function exCopy(it){var o={};Object.keys(it).forEach(function(k){o[k]=it[k];});delete o.anc;delete o.gx;delete o.ts;o.nowu=1;return o;}
 function exPick(keys,pool,loc,used){for(var i=0;i<keys.length;i++){var it=pool[keys[i]];if(it&&!used[patKey(it.k)]&&curVar(it,loc)>=0){used[patKey(it.k)]=1;return exCopy(it);}}return null;}
@@ -1209,7 +1209,7 @@ var TFN={pull:"pull-up",mu:"muscle-up",hs:"handstand",ls:"L-sit",dips:"dip",push
 var GTC={k:"",v:{}};
 function gymTestI(id){if(D.loc!=="g"||kitOn()||!gymOn())return null;var k=gymKey()+"|"+JSON.stringify(D.skills)+"|"+(D.goal?D.goal.k:"")+"|"+lvl()+"|"+emph()+"|"+JSON.stringify([D.profile.pull||0,D.profile.hang||0]);if(GTC.k!==k)GTC={k:k,v:{}};
   if(own(GTC.v,id))return GTC.v[id];var miss=[],seen={},fam=[],n=0,out=0;
-  try{var s0=S0(id,{phase:1,week:2,cyc:2,lowFreq:false,blk:1,acc:"base"});s0.blocks.forEach(function(b){b.items.forEach(function(it){if(!it.test)return;n++;
+  try{var s0=S0(id,{phase:1,week:2,cyc:2,blk:1,acc:"base"});s0.blocks.forEach(function(b){b.items.forEach(function(it){if(!it.test)return;n++;
     if(it.opts.some(function(o){return can(o,"g");}))return;out++;var f=tFam(it.test);if(fam.indexOf(f)<0)fam.push(f);gymLack(it.opts[0]).forEach(function(cl){var nm=gymClName(cl);if(!seen[nm]){seen[nm]=1;miss.push(nm);}});});});}catch(e){}
   var r=null;if(out){var nm=fam.map(function(f){return TFN[f]||f;}),tx=nm.length>1?nm.slice(0,-1).join(", ")+" and "+nm[nm.length-1]+" tests":nm[0]+" test";
     r={t:fam,all:out>=n,txt:(id==="TE"?"Test session":NAMES.CH||"Skill Trial")+" today without the "+tx+" – "+gymName()+" has no "+miss.join(", ").toLowerCase()+"."};}
@@ -1237,8 +1237,6 @@ function gymThaw(s,id){var dy=D.days[TODAY];if(WK.sim||!dy||!dy.gfz)return;s.blo
    with a pain-free variant already gets it (avail); one without gets an exercise of the same muscle group (pattern from
    PATK, else kitGroup) from the catalogue, else the Field kit pool; with nothing pain-free it goes. Warm-up, cool-down,
    fixed, hold and test items only go. Additions keep their hint; rehab blocks are never filtered. */
-/* A block rebuilt inside design() (standard skill form) goes through the same filter. */
-function painFix(s){painApply(s);}
 function painApply(s){if(!painAny())return;var loc=LOC(),used={},cat=null;
   s.blocks.forEach(function(b){b.items.forEach(function(it){var v=curVar(it,loc);if(v>=0)used[it.opts[v].n]=1;});});
   s.blocks.forEach(function(b){if(b.rehab||b.add)return;if(b.more)b.more=b.more.filter(function(m){return painOK(m,loc);});
@@ -1415,7 +1413,7 @@ function budgetBuild(X){var s=X.s,c=X.c,id=X.id,est=X.est,sh=X.share=dayShare(id
      the pattern furthest under its band lower limit this training week first */
   var xb=null,cat0=null,v9=used();VPAT.slice().sort(function(a,b){return (sh._u[a]+v9[a]-vBand(a)[0])-(sh._u[b]+v9[b]-vBand(b)[0]);}).forEach(function(p){if(!DP[p]||(FOC&&FOPAT[FOC]&&FOPAT[FOC].indexOf(p)<0&&p!=="core"))return;for(var g=0;g<3&&!full;g++){if(left(used())[p]<2)return;cat0=cat0||favCatalog();
       var x=repCat(cat0,PGRP[p],LOC(),{ok:function(y){if(itPat(y.it,y.v)!==p)return false;var t=repTake(y);return !sesHas(s,t)&&!(xb&&xb.items.some(function(z){return z.opts[z.fx].n===y.it.opts[y.v].n;}));}});if(!x)return;
-      var it=repTake(x);it.pex=1;it.ts=2;if(!xb){xb={name:"More from your week",info:"Sets your week still holds for this movement · 60 s rest",p:2,rest:60,pex:1,bi:84,tgb:"s|60|0||s",items:[]};var ci=s.blocks.length;s.blocks.forEach(function(b,i){if(b.cool&&ci===s.blocks.length)ci=i;});s.blocks.splice(ci,0,xb);}
+      var it=repTake(x);it.ts=2;if(!xb){xb={name:"More from your week",info:"Sets your week still holds for this movement · 60 s rest",p:2,rest:60,bi:84,tgb:"s|60|0||s",items:[]};var ci=s.blocks.length;s.blocks.forEach(function(b,i){if(b.cool&&ci===s.blocks.length)ci=i;});s.blocks.splice(ci,0,xb);}
       xb.items.push(it);if(est()>DURMAX||left(used())[p]<0){xb.items.pop();if(!xb.items.length){s.blocks.splice(s.blocks.indexOf(xb),1);xb=null;}full=est()>DURMAX;return;}
       if(left(used())[p]>=1){it.ts=3;if(est()>DURMAX||left(used())[p]<0)it.ts=2;}}});
   /* pattern-free work (shoulder care, forearms, prehab, calves …) comes in last, with 2 sets, while there is time */
@@ -1481,11 +1479,11 @@ function trialBlocks(L){var sk=D.skills,fl=!!sk.fl,pl=!!sk.pl,any=["hs","mu","ls
    day before kickboxing every Romanian deadlift has at most 2 sets. */
 function trialDay(s,c){var oa=hist(TODAY).oaY,kt=isKick(addD(TODAY,1));if(!oa&&!kt)return;
   /* the jump block loses its jumps (its hold and core work stay, so the trial keeps its time) */
-  if(oa||kt)s.blocks.forEach(function(b){if(b.jump){b.items=b.items.filter(function(it){return it.fp!=="legs";});b.jump=0;b.nojump=1;}});
+  if(oa||kt)s.blocks.forEach(function(b){if(b.jump){b.items=b.items.filter(function(it){return it.fp!=="legs";});b.jump=0;}});
   if(oa)s.blocks.forEach(function(b){if(!b.lowb)return;var a=b.items.filter(function(it){return it.anc;});if(a.length)b.items=a.slice(0,1);b.items.forEach(function(it){it.ts=2;});b.more=[];b.oa=1;});
   if(kt)s.blocks.forEach(function(b){if(b.warm||b.cool)return;b.items.forEach(function(it){var v=curVar(it,LOC());if(v>=0&&it.k&&/romanian deadlift/i.test(it.opts[v].n)){var n=setsOf(it,b,c,"CH");if(n>2)it.ts=2;}});});}
 function S0(id,c){
-  var ph=c.phase,L=lvl(),lf=c.legB!=null?!!c.legB:(c.lowFreq&&c.kcGap>=10),pr=D.profile,b;
+  var ph=c.phase,L=lvl(),lf=!!c.legB,pr=D.profile,b;
   switch(id){
   case "KA":
     if(ph===1) b=[WARM(),HSB(),MUB(),
@@ -1769,7 +1767,7 @@ function ctx(s){
   var cw=cycWk(s),wk=cw.wk,we=cw.ef;
   var h=hist(s);
   var lowE=emph()==="lower"||emph()==="glutes",kcOld=h.KC>7,legB=!lowE&&(kcOld||h.legW<2)&&!painU("leg");
-  return {week:wk,cyc:(we-1)%6+1,phase:((we-1)%12)<6?1:2,lowFreq:h.lowFreq,kcGap:Math.min(h.KC,h.CH),legB:legB,legWhy:kcOld?"kc":"week",blk:blkNo(s)+1,acc:accOf(s)};
+  return {week:wk,cyc:(we-1)%6+1,phase:((we-1)%12)<6?1:2,legB:legB,legWhy:kcOld?"kc":"week",blk:blkNo(s)+1,acc:accOf(s)};
 }
 /* A-042 (L4): blocks of 6 training weeks (5 work, 1 deload with test, as before) with four accents in turn: base →
    strength → volume → skill & tempo [Q53] (periodised plans bring more maximal strength, variation of the stimulus is
@@ -1786,7 +1784,6 @@ function accOf(s){var a=ACCK[blkNo(s)%4];if(a==="skill"&&gStr())a="str";else if(
 /* the accent that acts today: none in the deload week of the block and in the goal taper */
 function accNow(s){s=s||TODAY;if(ctxCyc(s)>5||gTaper(s))return "base";return accOf(s);}
 function accWord(a){var t=ACCW[thKey()]||ACCW.templar;return t[ACCK.indexOf(a)]||"";}
-function accLeg(b){return !!b.legs||b.items.some(function(it){var p=itPat(it);return p==="legs"||p==="hinge";});}
 function accMain(b){return b.tgr?b.tgr==="m":!b.warm&&!b.cool&&!b.trial&&!b.jump&&!b.add&&!b.skill&&!b.hsb&&!b.acc&&!b.sh&&!b.fav&&!b.rehab&&!b.ser&&(b.p||1)===1;}
 function accSide(b){return b.tgr?b.tgr==="s":!b.warm&&!b.cool&&!b.trial&&!b.jump&&!b.add&&!b.skill&&!b.hsb&&!b.fav&&!b.rehab&&!b.ser&&!b.gx&&(b.acc||b.sh||(b.p||1)>1);}
 function accRange(it,a){var v=curVar(it,LOC());if(v<0||!wOn(it,v)||it.hi-it.lo<2)return it;var mid=it.lo+Math.floor((it.hi-it.lo)/2),n=Object.assign({},it);
@@ -1862,25 +1859,25 @@ function begRuns(s){var w0=blkStart(s);return D.logs.filter(function(l){return i
 var HSC={k:"",D:null,L:null,r:null};
 function hist(s){var L=D.logs,ln=L.length,g=D.goal,ky=TODAY+"|"+ln+"|"+(ln?L[ln-1].d+L[ln-1].id+(L[ln-1].rpe||0):"")+"|"+JSON.stringify([D.skills,g?[g.k,g.v,g.d]:0,D.pain,D.pause,(D.pauseH||[]).length,D.focus,D.emph,D.startP,D.start,D.easy,D.kickDays]);
   if(HSC.k!==ky||HSC.D!==D||HSC.L!==L||HSC.last!==L[ln-1])HSC={k:ky,D:D,L:L,r:{},last:L[ln-1]};var c=HSC.r[s];if(!c)c=HSC.r[s]=hist0(s);var h={};for(var q in c)h[q]=c[q];return h;}
-/* A-038: per session id the sorted dates of its entries and the first training date, kept like the day index (IDI). */
+/* Per session id the sorted dates of its entries, kept like the day index (IDI). */
 var IDI={k:"",D:null,L:null};
 function idIdx(){var L=D.logs,ln=L.length,ky=ln+"|"+(ln?L[ln-1].d+L[ln-1].id:"");
-  if(IDI.k!==ky||IDI.D!==D||IDI.L!==L||IDI.last!==L[ln-1]){var m,f,i0=0,srt=false;var dp=0;if(grown(IDI,L)&&IDI.dp<8){m=Object.create(IDI.m);dp=IDI.dp+1;f=IDI.first;i0=IDI.n;}else{m={};f=null;srt=true;}
-    for(var i=i0;i<ln;i++){var l=L[i],a=m[l.id]||[];if(!srt&&a.length&&a[a.length-1]>l.d)srt=true;if(i0)m[l.id]=a.concat([l.d]);else{a.push(l.d);m[l.id]=a;}if(isTrain(l)&&(!f||l.d<f))f=l.d;}
-    if(srt)Object.keys(m).forEach(function(q){m[q].sort();});IDI={k:ky,D:D,L:L,m:m,first:f,n:ln,last:L[ln-1],dp:dp};}
+  if(IDI.k!==ky||IDI.D!==D||IDI.L!==L||IDI.last!==L[ln-1]){var m,i0=0,srt=false;var dp=0;if(grown(IDI,L)&&IDI.dp<8){m=Object.create(IDI.m);dp=IDI.dp+1;i0=IDI.n;}else{m={};srt=true;}
+    for(var i=i0;i<ln;i++){var l=L[i],a=m[l.id]||[];if(!srt&&a.length&&a[a.length-1]>l.d)srt=true;if(i0)m[l.id]=a.concat([l.d]);else{a.push(l.d);m[l.id]=a;}}
+    if(srt)Object.keys(m).forEach(function(q){m[q].sort();});IDI={k:ky,D:D,L:L,m:m,n:ln,last:L[ln-1],dp:dp};}
   return IDI;}
 function lastBefore(a,s){var lo=0,hi=a?a.length:0;while(lo<hi){var md=(lo+hi)>>1;if(a[md]<s)lo=md+1;else hi=md;}return lo>0?a[lo-1]:"";}
 function hist0(s){
   var h={},y=onDay(addD(s,-1)),IDS=["KA","KB","KC","CH","RE","RH","RI","DL","TE","HO","SK","KI","RS"],X=idIdx();
-  var w0=addD(D.start,7*Math.floor(Math.max(0,diff(D.start,s))/7)),days={};
-  h.hsN=0;h.runs7=0;h.str7=0;h.lim7=0;h.skN=0;h.legW=0;
+  var w0=blkStart(s);
+  h.runs7=0;h.str7=0;h.lim7=0;h.skN=0;h.legW=0;
   /* A-038: the windows (≤ 14 days) are read through the day index instead of scanning the whole history; same rules. */
   for(var q=14;q>=0;q--){var d=addD(s,-q);onDay(d).forEach(function(l){
-    if(q<=6){if(HASHS[l.id])h.hsN++;if(l.sk?l.sk.length>0:!!HASHS[l.id])h.skN++;}
+    if(q<=6&&(l.sk?l.sk.length>0:!!HASHS[l.id]))h.skN++;
     if(q>=1&&q<=7){if(isRun(l))h.runs7++;if((l.rpe||0)>=10&&HARD[l.id])h.lim7++;}
     /* A-035 (N-5): the light deload session does not use up one of the run focus' two strength slots. */
     if(q>=1&&q<=6&&STR[l.id]&&l.id!=="DL")h.str7++;
-    if(q>=1&&isTrain(l))days[d]=1;if(q>=1&&d>=w0&&legLog(l))h.legW++;});}
+    if(q>=1&&d>=w0&&legLog(l))h.legW++;});}
   IDS.forEach(function(k){var b=lastBefore(X.m[k],s);h[k]=b?diff(b,s):Infinity;});
   h.C=Math.min(h.KC,h.CH);
   h.strY=y.some(function(l){return STR[l.id];}); h.kcY=y.some(function(l){return l.id==="KC";});
@@ -1889,7 +1886,6 @@ function hist0(s){
   h.skT=selSk().length?(gSkill()?5:4):0; h.hardR=Math.min(h.RH,h.RI);
   h.run=Math.min(h.RE,h.RH,h.RI);h.beg=begRun(s);h.kmOK=kmRoom(s)>=2&&!painRun()&&!(h.beg&&begRuns(s)>=2);
   var td=onDay(s); h.ranToday=td.some(isRun); h.strToday=td.some(function(l){return STR[l.id];});
-  h.lowFreq=!!X.first&&diff(X.first,s)>=14&&Object.keys(days).length<=7;
   return h;
 }
 /* Leg sessions (V1, A-009): legs at least twice per training week (weeks count from D.start, like ctx()). Pull & push / Volume day (KA/KB) (and the
@@ -2092,12 +2088,11 @@ function volBias(b){var P={};b.items.forEach(function(it){var p=itPat(it);if(p&&
    Cond Res 35(5): a volume deload with the load kept): one set less per exercise (floor 2) and circuits one round less
    (floor 2); anchor and goal anchor keep their sets; warm-up, cool-down, trial, additions and rehab stay as they are. No ⅔
    target, no time floor. Hold strength (A-045) uses the same cut. */
-function tWork(s,c,id){var n=0;s.blocks.forEach(function(b){if(b.warm||b.cool)return;b.items.forEach(function(it){if(!it.k||it.f||it.iso||it.test||curVar(it,LOC())<0)return;n+=setsOf(it,b,c,id);});});return n;}
 function tiredCut(s,c,id){var ch=false;
   function work(it){return it.k&&!it.f&&!it.iso&&!it.test&&!it.gone&&curVar(it,LOC())>=0;}
   s.blocks.forEach(function(b){if(b.warm||b.cool||b.add||b.trial||b.rehab)return;
-    if(b.rounds&&!b.lowb){if(!b.items.some(work))return;var r=rounds(b,c,id);if(r>2){b.tr=r-1;b.rdc=1;ch=true;}return;}
-    b.items.forEach(function(it){if(!work(it)||it.anc||it.gx)return;var n=setsOf(it,b,c,id);if(n>2){it.ts=n-1;it.rdc=1;ch=true;}});});
+    if(b.rounds&&!b.lowb){if(!b.items.some(work))return;var r=rounds(b,c,id);if(r>2){b.tr=r-1;ch=true;}return;}
+    b.items.forEach(function(it){if(!work(it)||it.anc||it.gx)return;var n=setsOf(it,b,c,id);if(n>2){it.ts=n-1;ch=true;}});});
   return ch;}
 var FUNX=[["abd",/abduct|band walks?|fire hydrants?|side-lying leg raises|clamshells?/i],["add",/adduct|copenhagen/i],["rear",/reverse fl|rear delt|pull-aparts?|t-raises?/i],["fp",/face pulls?/i],["lat",/lateral raises?/i],["tib",/tibialis|shin/i],["sa",/serratus|scapula push-ups plus/i]];
 function funOf(n){for(var i=0;i<FUNX.length;i++)if(FUNX[i][1].test(n))return FUNX[i][0];return "";}
@@ -2678,9 +2673,6 @@ function goalSteps(g){var G=GOALS[g.k],p=D.profile,out=[];if(!G)return out;
   return out;}
 function goalPos(g){var s=goalSteps(g),i=0;while(i<s.length&&s[i].ok)i++;return {s:s,done:i,cur:s[Math.min(i,s.length-1)]};}
 function goalVal(x){return x.stage?(x.ok?"done":"next "+x.l):(x.lo?(x.c?fmtKg(x.c):"–")+" / "+fmtKg(x.v)+" min":fmtKg(Math.round(x.c*10)/10)+"/"+fmtKg(x.v)+" "+x.l);}
-function goalLine(){var g=D.goal;if(!g||!GOALS[g.k])return "";var q=goalPos(g),n=q.s.length,c=q.cur;
-  var tail=c.stage?(c.ok?"stage reached":"next "+c.l):goalVal(c);
-  var tr=gTrend();return esc(W("goal"))+': '+esc(goalName(g))+' · step '+Math.min(n,q.done+1)+' of '+n+' · '+esc(tail)+(tr?' · '+tr:'');}
 function setGoal(k){D._gmsg="";D.goalNext=[];if(k==="none"||!k){D.goal=null;return;}
   if(k==="legs")k=emph()==="glutes"?"ht":"sq";if(!GOALS[k])return;
   var G=GOALS[k],c=goalCur(k);D.goal={k:k,v:goalDef(k),b:c,s:TODAY,h:[[TODAY,c]]};if(G.g==="k"&&!c)D.goal.nb=1;D.goal.st=goalPos(D.goal).done;D.goal.s0=D.goal.st;
@@ -4382,9 +4374,6 @@ if(TESTENV)window.__kz={/* A-098: one key per line, so parallel orders add their
   foDay:foDay,
   foCur:foCur,
   foCls:foCls,
-  foApply:foApply,
-  foLegNeed:foLegNeed,
-  FOV:FOV,
   isFavIt:isFavIt,
   vHot:vHot,
   gymReq:gymReq,
@@ -4392,19 +4381,11 @@ if(TESTENV)window.__kz={/* A-098: one key per line, so parallel orders add their
   gymLack:gymLack,
   gymAct:gymAct,
   gymMiss:gymMiss,
-  gymKey:gymKey,
-  gymApply:gymApply,
   gymTest:gymTest,
   gymTestT:gymTestT,
-  gymTestAll:gymTestAll,
-  tFam:tFam,
-  gymFz:gymFz,
   gymTok:gymTok,
   GYMEQ:GYMEQ,
   GYMQ:GYMQ,
-  gymMore:gymMore,
-  gymChip:gymChip,
-  gymNH:gymNH,
   S0:S0,
   esc:esc,
   noCut:function(v){NOCUT=!!v;},
@@ -4415,8 +4396,6 @@ if(TESTENV)window.__kz={/* A-098: one key per line, so parallel orders add their
   HOW84:HOW84,
   HOW89:HOW89,
   GYMX3:GYMX3,
-  painRx:painRx,
-  CAT89:CAT89,
   howto:howto,
   GYMX2:GYMX2,
   CATPLAN:CATPLAN,
@@ -4435,7 +4414,6 @@ if(TESTENV)window.__kz={/* A-098: one key per line, so parallel orders add their
   owSave:owSave,
   owNew:owNew,
   owRow:owRow,
-  owParse:owParse,
   tgReg:tgReg,
   tgUI:function(v){if(v!==undefined)TGU=v;return TGU;},
   tgMake:tgMake,
@@ -4443,11 +4421,7 @@ if(TESTENV)window.__kz={/* A-098: one key per line, so parallel orders add their
   tgS:tgS,
   tgShow:tgShow,
   tgHTML:tgHTML,
-  tgAct:tgAct,
   tgKey:tgKey,
-  tgDay:tgDay,
-  tgClean:tgClean,
-  tgLock:tgLock,
   TGIDL:TGIDL,
   favGroups:favGroups,
   favGrp:favGrp,
@@ -4464,9 +4438,6 @@ if(TESTENV)window.__kz={/* A-098: one key per line, so parallel orders add their
   isoQ:isoQ,
   HSB:HSB,
   hardTile:hardTile,
-  warmNv:warmNv,
-  warmRep:warmRep,
-  WALT:WALT,
   KITS:KITS,
   perNow:perNow,
   transWk:transWk,
@@ -4477,40 +4448,27 @@ if(TESTENV)window.__kz={/* A-098: one key per line, so parallel orders add their
   honTiers:honTiers,
   rankLabel:rankLabel,
   rankExt:rankExt,
-  RKSTEP:RKSTEP,
   yearRev:yearRev,
   perMonths:perMonths,
   pickNR:pickNR,
   TXX:TXX,
   hold:holdOn,
-  holdHTML:holdHTML,
   easyKm:easyKm,
   longCap:longCap,
   paceHint:paceHint,
   runBase:runBase,
   ROT:ROT,
-  ROTK:ROTK,
-  rotApply:rotApply,
   PATK:PATK,
   P:P,
   blkNo:blkNo,
   accOf:accOf,
   accNow:accNow,
-  accWord:accWord,
-  accApply:accApply,
-  ACCK:ACCK,
   ACCW:ACCW,
-  LVN:LVN,
   goalNextOf:goalNextOf,
-  gUp:gUp,
   GCHAIN:GCHAIN,
-  goalNextHTML:goalNextHTML,
   ladTake:ladTake,
-  ladNext:ladNext,
-  topTwice:topTwice,
   wOn:wOn,
   ORD:ORD,
-  LADN:LADN,
   restoreText:restoreText,
   rsp:function(){return RSP;},
   cycWk:cycWk,
@@ -4524,14 +4482,11 @@ if(TESTENV)window.__kz={/* A-098: one key per line, so parallel orders add their
   FOREARM:FOREARM,
   trainId:trainId,
   applyState:applyState,
-  plAge:plAge,
   dlWk:dlWk,
-  begRun:begRun,
   chGap:chGap,
   goalIsCheck:goalIsCheck,
   KMPOST:KMPOST,
   ADDB:ADDB,
-  logVs:logVs,
   FOC:FOC,
   avail:avail,
   LEGK:LEGK,
@@ -4541,19 +4496,14 @@ if(TESTENV)window.__kz={/* A-098: one key per line, so parallel orders add their
   painU:painU,
   goalBlocked:goalBlocked,
   goalDay:goalDay,
-  absFor:absFor,
   coolItems:coolItems,
   PAINRX:PAINRX,
   ABS:ABS,
-  prevSt:prevSt,
   PREVK:PREVK,
   own:own,
   dOK:dOK,
   lim:lim,
-  pauseOn:pauseOn,
-  pausedDay:pausedDay,
   pauseEnd:pauseEnd,
-  pauseTick:pauseTick,
   cbInfo:cbInfo,
   painRun:painRun,
   painHit:painHit,
@@ -4564,8 +4514,6 @@ if(TESTENV)window.__kz={/* A-098: one key per line, so parallel orders add their
   volSets:volSets,
   vs7:vs7,
   vBand:vBand,
-  volBias:volBias,
-  goalPat:goalPat,
   platHTML:platHTML,
   kgStep:kgStep,
   nextVar:nextVar,
@@ -4573,34 +4521,28 @@ if(TESTENV)window.__kz={/* A-098: one key per line, so parallel orders add their
   hard3OK:hard3OK,
   longMode:longMode,
   kmStat:kmStat,
-  weekKm:weekKm,
   hardRunL:hardRunL,
   runInfo:runInfo,
   logMin:logMin,
   logLoad:logLoad,
   weekLoad:weekLoad,
   loadStat:loadStat,
-  easyNext:easyNext,
-  easyOpen:easyOpen,
   trialItems:trialItems,
   lastTv:lastTv,
   gTaper:gTaper,
   gTrend:gTrend,
-  goalTick:goalTick,
   setsOf:setsOf,
   design:design,
   GOALS:GOALS,
   goalCur:goalCur,
   goalDef:goalDef,
   goalPos:goalPos,
-  goalLine:goalLine,
+  goalCard:goalCard,
   goalCheck:goalCheck,
   setGoal:setGoal,
   saveRun:saveRun,
   xpTotal:xpTotal,
   favCatalog:favCatalog,
-  blDays:blDays,
-  ADDBI:ADDBI,
   loveFinIdx:loveFinIdx,
   patLast:patLast,
   kitOn:kitOn,
@@ -4617,7 +4559,6 @@ if(TESTENV)window.__kz={/* A-098: one key per line, so parallel orders add their
   weekHTML:weekHTML,
   blockSec:blockSec,
   bkJSON:bkJSON,
-  bkDue:bkDue,
   MAXBK:MAXBK,
   tb:function(){return TB;},
   honours:function(){return honours();},
@@ -4643,13 +4584,11 @@ if(TESTENV)window.__kz={/* A-098: one key per line, so parallel orders add their
   setD:function(x){D=x;},
   parseTrack:parseTrack,
   target:target,
-  GYM:GYM,
   HOME:HOME,
   lvl:lvl,
   ctx:ctx,
   isoP:isoP,
   render:render,
-  startRest:startRest,
   isKick:isKick,
   skillPlan:skillPlan,
   runRec:runRec,

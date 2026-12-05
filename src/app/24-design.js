@@ -121,7 +121,7 @@ function budgetBuild(X){var s=X.s,c=X.c,id=X.id,est=X.est,sh=X.share=dayShare(id
      the pattern furthest under its band lower limit this training week first */
   var xb=null,cat0=null,v9=used();VPAT.slice().sort(function(a,b){return (sh._u[a]+v9[a]-vBand(a)[0])-(sh._u[b]+v9[b]-vBand(b)[0]);}).forEach(function(p){if(!DP[p]||(FOC&&FOPAT[FOC]&&FOPAT[FOC].indexOf(p)<0&&p!=="core"))return;for(var g=0;g<3&&!full;g++){if(left(used())[p]<2)return;cat0=cat0||favCatalog();
       var x=repCat(cat0,PGRP[p],LOC(),{ok:function(y){if(itPat(y.it,y.v)!==p)return false;var t=repTake(y);return !sesHas(s,t)&&!(xb&&xb.items.some(function(z){return z.opts[z.fx].n===y.it.opts[y.v].n;}));}});if(!x)return;
-      var it=repTake(x);it.pex=1;it.ts=2;if(!xb){xb={name:"More from your week",info:"Sets your week still holds for this movement · 60 s rest",p:2,rest:60,pex:1,bi:84,tgb:"s|60|0||s",items:[]};var ci=s.blocks.length;s.blocks.forEach(function(b,i){if(b.cool&&ci===s.blocks.length)ci=i;});s.blocks.splice(ci,0,xb);}
+      var it=repTake(x);it.ts=2;if(!xb){xb={name:"More from your week",info:"Sets your week still holds for this movement · 60 s rest",p:2,rest:60,bi:84,tgb:"s|60|0||s",items:[]};var ci=s.blocks.length;s.blocks.forEach(function(b,i){if(b.cool&&ci===s.blocks.length)ci=i;});s.blocks.splice(ci,0,xb);}
       xb.items.push(it);if(est()>DURMAX||left(used())[p]<0){xb.items.pop();if(!xb.items.length){s.blocks.splice(s.blocks.indexOf(xb),1);xb=null;}full=est()>DURMAX;return;}
       if(left(used())[p]>=1){it.ts=3;if(est()>DURMAX||left(used())[p]<0)it.ts=2;}}});
   /* pattern-free work (shoulder care, forearms, prehab, calves …) comes in last, with 2 sets, while there is time */
@@ -187,6 +187,6 @@ function trialBlocks(L){var sk=D.skills,fl=!!sk.fl,pl=!!sk.pl,any=["hs","mu","ls
    day before kickboxing every Romanian deadlift has at most 2 sets. */
 function trialDay(s,c){var oa=hist(TODAY).oaY,kt=isKick(addD(TODAY,1));if(!oa&&!kt)return;
   /* the jump block loses its jumps (its hold and core work stay, so the trial keeps its time) */
-  if(oa||kt)s.blocks.forEach(function(b){if(b.jump){b.items=b.items.filter(function(it){return it.fp!=="legs";});b.jump=0;b.nojump=1;}});
+  if(oa||kt)s.blocks.forEach(function(b){if(b.jump){b.items=b.items.filter(function(it){return it.fp!=="legs";});b.jump=0;}});
   if(oa)s.blocks.forEach(function(b){if(!b.lowb)return;var a=b.items.filter(function(it){return it.anc;});if(a.length)b.items=a.slice(0,1);b.items.forEach(function(it){it.ts=2;});b.more=[];b.oa=1;});
   if(kt)s.blocks.forEach(function(b){if(b.warm||b.cool)return;b.items.forEach(function(it){var v=curVar(it,LOC());if(v>=0&&it.k&&/romanian deadlift/i.test(it.opts[v].n)){var n=setsOf(it,b,c,"CH");if(n>2)it.ts=2;}});});}

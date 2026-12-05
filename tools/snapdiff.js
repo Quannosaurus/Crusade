@@ -172,18 +172,13 @@ function marks(A){const res={};const hit=(u,m)=>{u[m]=(u[m]||0)+1;};
       if(it.nx)hit(u,'never'+src);if(it.px)hit(u,'pain'+src);if(it.gyx)hit(u,'gym'+src);if(it.tgx)hit(u,'together'+(it.kx||/^mx_/.test(it.k||'')?':pool':':cat'));if(it.ddx)hit(u,'dedup:cat');
       if(it.kx&&!it.nx&&!it.px&&!it.gyx&&!it.tgx)hit(u,'kit:pool');}));
     Object.keys(u).forEach(m=>{const r=res[m]=res[m]||[0,0];r[0]++;r[1]+=u[m];});});return res;}
-/* A-106: in how many units does each trim, band, peak and fill step of the session design leave its mark? Read from the marks the
-   steps write (b = block, it = item, s = session): the band-raised round given back (b.vb0), accessory and Shoulder stability in
-   their compact form (b.accm, b.shm), favourites down to 2 or 1, the goal anchor step (it.gan, it.gsw, it.gcut), the taper, frozen
-   rounds and sets (b.tr, it.ts), band swap and leave-out (it.bx, it.bd), the peak steps (it.sw swap, it.pkd leave-out, it.pkf
-   favourite set, s.pkx by the floor that stopped a peak) and the fill blocks (b.fil by kind). A step under MINSTEP units is named. */
+/* In how many units does the session design leave its mark: the goal taper (s.taper) and the sets and rounds the budget build
+   sets (it.ts, b.tr). A mark under MINSTEP units is named. */
 const MINSTEP=50;
 function steps(A){const res={};
   A.forEach((v,key)=>{if(v[0]!=='{'||key.split('|')[1]==='rec')return;let s;try{s=JSON.parse(v);}catch(e){return;}if(!s||!Array.isArray(s.blocks))return;const u={};
-    if(s.taper)u.taper=1;if(s.pkx)Object.keys(s.pkx).forEach(q=>{u['pkx:'+s.pkx[q]]=1;});
-    s.blocks.forEach(b=>{if(!b)return;if(b.vb0)u.vb0=1;if(b.accm)u.accm=1;if(b.shm)u.shm=1;if(b.tr!=null&&!b.warm&&!b.cool)u.tr=1;if(b.fil)u['fil:'+b.fil]=1;
-      if(b.fav&&/^2 today/.test(b.info||''))u.fav2=1;if(b.fav&&/^1 today/.test(b.info||''))u.fav1=1;
-      (b.items||[]).forEach(it=>{if(!it)return;['ts','gan','gsw','gcut','bx','bd','sw','pkd','pkf'].forEach(m=>{if(it[m]!=null)u[m]=1;});});});
+    if(s.taper)u.taper=1;
+    s.blocks.forEach(b=>{if(!b)return;if(b.tr!=null&&!b.warm&&!b.cool)u.tr=1;(b.items||[]).forEach(it=>{if(it&&it.ts!=null)u.ts=1;});});
     Object.keys(u).forEach(m=>{res[m]=(res[m]||0)+1;});});return res;}
 function buildCommit(commit){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'snapdiff-'));
   cp.execSync('git archive '+JSON.stringify(commit)+' | tar -x -C '+JSON.stringify(dir),{cwd:R,stdio:['ignore','ignore','inherit'],shell:'/bin/sh'});

@@ -47,7 +47,7 @@ const REQ={'Pull-ups':'pu','Chin-ups':'pu','Dips':'dip','Parallel bar dips':'dip
 function unitI(html){const bad=[];const {k}=boot(html),cat=k.favCatalog(),EQ=new Set(k.GYMEQ.map(e=>e[0]));let n=0,amb=[];
   const all={};Object.keys(cat).forEach(nm=>all[nm]=cat[nm].it.opts[cat[nm].v]);
   ['KA','KB','KC','CH','SK','RS','DL','TE','HO','HK'].forEach(id=>[1,2].forEach(ph=>[{},{mu:true,hs:true,fl:true,pl:true,ls:true}].forEach(sk=>{const D=k.D();D.skills=Object.assign({mu:false,hs:false,fl:false,pl:false,ls:false},sk);
-    try{k.S0(id,{phase:ph,week:2,cyc:2,lowFreq:false}).blocks.forEach(b=>b.items.forEach(it=>it.opts.forEach(o=>{if(!all[o.n])all[o.n]=o;})));}catch(e){}})));
+    try{k.S0(id,{phase:ph,week:2,cyc:2}).blocks.forEach(b=>b.items.forEach(it=>it.opts.forEach(o=>{if(!all[o.n])all[o.n]=o;})));}catch(e){}})));
   Object.keys(k.KPOOL).forEach(g=>k.KPOOL[g].forEach(x=>{const p=x.split('|');if(!all[p[0]])all[p[0]]={n:p[0],req:p[1]||'',w:p[2]==='w'};}));
   Object.keys(all).forEach(nm=>{const r=k.gymReq(all[nm]);n++;if(!Array.isArray(r)){bad.push('i: '+nm+' has no requirement list');return;}
     r.forEach(cl=>cl.split('/').forEach(a=>a.split('+').forEach(id=>{if(!EQ.has(id))bad.push('i: '+nm+' needs unknown "'+id+'"');})));

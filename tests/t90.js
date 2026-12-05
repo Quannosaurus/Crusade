@@ -77,7 +77,7 @@ function unitF(html){const bad=[];const z=boot(html),{k,d,D}=z;D.tab='verlauf';k
   if(!bad.length)rep.push('f: Hollow body hold 35 s and Plank 50 s logged as Own workout (seconds fields, D.ex, record)');return bad;}
 function unitG(html){const bad=[];const {k}=boot(html),cat=k.favCatalog();
   const u=cat['EZ-bar curls'].it.opts.map(o=>o.n).join('/');if(u!=='EZ-bar curls/Dumbbell curls/Band curls/Chin-up negatives/Cable curls')bad.push('g: u_cur options '+u);
-  let b2=null;['KB'].forEach(id=>[1,2].forEach(ph=>{const s=k.S0(id,{phase:ph,week:2,cyc:2,lowFreq:false});s.blocks.forEach(b=>b.items.forEach(it=>{if(it.k==='b2_cu')b2=it.opts.map(o=>o.n).join('/');}));}));
+  let b2=null;['KB'].forEach(id=>[1,2].forEach(ph=>{const s=k.S0(id,{phase:ph,week:2,cyc:2});s.blocks.forEach(b=>b.items.forEach(it=>{if(it.k==='b2_cu')b2=it.opts.map(o=>o.n).join('/');}));}));
   if(b2!=='Dumbbell curls/Hammer Curls/Bodyweight Bar Curls/Cable curls')bad.push('g: b2_cu options '+b2);
   if(!bad.length)rep.push('g: Cable curls last in u_cur and b2_cu, order kept');return bad;}
 function run(html,quick){return [].concat(unitA(html),unitB(html),quick?[]:unitC(html),unitD(html),unitF(html),unitG(html));}

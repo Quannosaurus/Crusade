@@ -59,12 +59,11 @@ function volBias(b){var P={};b.items.forEach(function(it){var p=itPat(it);if(p&&
    Cond Res 35(5): a volume deload with the load kept): one set less per exercise (floor 2) and circuits one round less
    (floor 2); anchor and goal anchor keep their sets; warm-up, cool-down, trial, additions and rehab stay as they are. No ⅔
    target, no time floor. Hold strength (A-045) uses the same cut. */
-function tWork(s,c,id){var n=0;s.blocks.forEach(function(b){if(b.warm||b.cool)return;b.items.forEach(function(it){if(!it.k||it.f||it.iso||it.test||curVar(it,LOC())<0)return;n+=setsOf(it,b,c,id);});});return n;}
 function tiredCut(s,c,id){var ch=false;
   function work(it){return it.k&&!it.f&&!it.iso&&!it.test&&!it.gone&&curVar(it,LOC())>=0;}
   s.blocks.forEach(function(b){if(b.warm||b.cool||b.add||b.trial||b.rehab)return;
-    if(b.rounds&&!b.lowb){if(!b.items.some(work))return;var r=rounds(b,c,id);if(r>2){b.tr=r-1;b.rdc=1;ch=true;}return;}
-    b.items.forEach(function(it){if(!work(it)||it.anc||it.gx)return;var n=setsOf(it,b,c,id);if(n>2){it.ts=n-1;it.rdc=1;ch=true;}});});
+    if(b.rounds&&!b.lowb){if(!b.items.some(work))return;var r=rounds(b,c,id);if(r>2){b.tr=r-1;ch=true;}return;}
+    b.items.forEach(function(it){if(!work(it)||it.anc||it.gx)return;var n=setsOf(it,b,c,id);if(n>2){it.ts=n-1;ch=true;}});});
   return ch;}
 var FUNX=[["abd",/abduct|band walks?|fire hydrants?|side-lying leg raises|clamshells?/i],["add",/adduct|copenhagen/i],["rear",/reverse fl|rear delt|pull-aparts?|t-raises?/i],["fp",/face pulls?/i],["lat",/lateral raises?/i],["tib",/tibialis|shin/i],["sa",/serratus|scapula push-ups plus/i]];
 function funOf(n){for(var i=0;i<FUNX.length;i++)if(FUNX[i][1].test(n))return FUNX[i][0];return "";}

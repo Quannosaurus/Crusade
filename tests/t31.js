@@ -13,19 +13,19 @@ const TB=require('./boot');const fs=require('fs'),path=require('path');const R=p
 const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const html=TB.html();
 const {sim,addD}=require('./fixtures/sim.js');const INV=require('./fixtures/invariants.js');const PROF=require('./fixtures/profiles.json'),FX=require('./fixtures/t31-nogoal.json');
+/* the goal card of Today as plain text – what the user reads */const gline=k=>k.goalCard().replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 const P=[];const issue=m=>P.push(m);const rep=[];
 function boot(){const w=TB.window(html,CLK);const errs=TB.errs(w);TB.run(w,html);const $=s=>w.document.querySelector(s);
   return {w,k:w.__kz,errs,$,click:s=>{const e=$(s);if(!e){issue('missing '+s);return;}e.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));}};}
 const START='2026-09-21';
 function setup(k,p,start){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:start||START,short:false,fav:(p.fav||[]).slice()});k.today(start||START);return D;}
+  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:start||START,fav:(p.fav||[]).slice()});k.today(start||START);return D;}
 const prof=n=>PROF.find(p=>p.n===n);
 const vol=(k,s,c,id)=>{let n=0;s.blocks.forEach(b=>{if(b.warm||b.cool)return;b.items.forEach(it=>{if(k.curVar(it,k.LOC())<0||!it.k||it.f||it.iso||it.test)return;n+=k.setsOf(it,b,c,id);});});return n;};
 // 1 regression without a goal
 /* A-034: invariants on the same run instead of the snapshot alone: 60–90 min, warm-up first, cool-down last, 2 working
    sets, tolerance rule. Re-record the snapshot only with a documented rule change: node tools/record-fixture.js. */
 PROF.forEach(p=>{const {k,errs}=boot();setup(k,p);const got=sim(k,42,START,(r,s)=>INV.session(k,r,s,issue,'no goal, '+p.n+' ')).map(r=>r.id+(r.sig?' '+r.sig:''));let d=0;
-  INV.tolerance(k,START,42,issue,'no goal, '+p.n+': ',rep);
   got.forEach((x,i)=>{if(x!==FX[p.n][i]){d++;if(d<=2)issue('no goal, '+p.n+' day '+(i+1)+' differs: '+x.slice(0,90)+' ≠ '+FX[p.n][i].slice(0,90));}});
   if(d>2)issue('no goal, '+p.n+': '+d+' days differ');if(errs.length)issue('regression JS errors: '+errs.join('; '));});
 // 2 six-week simulations per goal type (open goal: target out of reach, no date)
@@ -74,7 +74,7 @@ function goalSim(pn,gk,check){const {k,errs}=boot(),D=setup(k,prof(pn));k.setGoa
 // 4 trend label
 {const {k}=boot(),D=setup(k,prof('Captain'),'2026-10-05');k.today('2026-11-16');k.setGoal('pull');D.goal.v=20;D.goal.d='2027-01-15';
  D.goal.h=[['2026-10-20',8],['2026-11-01',10],['2026-11-14',13]];if(k.gTrend()!=='on course')issue('trend on course: '+k.gTrend());
- D.goal.h=[['2026-10-20',8],['2026-11-01',8],['2026-11-14',9]];if(k.gTrend()!=='tight')issue('trend tight: '+k.gTrend());if(!/tight/.test(k.goalLine()))issue('trend not in the start line');
+ D.goal.h=[['2026-10-20',8],['2026-11-01',8],['2026-11-14',9]];if(k.gTrend()!=='tight')issue('trend tight: '+k.gTrend());if(!/tight/.test(gline(k)))issue('trend not in the start line');
  delete D.goal.d;if(k.gTrend())issue('trend without a date');}
 // 5 one-time focus hint
 {const z=boot(),k=z.k,D=setup(k,prof('Partner glutes'),'2026-10-05');k.today('2026-11-16');k.setGoal('d5');D.tab='start';k.render();

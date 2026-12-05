@@ -1,5 +1,5 @@
 function S0(id,c){
-  var ph=c.phase,L=lvl(),lf=c.legB!=null?!!c.legB:(c.lowFreq&&c.kcGap>=10),pr=D.profile,b;
+  var ph=c.phase,L=lvl(),lf=!!c.legB,pr=D.profile,b;
   switch(id){
   case "KA":
     if(ph===1) b=[WARM(),HSB(),MUB(),

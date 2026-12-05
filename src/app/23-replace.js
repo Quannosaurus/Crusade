@@ -74,7 +74,7 @@ var TFN={pull:"pull-up",mu:"muscle-up",hs:"handstand",ls:"L-sit",dips:"dip",push
 var GTC={k:"",v:{}};
 function gymTestI(id){if(D.loc!=="g"||kitOn()||!gymOn())return null;var k=gymKey()+"|"+JSON.stringify(D.skills)+"|"+(D.goal?D.goal.k:"")+"|"+lvl()+"|"+emph()+"|"+JSON.stringify([D.profile.pull||0,D.profile.hang||0]);if(GTC.k!==k)GTC={k:k,v:{}};
   if(own(GTC.v,id))return GTC.v[id];var miss=[],seen={},fam=[],n=0,out=0;
-  try{var s0=S0(id,{phase:1,week:2,cyc:2,lowFreq:false,blk:1,acc:"base"});s0.blocks.forEach(function(b){b.items.forEach(function(it){if(!it.test)return;n++;
+  try{var s0=S0(id,{phase:1,week:2,cyc:2,blk:1,acc:"base"});s0.blocks.forEach(function(b){b.items.forEach(function(it){if(!it.test)return;n++;
     if(it.opts.some(function(o){return can(o,"g");}))return;out++;var f=tFam(it.test);if(fam.indexOf(f)<0)fam.push(f);gymLack(it.opts[0]).forEach(function(cl){var nm=gymClName(cl);if(!seen[nm]){seen[nm]=1;miss.push(nm);}});});});}catch(e){}
   var r=null;if(out){var nm=fam.map(function(f){return TFN[f]||f;}),tx=nm.length>1?nm.slice(0,-1).join(", ")+" and "+nm[nm.length-1]+" tests":nm[0]+" test";
     r={t:fam,all:out>=n,txt:(id==="TE"?"Test session":NAMES.CH||"Skill Trial")+" today without the "+tx+" – "+gymName()+" has no "+miss.join(", ").toLowerCase()+"."};}
@@ -102,8 +102,6 @@ function gymThaw(s,id){var dy=D.days[TODAY];if(WK.sim||!dy||!dy.gfz)return;s.blo
    with a pain-free variant already gets it (avail); one without gets an exercise of the same muscle group (pattern from
    PATK, else kitGroup) from the catalogue, else the Field kit pool; with nothing pain-free it goes. Warm-up, cool-down,
    fixed, hold and test items only go. Additions keep their hint; rehab blocks are never filtered. */
-/* A block rebuilt inside design() (standard skill form) goes through the same filter. */
-function painFix(s){painApply(s);}
 function painApply(s){if(!painAny())return;var loc=LOC(),used={},cat=null;
   s.blocks.forEach(function(b){b.items.forEach(function(it){var v=curVar(it,loc);if(v>=0)used[it.opts[v].n]=1;});});
   s.blocks.forEach(function(b){if(b.rehab||b.add)return;if(b.more)b.more=b.more.filter(function(m){return painOK(m,loc);});
