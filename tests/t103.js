@@ -6,7 +6,9 @@
 // Stones: (1) per pattern the average of the weekly sums (logged l.vs, deload weeks left out) ≥ the band lower limit;
 // (2) every 7-day sum ≤ the band upper limit (no tolerance), unless the overhang is covered by the sets of that window that
 // stand outside the budget: Always include, goal anchor, skill/trial/test work (CH trial block, skill blocks, fixed load items,
-// the Test and Skill sessions) and deload (Deload session, deload weeks); (3) ≥ 2 leg sessions per training week (deload left out); (4) Always include in every strength session it fits (not on the Never list).
+// the Test and Skill sessions), the emphasis anchor (D-21, A-115) and deload (Deload session, deload weeks); (3) ≥ 2 leg sessions
+// per training week with at least two strength sessions (deload left out; the other weeks are listed in the output, A-115);
+// (4) Always include in every strength session it fits (not on the Never list).
 // Every stone has a mutation that must turn red. A value that does not hold is named with its number – the test is never
 // loosened for it. Prints the table of the rapport (weekly average per pattern, mean and shortest session).
 const TB=require('./boot');
@@ -24,8 +26,8 @@ function exempt(k,e){const o=PK.V.reduce((a,q)=>(a[q]=0,a),{}),c=k.ctx(e.d),loc=
   if(e.id==='DL'||e.id==='TE'||e.id==='SK'||/deload/.test(e.flags)){const v=k.volSets(s,c,e.id);PK.V.forEach(q=>o[q]=v[q]);return o;}
   s.blocks.forEach(b=>{const all=b.fav||b.trial||b.gx||b.skill||b.mu||b.hsb||b.lng;b.items.forEach(it=>{const v=k.curVar(it,loc);if(v<0||it.gone)return;
     if(it.fp){if(o[it.fp]!=null)o[it.fp]+=it.fv||1;return;}const p=k.itPat(it,v);if(!p)return;
-    if(all||it.gx||it.test||k.isFavIt(it))o[p]+=k.setsOf(it,b,c,e.id);});});return o;}
-function check(html,only){const out={avg:[],peak:[],leg:[],fav:[]},table=[];
+    if(all||it.gx||it.test||it.anc||k.isFavIt(it))o[p]+=k.setsOf(it,b,c,e.id);});});return o;}
+function check(html,only){const out={avg:[],peak:[],leg:[],fav:[]},table=[],one=[];
   NAMES.forEach(n=>{if(only&&!only.includes(n))return;const w=TB.window(html,CLK),errs=TB.errs(w);TB.run(w,html);const k=w.__kz;
     const r=PK.run(k,PK.PROF[n],START,DAYS),D=r.D,weeks=[],ex={};
     for(let x=0;x<DAYS/7;x++)weeks.push({sum:PK.V.reduce((o,q)=>(o[q]=0,o),{}),leg:0,str:0,dl:false,lo:{}});
@@ -35,7 +37,7 @@ function check(html,only){const out={avg:[],peak:[],leg:[],fav:[]},table=[];
     const tw=weeks.filter(x=>!x.dl),row={n:LBL[n],avg:{},lo:{}};
     PK.V.forEach(q=>{const a=tw.reduce((s,x)=>s+x.sum[q],0)/tw.length,lo=Math.max(...tw.map(x=>x.lo[q]||0));row.avg[q]=Math.round(a*10)/10;row.lo[q]=lo;
       if(a<lo)out.avg.push(LBL[n]+' '+q+': weekly average '+row.avg[q]+' < band lower limit '+lo);});
-    tw.forEach(x=>{if(x.leg<2)out.leg.push(LBL[n]+' week '+(weeks.indexOf(x)+1)+': '+x.leg+' leg session(s) in '+x.str+' strength session(s)');});
+    tw.forEach(x=>{const wn=weeks.indexOf(x)+1;if(x.str<2){one.push(LBL[n]+' week '+wn+': '+x.str+' strength session(s)');return;}if(x.leg<2)out.leg.push(LBL[n]+' week '+wn+': '+x.leg+' leg session(s) in '+x.str+' strength session(s)');});
     /* (2) every 7-day sum against the band upper limit; the overhang must be covered by the window's sets outside the budget */
     const L=D.logs.filter(l=>l.vs&&!l.bl),ends=[...new Set(L.map(l=>l.d))].sort();let pk=0,cov=0;
     ends.forEach(d=>{const i=day(d),win=L.filter(l=>{const x=day(l.d);return x>i-7&&x<=i;}),lim=r.lim[d];if(!lim)return;
@@ -48,19 +50,20 @@ function check(html,only){const out={avg:[],peak:[],leg:[],fav:[]},table=[];
     const st=r.ses.filter(e=>PK.STRU.includes(e.id)),mins=st.map(e=>e.min);
     row.mean=Math.round(mins.reduce((a,b)=>a+b,0)/mins.length);row.min=Math.min(...mins);row.max=Math.max(...mins);row.units=st.length;row.weeks=tw.length;row.pk=pk;row.cov=cov;
     table.push(row);});
-  return {out,table};}
+  return {out,table,one};}
 const R0=check(HTML);
 rep.push('| Profile | pull | push | legs | hinge | core | mean min | shortest | longest | units | weeks | over, covered | over, not covered |');
 rep.push('|---|---|---|---|---|---|---|---|---|---|---|---|---|');
 R0.table.forEach(r=>rep.push('| '+r.n+' | '+PK.V.map(q=>r.avg[q]+' / '+r.lo[q]).join(' | ')+' | '+r.mean+' | '+r.min+' | '+r.max+' | '+r.units+' | '+r.weeks+' | '+r.cov+' | '+r.pk+' |'));
 rep.push('(weekly average of the training weeks / band lower limit; deload weeks left out; 7-day sums over the band upper limit)');
+rep.push('weeks with fewer than two strength sessions (stone 3 does not apply): '+(R0.one.length?R0.one.join('; '):'none'));
 Object.keys(R0.out).forEach(q=>R0.out[q].forEach(issue));
 /* mutations: each stone must see its own break */
 const MUT=[
   ['avg','share a third','out[p]=Math.floor(Math.ceil(rest/n)*f);','out[p]=Math.floor(Math.ceil(rest/n)*f/3);',['Captain']],
   ['peak','share ignores the 6 days','var rest=Math.max(0,vBand(p)[1]-u[p])','var rest=vBand(p)[1]',['Captain']],
   ['leg','no leg priority','if(sh._leg&&legU.length){','if(false){',['Captain','Runner']],
-  ['fav','Always include is budget work','function bbFixed(b){return b.warm||b.cool||b.add||b.trial||b.gx||b.skill||b.mu||b.hsb||b.lng||b.rehab||b.fav;}\nfunction bbKeep(it){return it.gx||it.test||it.fp||isFavIt(it);}','function bbFixed(b){return b.warm||b.cool||b.add||b.trial||b.gx||b.skill||b.mu||b.hsb||b.lng||b.rehab;}\nfunction bbKeep(it){return it.gx||it.test||it.fp;}',['PartnerG']]];
+  ['fav','Always include is budget work','function bbFixed(b){return b.warm||b.cool||b.add||b.trial||b.gx||b.skill||b.mu||b.hsb||b.lng||b.rehab||b.fav;}\nfunction bbKeep(it){return it.gx||it.test||it.fp||it.anc||isFavIt(it);}','function bbFixed(b){return b.warm||b.cool||b.add||b.trial||b.gx||b.skill||b.mu||b.hsb||b.lng||b.rehab;}\nfunction bbKeep(it){return it.gx||it.test||it.fp||it.anc;}',['PartnerG']]];
 MUT.forEach(([st,name,from,to,who])=>{const h=TB.mutate(HTML,from,to);if(!h){issue('mutation "'+name+'": text not found');return;}
   const m=check(h,who).out[st];rep.push('mutation "'+name+'" ('+st+'): '+m.length+' finding(s)'+(m[0]?' – '+m[0]:''));if(!m.length)issue('mutation "'+name+'" stays green (stone '+st+')');});
 rep.forEach(r=>console.log(r));

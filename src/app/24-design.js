@@ -51,11 +51,15 @@ function dayShare(id,c){var t=vsZero();
 /* A-114: the bottom-up build of a band unit (KA/KB/KC/CH/HO). Units: an exercise of a set-by-set block, a circuit (its
    rounds), an exercise of the emphasis block (each its own sets), a block of pattern-free work (2 sets). Kept as they are
    and counted: warm-up, cool-down, Always include, goal anchor, skill/muscle-up/handstand/long skill blocks, the trial,
-   tests, fixed load items, rehab, additions. A unit only comes in while every pattern it trains has the sets left. */
+   tests, fixed load items, rehab, additions. D-21 (Captain 05.12.2026): the emphasis anchor stands outside the budget like
+   Always include – in every session whose emphasis block carries it, with its own sets (at least 2), counted in the week.
+   A unit only comes in while every pattern it trains has the sets left. */
 function bbFixed(b){return b.warm||b.cool||b.add||b.trial||b.gx||b.skill||b.mu||b.hsb||b.lng||b.rehab||b.fav;}
-function bbKeep(it){return it.gx||it.test||it.fp||isFavIt(it);}
+function bbKeep(it){return it.gx||it.test||it.fp||it.anc||isFavIt(it);}
 function bbWork(it){return it.k&&!it.f&&!it.iso&&!it.test&&!it.fp&&!it.gx&&curVar(it,LOC())>=0;}
 function budgetBuild(X){var s=X.s,c=X.c,id=X.id,est=X.est,sh=X.share=dayShare(id,c),U=[],B=[],ab0=s.ab;
+  /* D-21: the anchor keeps its own sets (the block's rounds as planned, at least 2) */
+  var ANC=[];s.blocks.forEach(function(b){if(b.lowb&&!bbFixed(b))b.items.forEach(function(it){if(it.anc&&curVar(it,LOC())>=0){it.ts=Math.max(2,setsOf(it,b,c,id));ANC.push({b:b,it:it});}});});
   s.blocks.forEach(function(b,bi){if(bbFixed(b))return;var all=b.items.slice(),keep=all.filter(bbKeep),pw=all.filter(function(it){return !bbKeep(it)&&bbWork(it)&&itPat(it);});
     var pr=b.acc?4:(b.legs?1:(b.p>=3?3:(b.p===2?2:1)));B.push({b:b,all:all,keep:keep,on:keep.length>0});
     var bx=B[B.length-1];
@@ -122,6 +126,7 @@ function budgetBuild(X){var s=X.s,c=X.c,id=X.id,est=X.est,sh=X.share=dayShare(id
   /* pattern-free work (shoulder care, forearms, prehab, calves …) comes in last, with 2 sets, while there is time */
   U.forEach(function(u){if(u.free)floor(u);});
   B.forEach(function(x){if(x.b.rounds&&!x.b.lowb&&x.b.tr==null)x.b.tr=2;if(!x.b.rounds)x.b.items.forEach(function(it){if(bbWork(it)&&it.ts==null&&!U.some(function(u){return u.pool.indexOf(it)>=0;}))it.ts=2;});});
+  ANC.forEach(function(a){if(a.b.items.indexOf(a.it)>=0)a.b.tr=Math.max(a.b.tr||0,a.it.ts);});
   s.blocks=s.blocks.filter(function(b){return bbFixed(b)||b.items.length;});
   ["legs","hinge"].forEach(function(p){var v0=used()[p];if(v0>s.share[p])s.share[p]=v0;});
   /* one line per session: the pattern with the most sets today and where its week stands */
