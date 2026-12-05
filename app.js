@@ -1791,7 +1791,7 @@ function accRange(it,a){var v=curVar(it,LOC());if(v<0||!wOn(it,v)||it.hi-it.lo<2
 /* applied in S() after the filters and before design(): design() and the band then keep the 90 min cap and the band limits */
 function accApply(s,id,c){var a=c&&c.acc;if(!a||a==="base"||!BANDIDS[id]||c.cyc>5||gTaper(TODAY))return;s.acc=a;
   /* A-112: an accent block changes the rep range (accRange) and the rests only – no extra set or round, no secondary cut,
-     no band shift, no long skill form; the sets stay with the band (bandFit) */
+     no band shift, no long skill form; the sets stay with the budget build */
   s.blocks.forEach(function(b){
     if(a==="str"){
       if(b.ser){b.ancR=180;b.items=b.items.map(function(it){return it.anc?accRange(it,a):it;});b.info+=" · strength block: anchor heavier with 3 min rest";return;}
@@ -2027,23 +2027,15 @@ function recTrain(s,loc,noKick){
   if(best&&best[1]>=3) return {id:best[0],why:(h.ranToday&&best[0]!=="KA"?"Already ran today, so no "+NAMES.KA+" today. ":"")+NAMES[best[0]]+" "+ago(best[1])+"."};
   return {id:selSk().length?"SK":"RS",why:"Strength sessions were done recently. Today "+(selSk().length?"technique.":"mobility.")};
 }
-/* ===== P-5 volume: direct working sets per movement pattern (l.vs) and a set band per pattern and 7 days. =====
-   Same counting as legSets (F/T/I items never count). Old logs without vs use an estimate per session type; logged past
-   days (bl) carry no exercise values and never count. rounds() takes the high count when every pattern of the block is
-   under its band and the low one when one is over it; else the old rule. design() keeps the 60–90 min frame. */
+/* ===== Volume: working sets per movement pattern (l.vs) and a set band per pattern and training week (D-19, D-22). =====
+   F/T/I items never count. Logs without vs use an estimate per session type; logged past days (bl) carry no exercise
+   values and never count. */
 var VPAT=["pull","push","legs","hinge","core"];
 var VSEST={KA:{pull:8,push:8,core:3},KB:{pull:8,push:8,core:3},KC:{legs:9,hinge:3,pull:6,core:3},CH:{pull:6,push:4,legs:4},HO:{pull:6,push:6,legs:6,core:3},DL:{pull:4,push:4},TE:{pull:2,push:2}};
 /* Pattern per item key (patKey, so gym, home, Field kit "mx_" and favourite "fav_" copies share it). Arms, shoulder care,
-   forearms, mobility and skill holds count for no pattern. Leg keys match LEGK. */
-/* A-026: hip abduction (abductor machine, banded abduction, side-lying leg raises, fire hydrants: key g_ab) is leg
-   accessory and counts for no pattern, like the running prehab abduction c_gm; it is no hip hinge. Logs written since
-   carry vm = VMAP. */
-/* A-027 mapping (doctrine): hip extension = hinge (x_be bench, a_hyp); knee flexion (leg curl, Nordic curl) = legs (A-064: hinge);
-   by variant: b_jump (swing hinge, jumps legs), x_be (home variants superman holds and bird dog core), u_cur (only chin-up
-   negatives pull), u_tri push. Calf raises (c_calf) and hip abduction (g_ab) are leg accessory without a pattern and do not
-   count for legs + hinge ≥ 10 or the 6 leg sets of a leg session. The Core Blitz counts for core (rounds / 2 sets), fixed
-   items with real load by their pattern (it.fp, it.fv sets: one set per started 10 reps of the dose).
-   Logs carry vm = VMAP (4). */
+   forearms, mobility, skill holds, calf raises and hip abduction count for no pattern. Hip extension and knee flexion are
+   hinge [Q68][Q69]; some variants move to another pattern than their key (PATN). The Core Blitz counts for core (rounds / 2
+   sets), fixed items with real load by their pattern (it.fp, it.fv sets). Logs carry vm = VMAP. */
 var VMAP=4;
 var PATK=(function(){var m={},t={pull:"a2_com a2_row a2_wpu a_expu a_lat a_row b2_lr b2_sw b_er b_fr b_neg c_pu ch_row fl_pull gl_pull h_pull mu_neg mu_pro u_row r_ur1 r_ur2 y_bor y_smr y_apm y_wch y_chu z_mhr",
   push:"z_ibp z_dfl z_lhf z_arn z_tkb z_kcp y_bp y_cgb y_ohp y_idp y_cfly y_fepu y_cot y_sip y_fly a2_dtp a2_fl a2_ww a_pike a_sbd b2_am b2_dl b2_dp b2_tr b_pk b_pu c_dip ch_push gl_dip gl_push h_dip h_pike h_pu pl_pu u_sh u_tri",
@@ -2096,9 +2088,8 @@ function tiredCut(s,c,id){var ch=false;
   return ch;}
 var FUNX=[["abd",/abduct|band walks?|fire hydrants?|side-lying leg raises|clamshells?/i],["add",/adduct|copenhagen/i],["rear",/reverse fl|rear delt|pull-aparts?|t-raises?/i],["fp",/face pulls?/i],["lat",/lateral raises?/i],["tib",/tibialis|shin/i],["sa",/serratus|scapula push-ups plus/i]];
 function funOf(n){for(var i=0;i<FUNX.length;i++)if(FUNX[i][1].test(n))return FUNX[i][0];return "";}
-/* A-059: no exercise and no function twice in a session (outside warm-up/cool-down): every step that brings an exercise in
-   (band swap, emphasis swap, the under-60 fill, the emphasis extra, the goal swap) asks sesHas first; skip = the item it
-   replaces. Without a valid replacement the step does not happen. */
+/* No exercise and no function twice in a session (outside warm-up/cool-down): every step that brings an exercise in (the
+   extras of the budget build, Swap, Train together) asks sesHas first; skip = the item it replaces. */
 function sesHas(s,m,skip){var loc=LOC(),q=curVar(m,loc);if(q<0)return false;var n=m.opts[q].n,f=funOf(n),pk=m.k?patKey(m.k):"";
   return s.blocks.some(function(b){if(b.warm||b.cool)return false;return b.items.some(function(it){if(it===m||it===skip||it.gone)return false;var v=curVar(it,loc);if(v<0)return false;var nn=it.opts[v].n;
     return nn===n||(f&&funOf(nn)===f)||(pk&&it.k&&patKey(it.k)===pk);});});}
@@ -2110,7 +2101,7 @@ function sesHas(s,m,skip){var loc=LOC(),q=curVar(m,loc);if(q<0)return false;var 
      the test item goes (it.tsg). A fixed or hold slot cannot carry a test: there the other slot gives way.
    - Otherwise the later slot gives way (an anchor, goal anchor, favourite or test never does; then the other one): another
      form of the same item nearest in its list (it.fx, it.ddv, progression stays at its own key), else for a progression
-     item a catalogue exercise of the same group (it.ddx), else it goes (it.gone, it.ddg) and design() fills the time. */
+     item a catalogue exercise of the same group (it.ddx), else it goes (it.gone, it.ddg). */
 function dupWhy(a,b,loc){var va=curVar(a,loc),vb=curVar(b,loc);if(va<0||vb<0)return "";var na=a.opts[va].n,nb=b.opts[vb].n;if(na===nb)return "name";
   var f=funOf(na);if(f&&f===funOf(nb))return "fun";if(a.k&&b.k&&patKey(a.k)===patKey(b.k))return "key";return "";}
 function ddFix(it,b){return !!(it.anc||it.gx||it.test||it.add||b.fav||isFavIt(it));}

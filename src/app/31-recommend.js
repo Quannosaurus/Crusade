@@ -50,7 +50,7 @@ function accRange(it,a){var v=curVar(it,LOC());if(v<0||!wOn(it,v)||it.hi-it.lo<2
 /* applied in S() after the filters and before design(): design() and the band then keep the 90 min cap and the band limits */
 function accApply(s,id,c){var a=c&&c.acc;if(!a||a==="base"||!BANDIDS[id]||c.cyc>5||gTaper(TODAY))return;s.acc=a;
   /* A-112: an accent block changes the rep range (accRange) and the rests only – no extra set or round, no secondary cut,
-     no band shift, no long skill form; the sets stay with the band (bandFit) */
+     no band shift, no long skill form; the sets stay with the budget build */
   s.blocks.forEach(function(b){
     if(a==="str"){
       if(b.ser){b.ancR=180;b.items=b.items.map(function(it){return it.anc?accRange(it,a):it;});b.info+=" · strength block: anchor heavier with 3 min rest";return;}

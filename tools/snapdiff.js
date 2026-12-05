@@ -113,7 +113,7 @@ const H=s=>crypto.createHash('sha1').update(s).digest('hex').slice(0,12);
 async function makeStates(html,weeks,names){names=names||PROFILES;const START=addD(END,-weeks*7+1);const res=[];
   for(let i=0;i<names.length;i++){const n=names[i];const p=PROF.find(x=>x.n===n);const {k,dom}=boot(html,START);const D=k.D();
     Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-    Object.assign(D,{kickDays:(p.kick||[]).slice(),loc:'g',onb:true,seenFocus:true,seenFav:true,favP:true,logs:[],start:START,startP:p.startP||D.startP,short:false,fav:(p.fav||[]).slice()});
+    Object.assign(D,{kickDays:(p.kick||[]).slice(),loc:'g',onb:true,seenFocus:true,seenFav:true,favP:true,logs:[],start:START,startP:p.startP||D.startP,fav:(p.fav||[]).slice()});
     Object.keys(D.home).forEach(q=>D.home[q]=true);
     longSim(k,weeks*7,START,'prog',7+i,null,{w0:()=>20});k.today(END);const raw=JSON.stringify(D);free(dom);await tick();res.push({n,raw});}
   return res;}

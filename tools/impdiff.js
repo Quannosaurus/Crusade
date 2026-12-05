@@ -37,7 +37,7 @@ function enrich(k,D,pi){const d=END,last=(id)=>{for(let i=D.logs.length-1;i>=0;i
 async function makeBackups(html,weeks){const out=[];
   for(let i=0;i<PROFILES.length;i++){const n=PROFILES[i],p=PROF.find(x=>x.n===n),START=addD(END,-weeks*7+1);const {k,dom}=boot(html,START);let D=k.D();
     Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-    Object.assign(D,{kickDays:(p.kick||[]).slice(),loc:'g',onb:true,seenFocus:true,seenFav:true,favP:true,logs:[],start:START,startP:p.startP||D.startP,short:false,fav:(p.fav||[]).slice()});
+    Object.assign(D,{kickDays:(p.kick||[]).slice(),loc:'g',onb:true,seenFocus:true,seenFav:true,favP:true,logs:[],start:START,startP:p.startP||D.startP,fav:(p.fav||[]).slice()});
     Object.keys(D.home).forEach(q=>D.home[q]=true);
     longSim(k,weeks*7,START,'prog',7+i,null,{w0:()=>20});k.today(END);D=k.D();enrich(k,D,i);out.push({n,text:k.bkJSON(),raw:J(D)});free(dom);await tick();}
   return out;}

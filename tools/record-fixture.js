@@ -14,7 +14,7 @@ const html=fs.readFileSync(path.join(R,'.build/index.html'),'utf8').replace(/<li
 const START='2026-09-21',DAYS=42,check=process.argv.includes('--check');
 function boot(){const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://x.test/'});const w=dom.window;w.scrollTo=()=>{};w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return w.__kz;}
 function setup(k,p){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:START,short:false,fav:(p.fav||[]).slice()});k.today(START);}
+  Object.assign(D,{kickDays:p.kick,loc:'g',onb:true,seenFocus:true,seenFav:true,logs:[],start:START,fav:(p.fav||[]).slice()});k.today(START);}
 // "KA Block:ex,ex|Block:ex ~79" → {id, ex:[…] in order, min}
 function parse(x){x=x||'';const sp=x.indexOf(' ');const id=sp<0?x:x.slice(0,sp),rest=sp<0?'':x.slice(sp+1);const m=rest.match(/^(.*) ~(\d+)$/);const body=m?m[1]:rest;
   const ex=body?body.split('|').reduce((a,b)=>{const i=b.indexOf(':');return a.concat(b.slice(i+1).split(',').filter(Boolean));},[]):[];return {id,ex,min:m?+m[2]:null,body};}

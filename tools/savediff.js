@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* savediff (A-105): proves that a refactoring of saveTrain changes nothing it stores.
    Two builds simulate the same weeks per profile (Captain, Partner lower, Partner glutes, Runner): every day follows recAll
-   and every strength day is logged through saveTrain; on a fixed rota of days the situation changes (Tired, Limited time,
+   and every strength day is logged through saveTrain; on a fixed rota of days the situation changes (Tired,
    Field kit, gym profile, home, pain, Never, additions, focus choice, Express, Train together read from its own code,
    weight per set, bar lifts, Hold). After every log the whole state (`D`), the stored text and the new entry are compared.
    usage: node tools/savediff.js <base-commit> | --html <a> <b>  [--weeks n] [--json file]
@@ -26,7 +26,6 @@ function rng(seed){let x=seed>>>0||1;return()=>{x^=x<<13;x>>>=0;x^=x>>17;x>>>=0;
 function rota(k,D,dy,i,pi){
   D.opt=D.opt||{};D.opt.ready=true;D.opt.tg=true;D.opt.rest=false;
   D.loc=(i%29>=10&&i%29<=12)?'h':'g';
-  D.short=(i%23===3);
   D.hold=(i>=60&&i<66)?{str:true,run:false,sk:false}:{str:false,run:false,sk:false};
   D.pain=(i%31>=14&&i%31<=16)?{k:true,s:true}:((i%37>=20&&i%37<=21)?{b:true,w:true}:{});
   D.never=(i%26>=5&&i%26<=7)?['Push-ups','Goblet squat','Pull-ups','Barbell back squat']:[];
@@ -45,10 +44,10 @@ async function scenario(html,pname,weeks){
   const START=addD(END,-weeks*7+1),p=PROF.find(x=>x.n===pname),pi=PROFILES.indexOf(pname),rnd=rng(11+pi);
   const {k,dom}=boot(html,START);let D=k.D();
   Object.assign(D.profile,p.prof);D.focus=p.focus;D.emph=p.emph;D.skills=Object.assign({hs:false,mu:false,ls:false,fl:false,pl:false},p.skills);
-  Object.assign(D,{kickDays:(p.kick||[]).slice(),loc:'g',onb:true,seenFocus:true,seenFav:true,favP:true,logs:[],start:START,startP:p.startP||D.startP,short:false,fav:(p.fav||[]).slice()});
+  Object.assign(D,{kickDays:(p.kick||[]).slice(),loc:'g',onb:true,seenFocus:true,seenFav:true,favP:true,logs:[],start:START,startP:p.startP||D.startP,fav:(p.fav||[]).slice()});
   Object.keys(D.home).forEach(q=>D.home[q]=true);
   D=k.D();if(pi===2&&k.setGoal){k.setGoal('ht');k.D().goal.v=999;}if(pi===1&&k.setGoal){k.setGoal('sq');k.D().goal.v=999;}D=k.D();
-  const rows=[],cov={days:0,tired:0,kit:0,gym:0,ws:0,tg:0,ex:0,ch:0,te:0,cb:0,gyx:0,tsv:0,pain:0,never:0,add:0,fo:0,home:0,short:0,hold:0,lad:0,bar:0,logs:0},errs=[];
+  const rows=[],cov={days:0,tired:0,kit:0,gym:0,ws:0,tg:0,ex:0,ch:0,te:0,cb:0,gyx:0,tsv:0,pain:0,never:0,add:0,fo:0,home:0,hold:0,lad:0,bar:0,logs:0},errs=[];
   const days=weeks*7;
   for(let i=0;i<days;i++){const s=addD(START,i);k.today(s);D=k.D();const dy=k.day();
     rota(k,D,dy,i,pi);
@@ -63,7 +62,7 @@ async function scenario(html,pname,weeks){
       if(i%19===7&&k.tgMake&&k.tgParse&&['KA','KB','KC','HO','CH','SK'].indexOf(r.id)>=0){const c0=k.S(r.id,k.ctx(s));const code=k.tgMake(r.id,c0).code;const q=k.tgParse(code);if(q.ok)dy.tg=q.ok;}
       const id=k.trainId(dy).id,c=k.ctx(s),S=k.S(id,c),loc=k.LOC();
       if(S.ab&&i%3!==0)dy.done['abs-T']=true;
-      S.blocks.forEach((b,bi)=>{if(D.short&&b.p>1)return;const bix=b.bi!=null?b.bi:bi;b.items.forEach((it,ii)=>{if(it.gone)return;const v=k.curVar(it,loc);if(v<0)return;const key=id+'-'+bix+'-'+ii;
+      S.blocks.forEach((b,bi)=>{const bix=b.bi!=null?b.bi:bi;b.items.forEach((it,ii)=>{if(it.gone)return;const v=k.curVar(it,loc);if(v<0)return;const key=id+'-'+bix+'-'+ii;
         if((i+ii)%11!==0)dy.done[key]=true;
         if(it.f)return;const n=k.setsOf(it,b,c,id);
         if(it.iso){dy.inp[key]={s:Array(Math.min(n,3)).fill(String(10+(i%7)+Math.floor(rnd()*4)))};return;}
@@ -79,7 +78,7 @@ async function scenario(html,pname,weeks){
       const fl={kit:!!dy.kit,add:!!dy.add,fo:!!dy.fo,tg:!!dy.tg},n0=D.logs.length;k.saveTrain();D=k.D();
       const log=D.logs[D.logs.length-1];const ls=w=>{try{return k.__ls?k.__ls():null;}catch(e){return null;}};
       if(D.logs.length>n0){cov.logs++;if(log.rd===3)cov.tired++;if(log.ws)cov.ws++;if(log.tg)cov.tg++;if(log.id==='EX')cov.ex++;if(log.id==='CH')cov.ch++;if(log.id==='TE')cov.te++;if(log.cb)cov.cb++;if(log.gw)cov.gym++;}
-      if(fl.kit)cov.kit++;if(D.gyms)cov.gym++;if(D.pain&&Object.keys(D.pain).length)cov.pain++;if(D.never&&D.never.length)cov.never++;if(fl.add)cov.add++;if(fl.fo)cov.fo++;if(D.loc==='h')cov.home++;if(D.short)cov.short++;if(D.hold&&D.hold.str)cov.hold++;
+      if(fl.kit)cov.kit++;if(D.gyms)cov.gym++;if(D.pain&&Object.keys(D.pain).length)cov.pain++;if(D.never&&D.never.length)cov.never++;if(fl.add)cov.add++;if(fl.fo)cov.fo++;if(D.loc==='h')cov.home++;if(D.hold&&D.hold.str)cov.hold++;
       if(gyx)cov.gyx++;if(tsv)cov.tsv++;if(bar)cov.bar++;cov.lad+=Object.keys(D.ex).filter(q=>D.ex[q].lad).length?1:0;cov.days++;
       rows.push([pname+'|'+s+'|'+id,J(D),J(log)]);
     }catch(e){errs.push(pname+'|'+s+'|'+(e&&e.message||e));rows.push([pname+'|'+s+'|ERR',String(e&&e.message||e),'']);}
@@ -96,7 +95,7 @@ function compare(A,B){const diffs=[];let n=0;const mb=new Map(B.map(r=>[r[0],r])
     if(rb){try{where=rb[1]!==ra[1]?'state'+firstDiff(JSON.parse(ra[1]),JSON.parse(rb[1])):'log'+firstDiff(JSON.parse(ra[2]),JSON.parse(rb[2]));}catch(e){where=String(ra[1]).slice(0,60)+' ≠ '+String(rb[1]).slice(0,60);}}
     diffs.push({key:ra[0],where});});
   if(B.length!==A.length)diffs.push({key:'count',where:A.length+' ≠ '+B.length});return {n,diffs};}
-const NEED={gyx:3,tsv:1,bar:3,logs:200,tired:5,ws:5,tg:4,ex:5,ch:5,te:2,cb:0,kit:10,gym:5,pain:10,never:10,add:5,fo:5,home:5,short:5,hold:5};
+const NEED={gyx:3,tsv:1,bar:3,logs:200,tired:5,ws:5,tg:4,ex:5,ch:5,te:2,cb:0,kit:10,gym:5,pain:10,never:10,add:5,fo:5,home:5,hold:5};
 async function run(fileA,fileB,o){o=o||{};const t0=Date.now(),weeks=o.weeks||20;
   const [a,b]=[await runBuild(fileA,weeks),await runBuild(fileB,weeks)];
   const c=compare(a.rows,b.rows);const thin=Object.keys(NEED).filter(q=>(a.cov[q]||0)<NEED[q]);
