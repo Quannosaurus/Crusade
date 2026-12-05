@@ -64,7 +64,7 @@ function itemHTML(it,id,dy,loc,b,c,sid,last){
   var isFav=(D.fav||[]).indexOf(o.n)>=0,pl=!it.f&&!it.test&&!it.iso;
   var hv=b&&(b.warm||b.cool||b.rehab)?-1:harderVar(it,v,loc),hvq=D._hvc===id+"|"+hv,
     hvb=hv>=0&&!(g&&g.top&&!wOn(it,v)&&nextVar(it,v,loc)===hv)?'<button type="button" class="lnk hv'+(hvq?" on":"")+'" data-a="harder" data-id="'+id+'" data-v="'+hv+'">'+(hvq?"Sure? Tap again: ":"↑ I can do this already · ")+esc(it.opts[hv].n)+'</button>':'';
-  var mn=hvb+(pl&&!it.kx?'<button type="button" class="lnk fv'+(isFav?" on":"")+'" data-a="fav" data-n="'+esc(o.n)+'" aria-pressed="'+isFav+'">'+(isFav?"★ Favourite":"☆ Favourite")+'</button>':'')+
+  var mn=hvb+(pl&&!it.kx?'<button type="button" class="lnk fv'+(isFav?" on":"")+'" data-a="fav" data-n="'+esc(o.n)+'" aria-pressed="'+isFav+'">'+(isFav?"★ Always include":"☆ Always include")+'</button>':'')+
     (it.add?'<button type="button" class="lnk" data-a="addrm" data-id="'+id+'">✕ Remove</button>':'<button type="button" class="lnk" data-a="skip" data-id="'+id+'">Skip</button>'+((pl&&!(b&&(b.rehab||b.warm||b.cool)))||(b&&b.warm&&warmNv(it,v,loc))?'<button type="button" class="lnk nv" data-a="never" data-n="'+esc(o.n)+'">⊘ Never suggest</button>':''))+gymNH(it,o,id,loc);
   h+='<div class="acts">'+(it.f?holdBtn(tg):'')+((it.swa||a).length>1?'<button type="button" class="lnk" data-a="chg" data-id="'+id+'">⇄ Swap</button>':'')+'<details class="mnu"><summary aria-label="More actions for '+esc(o.n)+'">⋯</summary><div class="mnub">'+mn+'</div></details></div>';
   return h+'</div></div>';
@@ -98,7 +98,7 @@ function rounds(b,c,id){
   /* A session at the limit last time stays a hard limit; A-112: Express is the way for little time; level and cycle week give way to the band (P-5). */
   /* A-041: the stand of the block's own axis (upper or lower), not one overall level. */
   var st=lvl(),rd=rdDay(),lim=(last&&(last.rpe||0)>=10)||cbInfo(TODAY).low,base=(c.cyc<=2||lim||st===0)?b.rounds[0]:b.rounds[1];
-  if(lim||b.rounds[0]===b.rounds[1]||b.vb0)return base;
+  if(lim||b.rounds[0]===b.rounds[1])return base;
   /* A-025 (concept 5.3): at stand 0 the band may only lower, never raise. */
   var vb=volBias(b);if(rd===3)return base;
   return vb>0&&st>0?b.rounds[1]:(vb<0?b.rounds[0]:base);

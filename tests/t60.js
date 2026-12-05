@@ -36,7 +36,8 @@ function pick(k,id){const c=k.ctx(k.today()),s=k.S(id,c);let wi=null,bw=null,iso
   const g=k.target(wi.it,wi.v);const D2=JSON.parse(JSON.stringify(D.ex[kw]));delete D2.s;const save=D.ex[kw];D.ex[kw]=D2;const g0=k.target(wi.it,wi.v);D.ex[kw]=save;
   if(g.r!==g0.r||g.w!==g0.w)issue('target differs with per-set values: '+JSON.stringify([g.r,g.w])+' vs '+JSON.stringify([g0.r,g0.w]));
   // stall: a session with the same weakest set (other sets higher) counts as stall like before (best set would not)
-  for(let i=0;i<1;i++){k.today('2026-11-'+(20+i*2));const y=k.day();y.fin={rpe:7};let q=null;['KA','KB','KC'].some(id=>{const c=k.ctx(k.today()),S=k.S(id,c);S.blocks.forEach((bb,bi0)=>{const bi=bb.bi!=null?bb.bi:bi0;bb.items.forEach((it,ii)=>{if(!q&&it.k===wi.it.k&&k.curVar(it,'g')===wi.v)q={key:id+'-'+bi+'-'+ii,id};});});return !!q;});if(!q){issue('item gone on day '+i);break;}y.pick=q.id;y.inp[q.key]={s:['9','8','5'],w:'20'};y.done[q.key]=true;k.saveTrain();}
+  /* A-114: the week's sets decide whether the exercise is in today's session – the first day of the next ten that holds it */
+  for(let i=0,f=0;i<10&&!f;i++){k.today('2026-11-'+(20+i));const y=k.day();y.fin={rpe:7};let q=null;['KA','KB','KC'].some(id=>{const c=k.ctx(k.today()),S=k.S(id,c);S.blocks.forEach((bb,bi0)=>{const bi=bb.bi!=null?bb.bi:bi0;bb.items.forEach((it,ii)=>{if(!q&&it.k===wi.it.k&&k.curVar(it,'g')===wi.v)q={key:id+'-'+bi+'-'+ii,id};});});return !!q;});if(!q){if(i===9)issue('item not in any session of ten days');continue;}f=1;y.pick=q.id;y.inp[q.key]={s:['9','8','5'],w:'20'};y.done[q.key]=true;k.saveTrain();}
   if((D.ex[kw].stall||0)!==1||D.ex[kw].r!==5)issue('stall not counted on the weakest set: '+JSON.stringify(D.ex[kw]));}}
 // 2 old entries without per-set values keep the old line; a single set shows the old form
 {const {k,d}=boot();const D=setup(k);const {wi}=pick(k,'KA');

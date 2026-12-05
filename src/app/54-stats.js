@@ -252,13 +252,13 @@ function vFavs(){
     '<details class="howit"'+(first?" open":"")+'><summary>How it works</summary><ol class="why">'+
       '<li><b>Emphasis</b> adds an extra block to every strength session, for the area you want to grow.</li>'+
       '<li><b>⚓ '+esc(W("anchor"))+'</b> (Legs & glutes, Glutes): each session keeps one fixed main exercise week after week, so its weight and reps can climb. The second exercise rotates.</li>'+
-      '<li><b>Tap an exercise to star it ★.</b> Starred exercises are in every strength session, in the block “★ Your favourites”.</li>'+
+      '<li><b>Tap an exercise to star it ★ – Always include.</b> Starred exercises are in every strength session, in the block “★ Always include”, with their own sets; they are never cut and count into the week\'s sets.</li>'+
       '<li>Already in today\'s session? Then your starred variant is used there, nothing doubles up.</li>'+
       '<li>More than 4 stars? Each session takes 4 and they take turns.</li>'+
       '<li>At home only what works with your equipment shows up. Exercises marked <span class="gt">Gym</span> wait for the gym.</li>'+
-      '<li>During training you can also star any exercise with “☆ Favourite”. Tap a star again to remove it.</li></ol></details></div>'+
+      '<li>During training you can also star any exercise with “☆ Always include”. Tap a star again to remove it.</li></ol></details></div>'+
     '<div class="sec">'+emphHTML("f")+'</div>'+
-    '<div class="sec"><h3>★ Your favourites <span class="muted">('+favs.length+')</span></h3>'+
+    '<div class="sec"><h3>★ Always include <span class="muted">('+favs.length+')</span></h3>'+
       (favs.length?'<div class="fvlist">'+favs.map(function(n){var c=cat[n];return favRow(c?c.it.opts[c.v]:{n:n,req:""});}).join("")+'</div>':'<p class="muted">Nothing starred yet. Pick below, for example kickbacks or hip thrusts.</p>')+'</div>'+
     '<div class="sec"><h3>Pick exercises</h3><label class="lab" for="favq">Search</label><input type="search" id="favq" placeholder="e.g. kickback, curl, plank" value="'+esc(D._favq||"")+'" autocomplete="off">'+
       favGroups().map(function(g,gi){var q=(D._favq||"").toLowerCase(),rows=g[1].filter(function(o){return favs.indexOf(o.n)<0;});if(!rows.length)return "";var vis=rows.filter(function(o){return !q||o.n.toLowerCase().indexOf(q)>=0;}).length;if(!vis)return '<details class="fvg hid"><summary>'+esc(g[0])+'</summary><div class="fvlist">'+rows.map(favRow).join("")+'</div></details>';return '<details class="fvg"'+(gi<1||D._favq?" open":"")+'><summary>'+esc(g[0])+' <span class="muted fvc">'+vis+'</span></summary><div class="fvlist">'+rows.map(favRow).join("")+'</div></details>';}).join("")+

@@ -35,7 +35,7 @@ if(!A.$('.hint'))issue('Zirkel-Hinweis fehlt');
 let inputs=A.$$('input[data-set]');console.log('Satz-Kästchen gesamt:',inputs.length);
 const ex=A.$$('input[data-set]').filter(i=>/Explosive pull-ups/.test(i.closest('.exb').textContent));
 console.log('Explosive Klimmzüge Kästchen:',ex.length);
-if(ex.length<3)issue('Zu wenige Satz-Kästchen im Zirkel');
+if(ex.length<2)issue('Zu wenige Satz-Kästchen im Zirkel');/* A-114: a circuit starts at 2 rounds from the week's budget */
 // rest timer: first exercise in circuit should NOT start timer; last exercise should
 A.set(ex[0],'5');const c1=A.$('#clock').classList.contains('run');
 if(c1)issue('Timer startet im Zirkel schon nach der ersten Übung');

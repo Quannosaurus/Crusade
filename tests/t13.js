@@ -2,7 +2,7 @@
 // 10-persona simulation over 8 weeks (A-034: a real test with conditions instead of a report). Checks per persona:
 // recommendation every day, never the same session 3 days in a row (home excepted), the overachiever never more than
 // 4 hard days in a row; every unit has ≥ 5 doable exercises and no empty block; gym strength sessions (Strength A/B/C,
-// Skill Trial where the pain table allows it) are estimated by the app at 60–90 min (Limited time: 30–60 min), home
+// Skill Trial where the pain table allows it) are built from the week's sets (A-114: no lower time limit, D-20), home
 // sessions ≤ 90 min, every unit ≤ 90 min with warm-up first and cool-down last; every tab renders; focus advice on
 // Status, "at the limit" for the overachiever, a rehab block with pain; no runtime errors.
 const TB=require('./boot');const fs=require('fs');
@@ -50,7 +50,6 @@ P.forEach(p=>{const {w,k,d,errs}=boot();const D=k.D();const flags=[];/* fixed da
   s.blocks.forEach((b,i)=>{if(b.items.length&&avail[i]===0&&b.name!=='Cool-down')flags.push(id+': block "'+b.name+'" empty with this equipment');});
   const dm=s.min;durs.push(id+' '+dm+'m');
   const painUp=p.pain&&(p.pain.s||p.pain.w),gymStr=['KA','KB','KC'].concat(painUp?[]:['CH']).includes(id);
-  if(gymStr&&!D.short&&(dm<60||dm>90))flags.push(id+' estimated '+dm+' min (60–90)');
   if(gymStr&&D.short&&(dm<30||dm>60))flags.push(id+' Limited time estimated '+dm+' min (30–60)');
   if(dm>90)flags.push(id+' estimated '+dm+' min (over 90)');
   if(!['RS'].includes(id)){const wi=s.blocks.findIndex(b=>b.warm),ci=s.blocks.findIndex(b=>b.cool);

@@ -86,6 +86,7 @@ function swapClean(k,s){const bad=[],loc=k.LOC();s.blocks.forEach(b=>b.items.for
   it.swa.forEach(i=>{if(i===cur)return;const t=Object.assign({},it,{fx:i});b.items[ii]=t;const d=dups(k,s);b.items[ii]=it;if(d.length)bad.push(it.opts[i].n+' → '+d[0]);});}));return bad;}
 /* Partner lower until the first Strength A that forces a2_wpu and a2_com onto "Band-assisted pull-ups" */
 function caseB(html,never){const {k,w,errs}=boot(html),D=setup(k,prof('Partner lower'));D.never=never||[];
+  /* A-114: the forced duplicate is looked at in the unit's pool before the budget build */k.noBudget(true);
   for(let i=0;i<84;i++){const s=addD(START,i);k.today(s);const r=k.recAll(s,false)||{};
     if(r.btn==='run'||r.btn==='kick'||!r.id||r.id==='RS'||r.btn==='pause'){D.logs.push({d:s,id:r.btn==='run'?r.id:(r.btn==='kick'?'KI':'RS'),t:'x',rpe:5,min:30,km:r.btn==='run'?5:undefined});continue;}
     if(r.id==='KA'){D.vr['g|a2_wpu']=3;D.vr['g|a2_com']=3;const S=k.S('KA',k.ctx(s));const x=items(S).find(y=>y.it.k==='a2_com');if(x&&(x.it.ddv||x.it.ddx))return {k,w,errs,D,s,S,x};}

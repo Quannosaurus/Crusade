@@ -33,6 +33,7 @@ function dups(k,s){const D=k.D(),loc=k.LOC(),L=[],out=[];
   return out;}
 /* one course: every day follows recAll (home: recTrain, like the Today page at home); kit = Field kit every 3rd training day */
 function course(html,n,gk,o){o=o||{};const {k,errs}=boot(html),p=prof(n),D=setup(k,p,gk),tab={},ex=[];let tot=0;
+  /* A-114: case 1 looks at the unit's pool before the budget build (the week's sets may leave the second pull slot out) */if(o.pool)k.noBudget(true);
   for(let i=0;i<(o.days||DAYS);i++){const s=addD(START,i);k.today(s);let r=k.recAll(s,false)||{};
     if(r.btn==='train'&&r.id&&r.id!=='RS'&&D.loc==='h')r=Object.assign({btn:'train'},k.recTrain(s,'h'));
     if(r.btn==='kick'){D.logs.push({d:s,id:'KI',t:'KI',rpe:6});continue;}
@@ -51,7 +52,7 @@ const MUT=process.env.KZ_T69_MUT;/* internal: KZ_T69_MUT=pre runs only the table
 // 0 units: case 1 and case 2 directly, merged trial set into the log
 function unit(html,tag,log){const bad=[];
   /* case 1: Partner lower in phase 2 of the cycle (Strength + Transitions); both slots forced onto band-assisted pull-ups */
-  {let seen=0;const r=course(html,'Partner lower',null,{days:84,loose:1,pre:(k,D,id)=>{if(id==='KA'){D.vr['g|a2_wpu']=3;D.vr['g|a2_com']=3;}},post:(k,s,id,d)=>{if(id!=='KA')return;
+  {let seen=0;const r=course(html,'Partner lower',null,{days:84,loose:1,pool:1,pre:(k,D,id)=>{if(id==='KA'){D.vr['g|a2_wpu']=3;D.vr['g|a2_com']=3;}},post:(k,s,id,d)=>{if(id!=='KA')return;
      const f=key=>{let x=null;s.blocks.forEach(b=>b.items.forEach(it=>{if(it.k===key)x=it;}));return x;};const a=f('a2_wpu'),c=f('a2_com');if(!a||!c)return;seen++;
      const na=a.opts[k.curVar(a,'g')].n,nc=c.gone?'(gone)':c.opts[k.curVar(c,'g')].n;
      if(na!=='Band-assisted pull-ups')bad.push('case 1 '+d+': a2_wpu is '+na);
@@ -94,7 +95,7 @@ RUNS.forEach(([n,gk,o])=>{const r=course(HTML,n,gk,Object.assign({loose:MUT==='p
 if(!MUT){const M=[['case 1','if(lose)yieldIt(lose);','if(lose&&0)yieldIt(lose);','Partner lower',null,'KA',/Band-assisted pull-ups \[Strength\] \/ Band-assisted pull-ups \[Transitions\]/],
   ['case 2','if(tst&&!oth.it.test','if(0&&tst&&!oth.it.test','Partner glutes','ht','CH',/Barbell hip thrust \[(?:Your vow|Goal): Hip thrust\] \/ Barbell hip thrust \[Trial\]/]];
   M.forEach(([tag,a,b,n,gk,id,rx])=>{if(!HTML.includes(a)){issue('mutation '+tag+': code "'+a+'" not found');return;}const h=HTML.replace(a,b);
-    const u=unit(h,'',null).filter(x=>x.startsWith(tag));const r=course(h,n,gk,{days:140,only:[id],loose:1});const hit=r.ex.some(x=>rx.test(x));
+    const u=unit(h,'',null).filter(x=>x.startsWith(tag));const r=course(h,n,gk,{days:140,only:[id],loose:1,pool:tag==='case 1'});const hit=r.ex.some(x=>rx.test(x));
     rep.push('mutation '+tag+': unit '+(u.length?'red':'green')+', 20 weeks '+r.tot+' duplicates'+(hit?' (expected pair seen)':''));
     if(!u.length||!hit)issue('mutation '+tag+' stays green (unit '+u.length+', course '+r.tot+')');});}
 

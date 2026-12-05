@@ -33,7 +33,7 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
      strength sessions) does not decide a block; A-059: the session and peak checks run over the same 48 weeks */
   sim(k,336,START,(r,s)=>{if(!r.s||Date.parse(s)-Date.parse(START)>=336*864e5)return;if(['KA','KB','KC','CH','HO'].includes(r.id)&&!D.short&&(r.min>90))issue(p.n+' '+s+' '+r.id+': '+r.min+' min');
     const lb=lowb(r.s),gxp=r.s.blocks.some(b=>b.gx&&b.items.some(it=>it.gx&&k.curVar(it,k.LOC())>=0&&hotP.includes(k.itPat(it))));
-    if(hotP.length&&['lower','glutes'].includes(p.emph)&&['KA','KB','KC','CH'].includes(r.id)&&(!lb||!lb.items.some(it=>it.anc))&&!gxp)issue(p.n+' '+s+' '+r.id+': emphasis block without its anchor (and no goal anchor of its pattern)');
+    if(hotP.length&&['lower','glutes'].includes(p.emph)&&['KA','KB','KC','CH'].includes(r.id)&&(!lb||!lb.items.some(it=>it.anc))&&!gxp&&(x=>x.blocks.some(b=>!k.bbFixed(b)&&b.items.some(it=>!it.gone&&!k.bbKeep(it)&&k.curVar(it,k.LOC())>=0&&k.itPat(it)==='hinge')))(r.s))issue(p.n+' '+s+' '+r.id+': emphasis block without its anchor while other hinge work came in (and no goal anchor of its pattern)');
     const c=k.ctx(s);r.s.blocks.forEach(b=>{b.items.forEach(it=>{if(!k.itPat(it)||k.curVar(it,k.LOC())<0)return;const n=k.setsOf(it,b,c,r.id),fl=it.gx||(b.rounds&&!b.lowb)?2:1;/* A-112, D-17 (A-113): over the limit a single exercise – anchors and favourites too – gives down to 1 set */if(n<fl)issue(p.n+' '+s+' '+r.id+' '+it.k+': '+n+' working set(s), floor is '+fl);});});});
   const day=d=>Math.round((Date.parse(d)-Date.parse(START))/864e5);
   const wk={};D.logs.forEach(l=>{const w=Math.floor(day(l.d)/7),x=wk[w]||(wk[w]={pull:0,push:0,legs:0,hinge:0,core:0,dl:false,lg:0});if(l.id==='DL'||l.id==='TE')x.dl=true;if(l.vs)V.forEach(q=>x[q]+=l.vs[q]);if(l.lg)x.lg++;});
@@ -58,14 +58,14 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
 
 // 2 the old surplus case: 18 hinge sets in the last 6 days → today's session adds little, floors and anchor stay
 {const {k,errs}=boot(),D=setup(k,prof('Partner glutes'));D.logs=[vlog('2026-10-20','KA',{}),vlog(addD(TD,-6),'KC',{legs:9,hinge:6,pull:3,push:3}),vlog(addD(TD,-4),'KA',{pull:9,push:5,hinge:6}),vlog(addD(TD,-2),'KB',{pull:6,push:6,hinge:6})];
- const cap=k.bandCaps();if(cap.hinge!==k.pkLim('hinge')-18)issue('hinge cap '+cap.hinge+' with 18 sets in 6 days (expected '+(k.pkLim('hinge')-18)+')');
+ const cap=k.dayShare('KA',k.ctx(TD));if(cap._rest.hinge!==k.vBand('hinge')[1]-18)issue('hinge rest '+cap._rest.hinge+' with 18 sets in 6 days (expected '+(k.vBand('hinge')[1]-18)+')');
  ['KA','KB','KC'].forEach(id=>{const c=k.ctx(TD),s=k.S(id,c),v=k.volSets(s,c,id),lb=lowb(s);
    if(v.hinge>8)issue(id+' with a full hinge band: '+v.hinge+' hinge sets');
-   if(!lb||!lb.items.some(it=>it.anc))issue(id+': anchor gone');
+   /* A-114: the anchor counts into the budget – with the hinge week full it may be absent today */if((!lb||!lb.items.some(it=>it.anc))&&(x=>x.blocks.some(b=>!k.bbFixed(b)&&b.items.some(it=>!it.gone&&!k.bbKeep(it)&&k.curVar(it,k.LOC())>=0&&k.itPat(it)==='hinge')))(s))issue(id+': anchor gone while other hinge work came in');
    s.blocks.forEach(b=>b.items.forEach(it=>{if(!k.itPat(it)||k.curVar(it,k.LOC())<0||it.f||it.iso||it.test)return;const n=k.setsOf(it,b,c,id),fl=it.gx||(b.rounds&&!b.lowb)?2:1;if(n<fl)issue(id+' '+it.k+': '+n+' set(s), floor is '+fl);}));
    if(id==='KC'&&k.legSets(s,c,id)<6)issue('KC no longer a leg session: '+k.legSets(s,c,id)+' leg sets');
    if(s.min>90)issue(id+' '+s.min+' min with a full band');
-   rep.push('Full hinge band, '+id+': hinge '+v.hinge+', '+s.min+' min, emphasis '+lb.items.map(it=>it.k+'×'+k.setsOf(it,lb,c,id)).join(' '));});
+   rep.push('Full hinge band, '+id+': hinge '+v.hinge+', '+s.min+' min, emphasis '+(lb?lb.items:[]).map(it=>it.k+'×'+k.setsOf(it,lb,c,id)).join(' '));});
  // the same session with an empty band keeps more hinge
  {const z=boot(),k2=z.k,E=setup(k2,prof('Partner glutes'));E.logs=[vlog('2026-10-20','KA',{}),vlog(addD(TD,-6),'KA',{pull:6,push:6,hinge:2})];const c=k2.ctx(TD),s=k2.S('KC',c),v=k2.volSets(s,c,'KC');
   const s1=k.S('KC',k.ctx(TD)),v1=k.volSets(s1,k.ctx(TD),'KC');if(v.hinge<=v1.hinge)issue('empty band KC hinge '+v.hinge+' not above full band '+v1.hinge);}
@@ -79,11 +79,11 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
  const ad=s.blocks.find(b=>b.add);if(!ad||!ad.items.length)issue('addition lost');else ad.items.forEach(it=>{if(it.ts!=null)issue('addition cut');});
  s.blocks.filter(b=>b.warm||b.cool||b.skill||b.mu||b.hsb).forEach(b=>{if(b.tr!=null||b.items.some(it=>it.ts!=null))issue('protected block '+b.name+' cut');});
  // log the session, then the plan of today stays the same
- const before=JSON.stringify(k.bandCaps());
+ const before=JSON.stringify(k.dayShare('KC',c));
  const dy=k.day();dy.pick='KC';dy.fin={rpe:6};s.blocks.forEach((b,bi)=>{const bix=b.bi!=null?b.bi:bi;b.items.forEach((it,ii)=>{const v=k.curVar(it,k.LOC());if(v<0)return;const key='KC-'+bix+'-'+ii;dy.done[key]=true;if(it.f||it.iso||it.test)return;const g=k.target(it,v);dy.inp[key]={s:Array(k.setsOf(it,b,c,'KC')).fill(String(g.r)),w:it.opts[v].w?String(g.w||20):''};});});
  k.saveTrain();const l=D.logs[D.logs.length-1],exp=k.volSets(s,c,'KC');
  if(!l.vs||l.vs.hinge!==exp.hinge)issue('l.vs hinge '+(l.vs&&l.vs.hinge)+' ≠ planned '+exp.hinge);
- if(JSON.stringify(k.bandCaps())!==before)issue('logging today changed today\'s band caps (the session would shrink afterwards)');
+ if(JSON.stringify(k.dayShare('KC',c))!==before)issue('logging today changed today\'s share (the session would shrink afterwards)');
  if(errs.length)issue('JS errors '+errs.join('; '));}
 
 // 4 cut sets show up in the target text (training view)
@@ -93,21 +93,7 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
  if(!/2 × /.test(t))issue('no "2 × " target in the training view after the cut');
  if(errs.length)issue('JS errors '+errs.join('; '));}
 
-// 5 Level 0 only lowers: under the band level 0 keeps the low count, level 1 takes the high one; over the band both low
-{const {k,errs}=boot(),D=setup(k,prof('Partner lower'));const c=k.ctx(TD);
- const under=()=>{D.logs=[vlog('2026-10-20','KA',{}),vlog(addD(TD,-3),'KA',{pull:2,push:2,legs:2,hinge:2})];D.ex={};};
- const over=()=>{D.logs=[vlog('2026-10-20','KA',{}),vlog(addD(TD,-3),'KA',{pull:30,push:30,legs:30,hinge:30,core:30})];};
- // rounds() alone, without the cuts bandFit or the trims may have stamped on the block (tr, vb0)
- const rb=()=>{const b=k.S('KC',c).blocks.find(b=>b.rounds&&b.rounds[0]<b.rounds[1]&&!b.lowb&&!b.acc);if(!b)return null;const x=Object.assign({},b);delete x.tr;delete x.vb0;return x;};
- under();if(k.lvl()!==0)issue('Partner lower not level 0');let b=rb();
- if(!b)issue('no Strength C block with a round range');else{
-  if(k.volBias(b)!==1)issue('test setup: block not under the band');
-  if(k.rounds(b,c,'KC')!==b.rounds[0])issue('level 0 under the band: '+k.rounds(b,c,'KC')+' rounds (band raised it)');
-  over();b=rb();if(k.rounds(b,c,'KC')!==b.rounds[0])issue('level 0 over the band not low');
-  Object.assign(D.profile,{pull:8,dips:12});under();b=rb();if(k.lvl()<1)issue('setup: not level 1');
-  else if(k.rounds(b,c,'KC')!==b.rounds[1]&&c.cyc>2)issue('level 1 under the band: '+k.rounds(b,c,'KC')+' rounds, expected the high count');}
- if(errs.length)issue('JS errors '+errs.join('; '));}
-
+// 5 retired by A-114: in a band unit the week's budget sets every round (b.tr); rounds() and its level rule act only outside the band
 // 6 Limited time stays possible below 60 min, nothing breaks; Captain and Runner keep their upper body near the old values
 {const {k,errs}=boot(),D=setup(k,prof('Partner glutes'));D.logs=[vlog('2026-10-20','KA',{}),vlog(addD(TD,-2),'KB',{pull:6,push:6,hinge:16})];D.short=true;
  const s=k.S('KA',k.ctx(TD));if(!s.blocks.length||s.min>90)issue('Limited time session broken: '+s.min+' min');D.short=false;
@@ -134,7 +120,7 @@ PROF.map(p=>[p,null]).concat([[prof('Partner glutes'),'ht'],[prof('Partner lower
  if(s2.blocks.some(b=>b.items.some(it=>it.bx)))issue('a band swap is back (bx)');
  if(v2.pull>=v0.pull)issue('pull over the band: KA keeps '+v2.pull+' pull sets (empty band '+v0.pull+')');
  if(s2.min>90)issue('KA '+s2.min+' min');
- rep.push('Pull over the band, KA: pull '+v2.pull+' (empty band '+v0.pull+'), cap '+k2.bandCaps().pull);
+ rep.push('Pull over the band, KA: pull '+v2.pull+' (empty band '+v0.pull+'), share '+k2.dayShare('KA',c2).pull);
  if(errs.length||z.errs.length)issue('JS errors '+errs.concat(z.errs).join('; '));}
 
 // 8 Partner (favourites Barbell hip thrust + Cable kickbacks) and Beginner of the A-087 probe over 48 weeks (tests/fixtures/peaks.js,

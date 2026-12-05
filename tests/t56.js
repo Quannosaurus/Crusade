@@ -37,13 +37,13 @@ const sess=(k,wk,id,o)=>{setup(k,wk,o);const c=k.ctx(k.today());return {S:k.S(id
 // 2 the set follows the block: A in block 1, B in block 2, C in block 3, A again in block 4; anchors and fixed blocks stay
 {const {k}=boot();const W=[2,8,14,20,26,32];const seq={};const anc={};
   ['KC','KA','KB'].forEach(id=>{const sets=W.map(wk=>{const x=sess(k,wk,id);const ks=keyset(k,x.S);
-      const S=x.S,bl=S.blocks;if(S.min<60||S.min>90)issue(id+' week '+wk+': '+S.min+' min');if(!bl[0].warm||!bl[bl.length-1].cool)issue(id+' week '+wk+': warm-up/cool-down');
+      const S=x.S,bl=S.blocks;if(S.min>90)issue(id+' week '+wk+': '+S.min+' min');if(!bl[0].warm||!bl[bl.length-1].cool)issue(id+' week '+wk+': warm-up/cool-down');
       anc[id+wk]=bl.flatMap(b=>b.items.filter(it=>it.anc).map(it=>it.k)).join(',');
       if(x.S.rset!==((x.c.blk-1)%3))issue(id+' week '+wk+' set '+x.S.rset+' not block '+x.c.blk+' mod 3');
       return [...ks].sort().join(' ');});
     seq[id]=sets;
     if(sets[0]===sets[1]||sets[1]===sets[2]||sets[0]===sets[2])issue(id+': the three blocks do not differ');
-    if(sets[0]!==sets[3]&&id==='KC'){const a=new Set(sets[0].split(' ')),d=new Set(sets[3].split(' '));const rot=[...a].filter(x=>!d.has(x));if(rot.some(x=>k.ROT[x]))issue(id+': set A does not return in block 4: '+rot.join(','));}
+    if(sets[0]!==sets[3]&&id==='KC'){const a=new Set(sets[0].split(' ')),d=new Set(sets[3].split(' '));const rot=[...a].filter(x=>!d.has(x));/* A-114: pattern-free work that has no time today is absent in every form – only a family that is there in its B/C form failed to return */if(rot.some(x=>k.ROT[x]&&k.ROT[x].some(sp=>d.has(sp[0]))))issue(id+': set A does not return in block 4: '+rot.join(','));}
     W.forEach((wk,i)=>{if(anc[id+wk]!==anc[id+W[0]]&&i%2===0)issue(id+': anchor changed in week '+wk+': '+anc[id+W[0]]+' → '+anc[id+wk]);});});
   const x1=sess(k,8,'KC'),k1=keyset(k,x1.S);if(!['r_lu1','r_ca1','r_gm1'].some(q=>k1.has(q)))issue('KC block 2 without set B: '+[...k1].join(' '));
   const x2=sess(k,14,'KC'),k2=keyset(k,x2.S);if(!['r_lu2','r_ca2','r_gm2'].some(q=>k2.has(q)))issue('KC block 3 without set C');

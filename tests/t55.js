@@ -19,6 +19,8 @@ function setup(k,wk,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus
   for(let w=0;w<wk-1;w++)D.logs.push({d:addD(START,w*7+1),id:'KA',t:'KA',rpe:6,min:70,vs:{pull:8,push:8},ex:{'a_row#1':[10,20]}});
   const T=addD(START,(wk-1)*7+1);k.today(T);k.setGoal('none');return {D,T};}
 const items=S=>S.blocks.flatMap(b=>b.items.map(it=>({b,it})));
+/* A-114: the sets of a session that stand outside the budget (warm-up, skill/trial/goal blocks, Always include, tests, fixed load) */
+let KK=null;const v0=(x,q)=>{const k=KK,loc=k.LOC();let n=x.S.ab&&q==='core'?0:0;x.S.blocks.forEach(b=>b.items.forEach(it=>{const v=k.curVar(it,loc);if(v<0)return;if(it.fp===q){n+=it.fv||1;return;}if(k.itPat(it,v)!==q)return;if(k.bbFixed(b)||k.bbKeep(it))n+=k.setsOf(it,b,x.c,x.id||'KC');}));return n;};
 const sets=(k,S,c,id)=>S.blocks.reduce((a,b)=>b.warm||b.cool?a:a+b.items.reduce((x,it)=>it.gone||it.f||it.iso||it.test?x:x+k.setsOf(it,b,c,id),0),0);
 // 1 sequence of the accents and the deload week without accent
 {const {k}=boot();
@@ -39,7 +41,7 @@ const sets=(k,S,c,id)=>S.blocks.reduce((a,b)=>b.warm||b.cool?a:a+b.items.reduce(
 // same history), floors and fixed blocks unchanged
 function sess(k,wk,id,o,base){setup(k,wk,o);let c=k.ctx(k.today());if(base)c=Object.assign({},c,{acc:'base'});const S=k.S(id,c);return {S,c,id,acc:k.accNow()};}
 function weighted(k,S){const out={};items(S).forEach(({b,it})=>{if(b.warm||b.cool||it.gone||!it.k)return;const v=k.curVar(it,k.LOC());if(v<0||!k.wOn(it,v))return;out[it.k+(it.anc?'*':'')]=[it.lo,it.hi];});return out;}
-{const {k}=boot();const W={str:8,vol:14,skill:20};const res={};
+{const {k}=boot();KK=k;const W={str:8,vol:14,skill:20};const res={};
   ['KA','KB','KC'].forEach(id=>{const R={},B={};Object.keys(W).forEach(a=>{const x=sess(k,W[a],id,{emph:'lower'});if(x.acc!==a)issue(id+' week '+W[a]+' accent '+x.acc);R[a]=x;B[a]=sess(k,W[a],id,{emph:'lower'},true);
       [x,B[a]].forEach(y=>{const S=y.S,bl=S.blocks;if(S.min>90)issue(id+' '+a+': '+S.min+' min');if(!bl[0].warm||!bl[bl.length-1].cool)issue(id+' '+a+': warm-up/cool-down not first/last');});});
     const nm=x=>JSON.stringify([x.S.blocks[0].items.map(i=>i.opts[0].n),x.S.blocks[x.S.blocks.length-1].items.map(i=>i.opts[0].n)]);
@@ -56,7 +58,8 @@ function weighted(k,S){const out={};items(S).forEach(({b,it})=>{if(b.warm||b.coo
     const st=x=>sets(k,x.S,x.c,id);res[id]='strength '+st(B.str)+'→'+st(R.str)+', volume '+st(B.vol)+'→'+st(R.vol)+', skill '+st(B.skill)+'→'+st(R.skill);
     /* periodisation: the strength block moves volume from secondary work to the main work (total may fall, [Q53]) */
     const sh=x=>{let m=0,t=0;x.S.blocks.forEach(b=>{if(b.warm||b.cool)return;b.items.forEach(it=>{if(it.gone||it.f||it.iso||it.test)return;const n=k.setsOf(it,b,x.c,id);t+=n;if((b.p||1)===1&&!b.fav&&!b.acc&&!b.sh)m+=n;});});return t?m/t:0;};
-    /* A-112: an accent block changes ranges and rests only, never the sets */if(st(R.str)>st(B.str)||st(R.vol)>st(B.vol)||st(R.skill)>st(B.skill))issue(id+': an accent block added sets ('+res[id]+')');
+    /* A-112, A-114: an accent block changes ranges and rests only; the sets come from the week's budget (a shorter rest may leave time
+       for more of today's share, never past it) */[R.str,R.vol,R.skill].forEach(x=>{const v=k.volSets(x.S,x.c,id),shr=x.S.share||{};['pull','push','legs','hinge','core'].forEach(q=>{if(shr[q]!=null&&v[q]>Math.max(shr[q],v0(x,q)))issue(id+': an accent block passed the share of '+q+' ('+v[q]+' > '+shr[q]+')');});});
     res[id]+=' (main share '+sh(B.str).toFixed(2)+' → '+sh(R.str).toFixed(2)+')';});
   rep.push('working sets without → with accent: '+Object.keys(res).map(id=>id+' '+res[id]).join(' · '));}
 // 4 A-112: no extra round, no secondary cut, no band shift in any accent block

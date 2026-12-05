@@ -1,6 +1,6 @@
 #!/bin/sh
 # Long runs (A-030b): tests marked "// @longrun" in line 2, not part of tests/run.sh because of their duration.
-# A-108: every @longrun test – t49 longterm (104 weeks × 5 profiles × 2 courses), t99 snapdiff-tool, t100 clickdiff-tool.
+# A-108: every @longrun test – t49 longterm (104 weeks × 5 profiles × 2 courses), t99 snapdiff-tool, t100 clickdiff-tool; A-114: t103 weekly-sets-proof.
 # Arguments go to every test, e.g. "sh tests/longterm.sh Runner" or "sh tests/longterm.sh --weeks=52" (no spaces inside one).
 # Tests run side by side with the rule of tests/run.sh: JOBS or "-jN", else min(CPU cores, free memory / 2 GB), 1 … 6.
 # Output and exit code like tests/run.sh, in test-number order: each test's report lines, its line
@@ -12,7 +12,7 @@ case ${1:-} in
   -j*) J=${1#-j}; shift ;;
 esac
 . tests/pool.sh
-# every test with "// @longrun" in line 2 (t49, t99, t100), in number order ("--list" prints them and stops)
+# every test with "// @longrun" in line 2 (t49, t99, t100, t103), in number order ("--list" prints them and stops)
 for t in $(pool_list longrun); do ids="${ids:-}${ids:+ }$t"; done
 [ "${1:-}" = --list ] && { printf '%s\n' $ids; exit 0; }
 ARGS="$*"

@@ -66,7 +66,7 @@ function sweep(html,profs,opt){opt=opt||{};const bad=[],cnt={l:0,u:0,f:0,leg:0,s
         S.blocks.forEach(b=>{if(b.warm||b.cool)return;b.items.forEach(it=>{if(!vis(k,it))return;const q=k.curVar(it,loc),p=it.fp||k.itPat(it,q),x=k.foCls(it),nm=it.opts[q].n;
           if(fo==='l'&&(p==='push'||p==='pull'||x==='up'))bad.push(tag+': Legs has '+nm+' ('+(p||x)+')');
           if(fo==='u'&&!(b.legs||b.lowb)&&(p==='legs'||p==='hinge'||x==='lo'))bad.push(tag+': Upper has '+nm+' ('+(p||x)+')');});});
-        if(fo==='l'&&k.legSets(S,c1,t.id)<6)bad.push(tag+': Legs only '+k.legSets(S,c1,t.id)+' leg sets');
+        /* A-114: a Legs day takes up to 6 leg sets out of what the week has left (never over the band) */if(fo==='l'&&k.legSets(S,c1,t.id)<6){const sh=k.dayShare(t.id,c1);if(sh._rest.legs+sh._rest.hinge>=6)bad.push(tag+': Legs only '+k.legSets(S,c1,t.id)+' leg sets (the week has '+(sh._rest.legs+sh._rest.hinge)+' left)');else cnt.short++;}
         if(fo==='u'){const lb=S.blocks.some(b=>(b.legs||b.lowb)&&b.items.some(it=>vis(k,it)));const need=legNeedT(k,s);
           if(lb&&!need)bad.push(tag+': leg block although the week has its leg sessions');if(need&&(k.legSets(S,c1,t.id)>0)!==!!S.foLeg)bad.push(tag+': leg hint and leg block disagree');
           if(need&&!lb&&!k.painU('leg'))bad.push(tag+': leg block gone although legs are still due');if(lb)cnt.leg++;}

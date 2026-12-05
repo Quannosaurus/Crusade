@@ -41,7 +41,7 @@ PROF.forEach(p=>{const {k,errs}=boot();setup(k,p);const D=k.D(),T=k.today();
         const sGroups=new Set(sv.filter(x=>x.it.k).map(x=>x.it.kx||TBL.group(x.it.k,x.n)));sv.forEach(x=>{if(x.it.k&&!x.it.kx){const pt=TBL.pattern(x.it.k,x.n);if(pt&&PG[pt])sGroups.add(PG[pt]);}});gGroups.forEach(gr=>{if(!sGroups.has(gr))issue(tag+': muscle group "'+gr+'" not covered');});
         if(gLeg&&!s.blocks.some(b=>b.legs&&vis(k,{blocks:[b]},'m').length))issue(tag+': leg block lost');
         if(gAnc&&!sv.some(x=>x.it.anc))issue(tag+': anchor lost');
-        if(s.min<60||s.min>90)issue(tag+': estimate '+s.min+' min');
+        if(s.min>90)issue(tag+': estimate '+s.min+' min');
         const names=sv.filter(x=>x.it.kx).map(x=>x.n);// replacements avoid repeats while the pool allows
         if(kn!=='Nothing'&&new Set(names).size<names.length-1)issue(tag+': repeated replacements '+names.join(', '));
         const ab=s.ab;if(ab){const A=k.ABS?null:null;}

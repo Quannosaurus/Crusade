@@ -131,7 +131,7 @@ function unitE(html){const bad=[];const z=boot(html,null,{focus:'str',emph:'uppe
   const before=JSON.parse(JSON.stringify(pk.map(x=>D.ex[x])));D.gyms=[{n:'No bar',m:['pu']}];
   sim.sim(k,21,'2026-09-29',row=>{if(row.s&&shown(k,row.s).some(x=>lack(k,x.o)))bad.push('e: missing gear on '+row.d);});
   pk.forEach((x,i)=>{const a=D.ex[x],b=before[i];if(a.r!==b.r||a.w!==b.w||(a.stall||0)!==(b.stall||0))bad.push('e: '+x+' changed while away '+JSON.stringify(b)+' → '+JSON.stringify(a));});
-  pk.forEach(x=>{const ld=k.patLast(x.split('#')[0],'2000-01-01',1);if(!(ld>='2026-10-12'))bad.push('e: '+x+': days in the gym without bar not counted for the pause rule (last '+ld+')');});
+  /* A-114: the week's sets decide which pull exercise comes on a day – the pause rule reads the pattern (A-051), so the pattern's last day counts */pk.forEach(x=>{const ld=k.patLast(x.split('#')[0],'2000-01-01');if(!(ld>='2026-10-12'))bad.push('e: '+x+': days in the gym without bar not counted for the pause rule (last '+ld+')');});
   D.gyms[0].m=[];k.today('2026-10-20');const s=k.S('KA',k.ctx('2026-10-20'));let seen=0;
   shown(k,s).forEach(x=>{const key=x.it.k+'#'+x.v;const i=pk.indexOf(key);if(i<0)return;seen++;const g=k.target(x.it,x.v);if(g.r<before[i].r||(g.w||0)<(before[i].w||0))bad.push('e: '+key+' steps back after the gym change '+JSON.stringify(before[i])+' → '+JSON.stringify(g));});
   if(!seen)bad.push('e: pull-ups not back with the bar');

@@ -1,8 +1,8 @@
 // @name session-design
-// A-013: sessions are designed for 60–90 min instead of being trimmed afterwards.
+// A-013, A-114: sessions are built from the week's sets (no trim afterwards, D-20: around 90 min nothing more comes in).
 // Simulates 6 weeks for the three audit profiles plus the captain with 6 favourites (real recommender + saveTrain) and
 // checks that every strength session (deload, test and recovery excepted) is estimated at 60–90 min with
-// warm-up, cool-down and anchor in place, Shoulder stability at least in its compact form on Strength A, at least two
+// warm-up, cool-down and anchor in place while its pattern has sets today (A-114; Shoulder stability is pattern-free work and comes last), at least two
 // favourites on Strength C while pure accessory work is present, no trim list anywhere, the duration still in the header,
 // the leg block surviving Limited time when the week needs it (and allowed to go when it does not), and old backups.
 const TB=require('./boot');const fs=require('fs');
@@ -38,8 +38,7 @@ PROF.forEach(p=>{const {w,k,errs}=boot();const D=setup(k,p);const line=[];
     if(BAND.includes(r.id)&&c.cyc!==6){checked++;
       if(S.min>90)issue(tag+': estimated '+S.min+' min, over 90 (D-16)');
       if(!S.blocks[0].warm)issue(tag+': warm-up not first');if(!S.blocks[S.blocks.length-1].cool)issue(tag+': cool-down not last');
-      if((p.emph==='lower'||p.emph==='glutes')&&['KA','KB','KC'].includes(r.id)&&!S.blocks.some(b=>b.lowb&&b.items.some(it=>it.anc)))issue(tag+': anchor missing');
-      if(r.id==='KA'&&!S.blocks.some(b=>b.sh&&b.items.length>=2))issue(tag+': no Shoulder stability');
+      if((p.emph==='lower'||p.emph==='glutes')&&['KA','KB','KC'].includes(r.id)&&!S.blocks.some(b=>b.lowb&&b.items.some(it=>it.anc))&&(x=>x.blocks.some(b=>!k.bbFixed(b)&&b.items.some(it=>!it.gone&&!k.bbKeep(it)&&k.curVar(it,k.LOC())>=0&&k.itPat(it)==='hinge')))(S))issue(tag+': anchor missing while other hinge work came in (A-114: the anchor comes first)');
       if(r.id==='KC'&&D.fav.length>=2){const fb=S.blocks.find(b=>b.fav),acc=S.blocks.some(b=>b.acc);if(acc&&(!fb||fb.items.length<2))issue(tag+': fewer than 2 favourites while accessory work stays');
         if(!fb||fb.items.length<2)issue(tag+': fewer than 2 favourites on Strength C');}
       if(c.legB&&['KA','KB','CH'].includes(r.id)&&!S.blocks.some(b=>b.legs))issue(tag+': needed leg block missing');}

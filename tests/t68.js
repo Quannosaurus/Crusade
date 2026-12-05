@@ -2,7 +2,7 @@
 // A-059/A-111: 1) No exercise and no function twice in a session: every step that brings an exercise in (the emphasis
 // extra, planDedup) asks sesHas() and leaves it out without a valid one. 2) The 7-day hinge sums of the goal profiles
 // (Partner glutes + Hip thrust, Partner lower + Squat) and of the glute/lower profiles against the one upper limit of D-16
-// (20 + 2) over 48 weeks are reported (t103 is the proof that names every sum over it); no session over 90 min.
+// (20, A-114: no tolerance) over 48 weeks are reported (t103 is the proof that names every sum over it); no session over 90 min.
 const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-12-01';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
 const html=TB.html();
@@ -15,7 +15,7 @@ function setup(k,p){const D=k.D();Object.assign(D.profile,p.prof);D.focus=p.focu
   Object.keys(D.home).forEach(q=>D.home[q]=true);k.today(START);return D;}
 const day=d=>Math.round((Date.parse(d)-Date.parse(START))/864e5);
 
-// 0 units: sesHas sees the same name and the same function, not the item it replaces; the peak limit is 20 + 2 in every block
+// 0 units: sesHas sees the same name and the same function, not the item it replaces; the hinge band upper limit is 20 in every block
 {const {k,errs}=boot();setup(k,prof('Partner glutes'));const it=(key,n)=>({k:key,opts:[{n}]});
  const a=it('g_ab','Abductor machine'),b=it('kp_cop','Copenhagen Plank'),s={blocks:[{name:'X',items:[a]}]};
  if(!k.sesHas(s,it('mx_g_ab','Abductor machine')))issue('sesHas misses the same name');
@@ -23,7 +23,7 @@ const day=d=>Math.round((Date.parse(d)-Date.parse(START))/864e5);
  if(k.sesHas(s,b))issue('sesHas sees a function the session does not have');
  if(k.sesHas(s,it('mx_g_ab','Abductor machine'),a))issue('sesHas counts the item it replaces');
  if(k.sesHas({blocks:[{warm:1,items:[a]}]},it('mx_g_ab','Abductor machine')))issue('sesHas counts the warm-up');
-const pl=k.pkLim('hinge');if(pl!==22)issue('peak limit hinge '+pl+' (expected 20 + 2)');
+/* A-114: no tolerance on the band any more (pkLim retired) */const pl=k.vBand('hinge')[1];if(pl!==20)issue('hinge band upper limit '+pl+' (expected 20)');
  if(errs.length)issue('JS errors '+errs.join('; '));}
 
 // 1+2 48 weeks: duplicates and hinge peaks
@@ -36,8 +36,8 @@ RUNS.forEach(([n,gk])=>{const {k,errs}=boot(),D=setup(k,prof(n)),pn=n+(gk?' + go
       const inn=false;if(!it.test&&seen[nm]&&(inn||seen[nm]>1)){dup++;issue(pn+' '+s+' '+r.id+': '+nm+' twice (one brought in by the design)');}if(!it.test)seen[nm]=seen[nm]||(inn?2:1);
       if(f&&fun[f]&&fun[f]!==nm){dup++;issue(pn+' '+s+' '+r.id+': function '+f+' twice ('+fun[f]+' / '+nm+')');}if(f)fun[f]=nm;});});
     if(r.min>90)issue(pn+' '+s+' '+r.id+': '+r.min+' min');});
-  let peak=0,pkd='',over=0;for(let i=6;i<336;i++){let h=0;D.logs.forEach(l=>{const x=day(l.d);if(x>i-7&&x<=i&&l.vs&&!l.bl)h+=l.vs.hinge;});if(h>22)over++;if(h>peak){peak=h;pkd=i;}}
-  if(over)rep.push('  note: '+pn+' hinge over 20 + 2 on '+over+' days (A-111, proof: t103)');
+  let peak=0,pkd='',over=0;for(let i=6;i<336;i++){let h=0;D.logs.forEach(l=>{const x=day(l.d);if(x>i-7&&x<=i&&l.vs&&!l.bl)h+=l.vs.hinge;});if(h>20)over++;if(h>peak){peak=h;pkd=i;}}
+  if(over)rep.push('  note: '+pn+' hinge over 20 on '+over+' days (A-114: covered by Always include or the goal anchor, proof: t103)');
   rep.push(pn+': '+ses+' strength sessions, duplicates '+dup+', hinge peak '+peak+' (day '+pkd+')');
   if(errs.length)issue(pn+' JS errors '+errs.join('; '));});
 

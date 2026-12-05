@@ -52,6 +52,6 @@ function week(k,D,i,id,km){const a=addD('2026-03-02',i*7);D.logs.push({d:addD(a,
   if(k.runBase('RE',k.today())!==re0)issue('easy run changed without a rule ('+re0+' → '+k.runBase('RE',k.today())+')');
   rep.push('run goal after 7 flat long runs: np '+(D.goal.np||0)+', no line');}
 // c) A-112: the ⅔ band floor (N-6) is retired – the floor is the lower band limit in every block
-{const {k}=boot();base(k,{});['hinge','legs','pull','push','core'].forEach(p=>{const lo=k.vBand(p)[0];if(k.bandLo(p,'str')!==lo||k.bandLo(p,'skill')!==lo)issue('band floor of '+p+' not its lower limit');});}
+/* A-114: bandLo retired with the cut (the budget build has no band floor per block) */
 rep.forEach(r=>console.log('  '+r));
 console.log('=== AUFFÄLLIGKEITEN ('+P.length+') ===');P.forEach(m=>console.log(' - '+m));

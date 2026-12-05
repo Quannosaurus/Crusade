@@ -31,7 +31,7 @@ function step(k,s){const D=k.D();k.today(s);const r=k.recAll(s,false);if(r.pause
   else{const c=k.ctx(s);row.pre={};row.s=k.S(r.id,c);row.c=c;
     // targets before logging
     row.s.blocks.forEach(b=>b.items.forEach(it=>{const v=k.curVar(it,k.LOC());if(v<0||it.f||it.iso||it.test||!it.k)return;const st=D.ex[it.k+'#'+v];if(st)row.pre[it.k+'#'+v]={st:Object.assign({},st),g:k.target(it,v)};}));
-    row.cb=k.cbInfo(s);row.low=row.s.blocks.filter(b=>b.rounds&&!b.lowb).every(b=>k.rounds(b,c,r.id)===b.rounds[0]);
+    row.cb=k.cbInfo(s);/* A-114: in a band unit a comeback takes 0.6 of the day share (the budget build sets the rounds); elsewhere the low count */row.low=(()=>{if(!['KA','KB','KC','CH','HO'].includes(r.id))return row.s.blocks.filter(b=>b.rounds&&!b.lowb).every(b=>k.rounds(b,c,r.id)===b.rounds[0]);const sh=k.dayShare(r.id,c);return ['pull','push','core'].every(q=>sh[q]===Math.floor(Math.ceil(sh._rest[q]/sh._n[q])*0.6));})();
     doTrain(k,r.id);row.l=D.logs[D.logs.length-1];row.np=D.goal?D.goal.np||0:0;}
   return row;}
 
