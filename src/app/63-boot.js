@@ -150,6 +150,7 @@ if(TESTENV)window.__kz={/* A-098: one key per line, so parallel orders add their
   applyState:applyState,
   dlWk:dlWk,
   chGap:chGap,
+  chDays:function(){return {due:CHDUE,kick:CHKICK};},
   goalIsCheck:goalIsCheck,
   KMPOST:KMPOST,
   ADDB:ADDB,

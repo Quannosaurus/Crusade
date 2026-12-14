@@ -57,6 +57,20 @@ function check(html,names){const out=[],cnt={runs:0,long16:0,cap16:0,hold:0,tran
   if(names.includes('R20')){const w=TB.window(html,CLK);TB.run(w,html);const k=w.__kz;setup(k,{focus:'bal',runKm:6,runs:[]});const D=k.D(),T='2026-03-02';
     [[[['RE',13],['RE',9],['RE',5]],true],[[['RE',13],['RH',9],['RE',5]],false],[[['RI',12],['RE',9],['RE',7],['RE',5],['RE',2]],true],[[['RE',12],['RH',4],['RE',2]],false]].forEach(([h,ok],q)=>{
       D.logs=h.map(([id,b])=>({d:addD(T,-b),id,t:id,rpe:5,km:6,min:36}));k.today(T);const g=k.hard3OK(T);if(g!==ok)out.push('history '+(q+1)+' ('+h.map(x=>x[0]).join(' ')+'): hard run '+(g?'allowed':'refused')+', rule '+(ok?'allowed':'refused'));});}
+  /* I-99 (A-119): rules (1) and (6) also on a set state, so they do not hang on where the simulated weeks happen to fall.
+     (1) four weeks of 20 km, 24 km this week: no planned run takes the week over 130 %. (6) run focus, strength done, a hard
+     run due: without a hard other activity yesterday the recommendation is a hard run, with one it is not. */
+  if(names.includes('R20')){const w=TB.window(html,CLK);TB.run(w,html);const k=w.__kz;setup(k,{focus:'run',runKm:8,runs:[]});const D=k.D(),T='2026-03-04',ws=addD(T,-(Math.round((Date.parse(T)-Date.parse(SEED))/864e5)%7));/* the training week counts from D.start */
+    D.logs=[];for(let x=1;x<=4;x++)[0,3].forEach(dd=>D.logs.push({d:addD(ws,-7*x+dd),id:'RE',t:'RE',rpe:5,km:10,min:60}));
+    [0,1].forEach(dd=>{const d=addD(ws,dd);if(d<T)D.logs.push({d,id:'RE',t:'RE',rpe:5,km:12,min:72});});D.logs.sort((a,b)=>a.d<b.d?-1:1);k.today(T);
+    const st=k.kmStat(T);if(st.n<2||st.cur<=0)out.push('set state (1): no 4-week mean or no km this week ('+JSON.stringify(st)+')');
+    else['RE','RH','RI'].forEach(id=>{const p=k.runPlan(id,T).km;if(st.cur+p>1.3*st.avg+1e-9)out.push('set state (1) '+id+': week '+st.cur+' + '+p+' > 130 % of '+st.avg);});
+    D.logs=[];for(let x=0;x<8;x++){const a=addD(SEED,x*7);[[0,'RE',6],[3,'RE',6],[5,'RH',8]].forEach(([dd,id,km])=>{const d=addD(a,dd);if(d<addD(T,-6))D.logs.push({d,id,t:id,rpe:5,km,min:km*6});});}
+    D.logs.push({d:addD(T,-3),id:'RE',t:'RE',rpe:5,km:6,min:36});['CH','KB','KC'].forEach(id=>D.logs.push({d:addD(T,-2),id,t:id,rpe:6,min:60,vs:{legs:8,hinge:6},lg:id==='KC'?1:0,ex:{}}));
+    D.logs.sort((a,b)=>a.d<b.d?-1:1);k.today(T);const hd=r=>!!r&&(r.id==='RI'||(r.id==='RH'&&!k.longMode()));const r0=k.recAll(T,false);
+    D.logs.push({d:addD(T,-1),id:'OA',t:'Hiking',rpe:9,min:180});k.today(T);const r1=k.recAll(T,false);
+    if(!hd(r0))out.push('set state (6): without the other activity no hard run is recommended ('+(r0&&r0.id)+') – the state measures nothing');
+    if(hd(r1))out.push('set state (6): '+r1.id+' the day after a hard other activity');}
   return {out,cnt};}
 const R0=check(HTML,['R20','R50','BAL','BEG']);R0.out.forEach(issue);const c=R0.cnt;
 rep.push('runs '+c.runs+', hard '+c.hard+', hold runs '+c.hold+', runs in the week after hold '+c.trans+', long-run growth '+c.grow+', R50 long runs over 16 km '+c.long16+' (cap over 16 km on '+c.cap16+' long-run days)');

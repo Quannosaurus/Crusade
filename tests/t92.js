@@ -221,7 +221,7 @@ const MUT=[
   ['Chip schon bei einem Profil','if(G.length<2||D.loc!=="g")return "";return \'<button type="button" class="chip gyc','if(G.length<1||D.loc!=="g")return "";return \'<button type="button" class="chip gyc',[unitD]],
   ['Field kit verliert Vorrang','if(loc==="m")return kitCan(o);','if(loc==="m")return kitCan(o)&&gymOK(o);',[unitD]],
   ['Test mit fehlendem Gerät statt ausgelassen','if(it.test){var t=gymCp(it);t.gone=1;t.gyt=1;return t;}','if(it.test)return it;',[unitF,unitJ]],
-  ['ganzer Testtag wartet','chAB=chDue(s,h)&&!cb.noTest&&!painU("test")&&!h.oaY&&(!kickT||chGap(s,h)>=16)?','chAB=chDue(s,h)&&!cb.noTest&&!painU("test")&&!h.oaY&&(!kickT||chGap(s,h)>=16)&&!gymTest("CH")?',[unitJ]],
+  ['ganzer Testtag wartet','chAB=chOpen(s,h)?','chAB=chOpen(s,h)&&!gymTest("CH")?',[unitJ]],
   ['Ersatztest statt Auslassen','if(it.test){var t=gymCp(it);t.gone=1;t.gyt=1;return t;}','if(it.test&&!it.test){}',[unitF,unitJ]],
   ['anderes Ziel blockiert','return !!f&&gymTestT("CH").indexOf(f)>=0;','return gymTestT("CH").length>0;',[unitJ]],
   ['Skill-Stand sinkt / Skill-Tag zählt','if(b.items.some(function(it){return it.gsk||it.gyt;}))return;','',[unitF]],
@@ -233,7 +233,7 @@ const MUT=[
   ['Skill-Ersatz füllt die Woche','if(h.skN<h.skT&&!gymSkOff()) return skPick(h,why);','if(h.skN<h.skT) return skPick(h,why);',[unitF]],
   ['Bedarf falsch abgeleitet','if(/leg press/.test(n))add("lp");','',[unitI]]];
 let red=0;const mlog=[];
-for(const [nm,a,b,us] of MUT){if(HTML0.indexOf(a)<0){mlog.push('MUT '+nm+': anchor missing');continue;}const h=HTML0.split(a).join(b);let bad=[];
+for(const [nm,a,b,us] of MUT){if(HTML0.indexOf(a)<0){mlog.push('MUT '+nm+': anchor missing');P.push('mutation anchor missing: '+nm);continue;}/* I-100: a missing anchor fails, never a silent skip */const h=HTML0.split(a).join(b);let bad=[];
   for(const u of us){try{bad=bad.concat(u(h));}catch(e){bad.push('crash '+e.message);}}
   if(bad.length){red++;mlog.push('MUT rot: '+nm+' ('+bad[0].slice(0,90)+')');}else{mlog.push('MUT GRÜN (Lücke): '+nm);P.push('mutation stays green: '+nm);}}
 if(red<10)P.push('only '+red+' mutations red');

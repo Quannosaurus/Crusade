@@ -148,7 +148,8 @@ exercise names stay. No letter labels in display names. `t24` holds the banned l
 | Pause rule | Rule | one step back after ≥ 14 days without the movement pattern, two after > 28 | [Q63][Q64] |
 | Progression | Guide | weight step ≈ 5 %, three stalls → −10 % | – |
 | Step ladder | Rule | after the variations: slow lowering, pause, less rest, load | [Q8] |
-| Skill Trial | Guide | every 14 ± 2 days, takes an upper-body slot, never the leg day | – |
+| Skill Trial | Guide | due from 13 days since the last one (`CHDUE`, deload and paused days not counted), for every focus; the day before kickboxing defers it by at most 3 days (`CHKICK`); takes an upper-body slot, never the leg day | Captain (A-117: gaps 13–15) |
+| Training load | Rule | effort × minutes (session RPE); measured watch minutes (`im`) before logged minutes before the estimate (`loadMin`) | [Q72], D-23 |
 | Run week | Rule | ≤ 130 % of the 4-week mean; the run week is the training week | [Q18][Q44] |
 | Easy run / long run | Rule | 25 % / ≤ 30 % of the 4-week mean, +10 % after a run rated easy; the easy run never under the old start value | [Q44][Q61][Q62], Captain 05.12.2026 |
 | Hard runs | Rule | at most 1 of 3 runs of the last 14 days; never before kickboxing, after a hard other activity or in the beginner weeks | [Q44] |
@@ -227,7 +228,7 @@ from real efforts (`effPace`). Run times are entered as min:s and stored as deci
   (`lg`), test values (`tv`), records. Per-set weights (`ws`) only when they differ; bar lifts enter Bar + Added and
   store the total.
 - Activity import (FIT/ZIP/GPX/TCX, own decoder, no request, no GPS point stored): preview first, nothing is stored
-  before the user confirms; watch values are display only.
+  before the user confirms; watch values are display only, except the measured minutes `im`, which the training load uses (D-23).
 
 ## Data, backup, storage
 - Backup `bkJSON()` writes the full user state; `cleanImport()` whitelists every field, takes own keys only, real dates,

@@ -8,7 +8,9 @@ var NAMES={EX:"Express · 30 min",KA:"Muscle-up day",KB:"Volume day",KC:"Legs & 
    free of Legs & full body (KC) and hard runs. */
 var MINEST={EX:30,KI:90,KA:75,KB:75,KC:75,CH:45,HO:50,SK:40,HK:40,RS:16,MO:12,RE:35,RI:40,DL:40,TE:45,OA:60,OW:60};
 function logMin(l){if(l.min>0)return l.min;if(l.id==="RH")return l.km>0?Math.round(l.km*6.5):45;return MINEST[l.id]||45;}
-function logLoad(l){return (l.rpe||(l.id==="MO"?3:6))*logMin(l);}
+/* D-23: session-RPE load = effort × minutes [Q72]; measured watch minutes (im) stand above logged or estimated ones. */
+function loadMin(l){return l.im>0?l.im:logMin(l);}
+function logLoad(l){return (l.rpe||(l.id==="MO"?3:6))*loadMin(l);}
 function oaHard(l){return l.id==="OA"&&((l.rpe||0)>=8||((l.rpe||0)>=6&&logMin(l)>=150));}
 function weekLoad(ws){var z=addD(ws,7);return D.logs.reduce(function(a,l){return l.d>=ws&&l.d<z?a+logLoad(l):a;},0);}
 /* This week so far against the average of the last 4 weeks with training (weeks without any training do not count). */

@@ -7,6 +7,7 @@
 // b) three mutated copies of the build must each show differences: a replacement search (Never takes a stand-in from any muscle
 //    group), a band limit (upper limit of the other patterns 14 → 13), a recommender rule (no easy day after
 //    a hard run)
+//    – each run only in the part of the tool its change acts in (Never situations, plain situation, recommendations)
 // c) a mutation whose anchor is missing counts as an issue (the build changed, the test must follow)
 const TB=require('./boot');
 const fs=require('fs'),path=require('path');
@@ -25,15 +26,16 @@ const thin=Object.keys(cov).filter(s=>cov[s][0]/cov[s][1]<0.3);if(thin.length)is
 if(Object.keys(SD.SIT).length-1!==Object.keys(cov).length)issue('a: not every situation was compared ('+Object.keys(cov).length+')');
 const MUT=[
   /* A-104: the group check stands once, in the shared search repCat (Never, pain, gym, additions, together, plan duplicates) */
-  ['b replacement: Never takes a stand-in from any muscle group','!can(x.it.opts[x.v],loc)||kitGroup(x.it,x.v)!==g||(o.skip&&o.skip(x,nm)))return false;','!can(x.it.opts[x.v],loc)||(o.skip&&o.skip(x,nm)))return false;'],
-  ['b band: upper limit 14 → 13','return vHot(p)?[12,20]:[8,14];','return vHot(p)?[12,20]:[8,13];'],
-  ['b recommender: no easy day after a hard run','if(h.rhY) return easyPick(h,"Yesterday was a hard run.");',''],
+  ['b replacement: Never takes a stand-in from any muscle group','!can(x.it.opts[x.v],loc)||kitGroup(x.it,x.v)!==g||(o.skip&&o.skip(x,nm)))return false;','!can(x.it.opts[x.v],loc)||(o.skip&&o.skip(x,nm)))return false;',{sits:['never','never_wide'],noRec:true}],
+  ['b band: upper limit 14 → 13','return vHot(p)?[12,20]:[8,14];','return vHot(p)?[12,20]:[8,13];',{sits:['base'],noRec:true}],
+  ['b recommender: no easy day after a hard run','if(h.rhY) return easyPick(h,"Yesterday was a hard run.");','',{sits:[]}],
 ];
 const res=[];
-/* A-106: the mutated builds run the situations that stood before the design-step situations (goal anchor, favourites, peaks, bare
-   profile) – part a still compares every situation; keeps the test inside its time limit */
-const msit=Object.keys(SD.SIT).filter(s=>!/^(goal_|favourites|peak_|bare)/.test(s)),mopt={days:1,sits:msit};
-for(const [n,a,b] of MUT){if(!html.includes(a)){issue(n+': code not found');continue;}const m=await SD.snap(html.replace(a,b),states,mopt);const d=SD.compare(new Map(Array.from(A.out).filter(e=>m.out.has(e[0]))),m.out);
+/* I-96: each mutated build runs only the part of the tool its change acts in – the Never situations for the replacement search,
+   the plain situation for the band, the recommendations and week preview for the recommender. The other situations only
+   repeated the same proof (every situation goes through the same snapshot and compare code); part a still compares every
+   situation and both parts of the tool. */
+for(const [n,a,b,o] of MUT){if(!html.includes(a)){issue(n+': code not found');continue;}const m=await SD.snap(html.replace(a,b),states,Object.assign({days:1},o));const d=SD.compare(new Map(Array.from(A.out).filter(e=>m.out.has(e[0]))),m.out);
   res.push(n+': '+d.diffs.length);if(!d.diffs.length)issue(n+': no difference reported');}
 console.log('snapdiff-tool: '+c.n+' comparisons, '+states.length+' profiles · '+res.join(' · '));
 console.log('=== AUFFÄLLIGKEITEN ('+P.length+') ===');P.forEach(m=>console.log(' - '+m));

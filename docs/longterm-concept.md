@@ -263,6 +263,10 @@ Technik:
 - Import-Deckel von 2000 auf 20.000 Einträge; Hinweis, falls ein Backup gekürzt würde.
 - Chronicle lädt ältere Einträge erst beim Aufklappen.
 
+Belastung (D-23, A-119): je Eintrag Anstrengung × Minuten (Session-RPE [Q72]). Hat ein Eintrag gemessene Uhr-Minuten
+(`im`, vom Aktivitätsimport), rechnet die Last mit ihnen, sonst mit den eingetragenen Minuten, sonst mit der Schätzung
+(`loadMin`). Kein neues Feld; Puls bleibt reine Anzeige.
+
 Daten: `honSeen` nimmt neue Schlüssel auf. Migration: nein. Aufwand: mittel. Aufträge: Technik **A-038**, Ansichten und Gamification **A-046**.
 
 Umsetzung (A-046):
@@ -429,3 +433,4 @@ Prüfsteine, die erst ein späterer Auftrag erfüllt, meldet t49 als „offen“
 - [Q69] Bourne MN, Duhig SJ, Timmins RG, et al. Impact of the Nordic hamstring and hip extension exercises on hamstring architecture and morphology: implications for injury prevention. *Br J Sports Med* 2017;51(5):469–477 (both the Nordic hamstring exercise and hip extension raised semitendinosus volume against the control group, not different from each other; hip extension more for the biceps femoris long head).
 - [Q70] Kubo K, Ikebukuro T, Yata H. Effects of squat training with different depths on lower limb muscle volumes. *Eur J Appl Physiol* 2019;119(9):1933–1942 (MRI volumes of knee extensors, hamstrings, adductors and gluteus maximus measured as separate groups; full squats raised adductor and gluteus volume more than half squats, hamstrings unchanged).
 - [Q71] Iversen VM, Norum M, Schoenfeld BJ, Fimland MS. No Time to Lift? Designing Time-Efficient Training Programs for Strength and Hypertrophy: A Narrative Review. *Sports Med* 2021;51(10):2079–2095. doi:10.1007/s40279-021-01490-1 (multi-joint exercises first; supersets roughly halve session time at equal volume; exercise-specific warm-up only; weekly volume matters more than frequency, at least 4 weekly sets per muscle group at 6–15 RM).
+- [Q72] Foster C, Florhaug JA, Franklin J, Gottschall L, Hrovatin LA, Parker S, Doleshal P, Dodge C. A new approach to monitoring exercise training. *J Strength Cond Res* 2001;15(1):109–115 (session RPE × session duration in minutes as the training load of a session; valid against a heart-rate method across steady, interval and team-sport exercise).

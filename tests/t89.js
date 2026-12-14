@@ -5,7 +5,8 @@
 //    title and every other field of the KI entry stay; no new entry
 // b) two KI entries that day: a choice (im_to), the chosen one gets the values, the other stays untouched
 // c) no KI that day: the recording becomes an Other activity as before (needs a rating, rounded minutes)
-// d) the day's load (logLoad) is the same before and after attaching
+// d) the day's load (logLoad) counts the session once: before attaching effort × logged minutes, after it effort × the
+//    measured minutes (D-23, A-119: watch minutes stand above the logged ones)
 // e) duplicate protection: the same recording again is refused, also after attaching
 // f) backup old ↔ new: an attached KI entry survives the round trip (new build), the build without the A-080 fields
 //    drops only the watch fields
@@ -40,7 +41,7 @@ function run(html){const bad=[];
    if(l){['min','rpe','note','t','d','id'].forEach(f=>{if(l[f]!==before[f])bad.push('a: '+f+' changed '+before[f]+' → '+l[f]);});
      const extra=Object.keys(l).filter(f=>!(f in before)&&!(f in exp));if(extra.length)bad.push('a: extra fields '+extra.join(','));
      if('asc' in l)bad.push('a: ascent added to a class');}
-   const load1=dayLoad(z,'2026-11-20');if(load0!==load1)bad.push('d: day load '+load0+' → '+load1+' (counted twice or min changed)');
+   const load1=dayLoad(z,'2026-11-20'),want=l?before.rpe*l.im:-1;if(load0!==before.rpe*before.min||load1!==want)bad.push('d: day load '+load0+' → '+load1+', want '+(before.rpe*before.min)+' → '+want+' (counted twice or not the measured minutes)');
    if(D.logs.some(x=>x.id==='OA'))bad.push('a: an Other activity was created');
    // e) the same recording again
    preview(z,acts(z,BOX));const it=k.impUI().items[0];

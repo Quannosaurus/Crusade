@@ -141,6 +141,7 @@ Tests marked as **report** pass if they run without crashing; read their output 
 | t107 | run-budget | t107.js | Run plan from the own history: week ≤ 130 %, long run ≤ 30 %, easy run 25 %, at most 1 of 3 hard |
 | t108 | week-budget | t108.js | Budget per training week: last week leaves the rest untouched, this week's sets lower it, the first day has the whole band |
 | t110 | own-workout-focus | t110.js | Own workout: + Set, − Set, kg per set and Remove keep the active exercise and the scroll position; a tap on a card makes it active |
+| t111 | load-minutes-trial-due | t111.js | Load with measured watch minutes (effort × minutes, week, month, backup); Skill Trial due from one constant for every focus, gaps follow it |
 
 ## Retired numbers
 
@@ -157,6 +158,7 @@ These numbers are not used and must not be reused.
 | t54 | Second level axis, retired; `lvl()` 0–2 stays |
 | t96 | Duration limits, retired with the budget build (t106, t103) |
 | t105 | Floors over the limit, retired with the cut |
+| t109 | Reserved for A-117 (Skill Trial, run), which needed no new test; never used |
 
 ## Reserved numbers
 
@@ -164,4 +166,3 @@ Assigned by the control station to planned orders. A reserved number may stay a 
 
 | Number | Order |
 |---|---|
-| t109 | A-117 (Skill Trial, run), runs in parallel |

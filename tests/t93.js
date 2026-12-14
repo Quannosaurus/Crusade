@@ -26,7 +26,8 @@ function boot(html){const w=TB.window(html||HTML,CLK,{siv:1});WINS.push(w);while
   const errs=TB.errs(w);
   TB.run(w,html||HTML);return {w,k:w.__kz,d:w.document,errs};}
 const START='2026-08-10',DAYS=112,HIST=28;
-const OFF=h=>h.replace('FOC=foCur(id);','FOC="";').replace('var i80w="",i8=i80(s,h,kickT,cb,mS);if(i8){','var i80w="",i8=0;if(i8){').replace('||chGap(s,h)>=16||i80Pend(s,h))?','||chGap(s,h)>=16)?');
+/* the build without the focus choice; I-100: a missing anchor fails the test instead of comparing the build with itself */
+const OFF=h=>{const m=TB.mutate(h,'FOC=foCur(id);','FOC="";');if(m===null)throw new Error('reference "no focus choice": anchor missing');return m;};
 const vis=(k,it)=>!it.gone&&k.curVar(it,k.LOC())>=0;
 const sig=(k,s)=>JSON.stringify([s.min,s.ab,s.blocks.map(b=>[b.name,b.rounds,b.tr,b.items.map(it=>[it.k||it.opts[0].n,it.gone?0:1,it.ts,k.curVar(it,k.LOC())])])]);
 
@@ -35,7 +36,7 @@ function recRun(html,n){const {k,errs}=boot(html);PK.setup(k,PK.PROF[n],START);c
   longSim(k,DAYS,START,'prog',7,ev=>{if(ev.type==='session')out.push(ev.d+' '+ev.id+' '+sig(k,ev.s));if(ev.type==='day')out.push(ev.d+' rec '+(ev.r&&ev.r.id)+' '+(ev.r&&ev.r.why));});return {out,errs,k};}
 function i80Days(html,n){const {k}=boot(html);PK.setup(k,PK.PROF[n],START);const days=[];
   longSim(k,DAYS,START,'prog',7,null,{day:(k,i,s)=>{const r=k.recAll(s,false),wd=new Date(addD(s,1)+'T12:00:00Z').getUTCDay();
-    if(r&&(/Leg day first|Both upper-body days/.test(r.why||'')||(r.id==='CH'&&k.D().kickDays.includes(wd)&&k.chGap(s,k.hist(s))<16)))days.push(s);}});return days;}
+    if(r&&(/Leg day first|Both upper-body days/.test(r.why||'')||(r.id==='CH'&&k.D().kickDays.includes(wd)&&k.chGap(s,k.hist(s))<k.chDays().due+k.chDays().kick)))days.push(s);}});return days;}
 function sec1(html){const red=[];for(const n of Object.keys(PK.PROF)){const a=recRun(html,n),b=recRun(OFF(html),n),ds=i80Days(html,n);let diff=0,first='',swap='';
     /* the first day whose recommendation changed must be an I-80 day; up to 6 days before it a session may differ */
     const ra=a.out.filter(x=>x.includes(' rec ')),rb=b.out.filter(x=>x.includes(' rec '));for(let i=0;i<ra.length;i++)if(ra[i].split(' ')[2]!==(rb[i]||'').split(' ')[2]){swap=ra[i].slice(0,10)+' '+(rb[i]||'').split(' ')[2]+' → '+ra[i].split(' ')[2];break;}
@@ -153,7 +154,7 @@ const M=[
   ['warning missing','if(lo&&hard(FOPAT.l))out.push(W("fwl"));','',()=>sec3(HTML_M).length+sec5(HTML_M).length],
   ['warning blocks','var fo=foDay(dy);if(fo) return','var fo=foDay(dy);if(fo&&!foWarn(fo).length) return',()=>sec3(HTML_M).length],
   ['Recommended changed without an I-80 reason','function foCur(id){if(id==="EX"||!BANDIDS[id])return "";','function foCur(id){if(id==="EX"||!BANDIDS[id])return "";if(id==="KC")return "l";',()=>sec1(HTML_M).length],
-  ['trial gap broken','function chDue(s,h){return chGap(s,h)>=(D.focus==="run"?12:13);}','function chDue(s,h){return chGap(s,h)>=20;}',()=>sec4(HTML_M).length],
+  ['trial gap broken','function chDue(s,h){return chGap(s,h)>=CHDUE;}','function chDue(s,h){return chGap(s,h)>=20;}',()=>sec4(HTML_M).length],
   ['choice not in wkKey','dy.ex||"",dy.fo||""].join("|");}','dy.ex||""].join("|");}',()=>sec5(HTML_M).length],
   ['Back to plan keeps the focus','"foend":["sr",function(t,dy,a){delete dy.fo;','"foend":["sr",function(t,dy,a){',()=>sec5(HTML_M).length]];
 let HTML_M='';
