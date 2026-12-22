@@ -6,7 +6,7 @@
 //    them carries their sets on hinge.
 // b) every adductor form (swept by name) lies in its own group and counts for no pattern; replacements (Field kit "Nothing",
 //    Never, pain) stay inside the group (or the slot goes); the Field kit pool has a gear-free adductor form.
-// c) picker order Pull · Push · Arms & shoulders · Squat & lunge · Glutes & hamstrings · Adductors · Calves · Core, the entries
+// c) picker order Pull · Push · Arms & shoulders · Squat & lunge · Glutes & hamstrings · Adductors · Calves · Core · Skills (A-120), the entries
 //    add up to favCatalog, every exercise exactly once.
 // d) no planned session (6 profiles × 24 weeks, the t49 simulation) holds two knee-flexion forms, and no pair of slots
 //    breaks the duplicate rule (dupWhy: name, function, key – the rule of sesHas/planDedup, unchanged); sessions with a
@@ -18,7 +18,7 @@ const HTML=TB.html();
 const TBL=require('./fixtures/pattern-table.js');const {longSim}=require('./fixtures/longsim.js');const PROF=require('./fixtures/profiles.json');
 const P=[];const issue=m=>P.push(m);const TD='2026-11-20';
 const KNEERX=/\bleg curls?\b|(?<!reverse )nordic|hamstring curls?|glute[- ]ham|knee flexion/i,ADDRX=/adduct|copenhagen/i,RDLRX=/romanian deadlift/i;
-const ORDER=['Pull','Push','Arms & shoulders','Squat & lunge','Glutes & hamstrings','Adductors','Calves','Core'];
+const ORDER=['Pull','Push','Arms & shoulders','Squat & lunge','Glutes & hamstrings','Adductors','Calves','Core','Skills'];
 function boot(html){const w=TB.window(html,CLK);const errs=TB.errs(w);TB.run(w,html);return {k:w.__kz,errs};}
 function fresh(html,kick){const z=boot(html),D=z.k.D();Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,start:'2026-09-01',kickDays:kick||[],fav:[],never:[],loc:'g'});
   Object.keys(D.home).forEach(q=>D.home[q]=true);z.k.today(TD);return z;}

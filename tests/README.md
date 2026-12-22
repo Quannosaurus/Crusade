@@ -76,7 +76,7 @@ Tests marked as **report** pass if they run without crashing; read their output 
 | t38 | add-exercise | t38.js | Additions: in ≤ 3 taps, own block before the cool-down, only the pain filter changes them, kept beyond 90 min |
 | t39 | import-keys | t39.js | Variant choices (`D.vr`) survive file and text round trips; crafted keys refused |
 | t40 | never-suggest-backlog | t40.js | Never suggest: excluded form gone everywhere, stand-in of the same muscle group |
-| t41 | trial-rhythm | t41.js | Skill Trial rhythm: due from 14 days, on an upper-body slot, never Legs & full body or the day before kickboxing, week preview shows it |
+| t41 | trial-rhythm | t41.js | Skill Trial rhythm: due from 14 days, on an upper-body slot, never Legs & full body, week preview shows it |
 | t42 | volume-sets | t42.js | Weekly set band in 48-week simulations: anchor in every emphasis block, ≥ 2 sets per pattern exercise, ≥ 2 leg sessions; units of the budget and the reading of logs |
 | t43 | import-hardening | t43.js | Import hardening: every lookup field refuses prototype names; a restore that cannot be rendered is rolled back |
 | t44 | pain-matrix | t44.js | Pain filter everywhere before the design: 7 regions × 9 units × 3 profiles |
@@ -142,6 +142,7 @@ Tests marked as **report** pass if they run without crashing; read their output 
 | t108 | week-budget | t108.js | Budget per training week: last week leaves the rest untouched, this week's sets lower it, the first day has the whole band |
 | t110 | own-workout-focus | t110.js | Own workout: + Set, − Set, kg per set and Remove keep the active exercise and the scroll position; a tap on a card makes it active |
 | t111 | load-minutes-trial-due | t111.js | Load with measured watch minutes (effort × minutes, week, month, backup); Skill Trial due from one constant for every focus, gaps follow it |
+| t112 | skill-forms | t112.js | Skill forms in the Own workout (every form of the skill blocks, 22 new ones with pattern, group, gear, pain, note; never by themselves in a plan), holds in seconds through saving, edit, template, Chronicle and backup, skill values never lowered or raised by an assisted form, one search for every list, skill sessions with fewer sets in the deload week, Skill Trial also before kickboxing |
 
 ## Retired numbers
 

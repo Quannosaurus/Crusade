@@ -163,16 +163,13 @@ function easyPick(h,why){
 /* I-99: the Skill Trial is due from CHDUE days since the last one (deload and paused days not counted), for every focus.
    Guide value (Captain, gaps of 13–15 days measured in A-117), no training rule. Every due check reads this one number. */
 var CHDUE=13;
-/* The day before kickboxing defers a due trial by at most CHKICK days, so plans with kickboxing on alternate days still get it.
-   Guide value; it delays, it never makes a trial due. */
-var CHKICK=3;
 /* Days since the last trial; 0 without a trial period of strength history. */
 function chGap(s,h){if(!D.logs.some(function(l){return STR[l.id]&&diff(l.d,s)>=CHDUE;}))return 0;if(h.CH===Infinity){var f=null;for(var i=0;i<D.logs.length;i++){var l=D.logs[i];if(STR[l.id]&&l.d<s){f=l;break;}}return f?Math.max(CHDUE,diff(f.d,s)-1):0;}/* A-054: the first strength entry, found without scanning the whole history */
   var g=h.CH;if(g<CHDUE)return g;for(var q=1;q<h.CH&&q<60;q++)if(ctxCyc(addD(s,-q))===6||pausedDay(addD(s,-q)))g--;return g;}
 function chDue(s,h){return chGap(s,h)>=CHDUE;}
-/* the trial may take today's upper-body slot: due, no comeback test pause, no test pain, no hard other activity yesterday,
-   not the day before kickboxing (unless it waited CHKICK days). A-113: the focus choice Upper body takes it too (foId). */
-function chOpen(s,h){return chDue(s,h)&&!cbInfo(s).noTest&&!painU("test")&&!h.oaY&&(!isKick(addD(s,1))||chGap(s,h)>=CHDUE+CHKICK);}
+/* the trial may take today's upper-body slot: due, no comeback test pause, no test pain, no hard other activity yesterday.
+   A-120 (D-24): the day before kickboxing no longer defers it. A-113: the focus choice Upper body takes it too (foId). */
+function chOpen(s,h){return chDue(s,h)&&!cbInfo(s).noTest&&!painU("test")&&!h.oaY;}
 /* A-035 (N-4): a deload cycle week that a comeback stands in for is no deload week: its sessions are designed like any
    other (unless the comeback keeps them low) and the header shows no "Deload". */
 function dlWk(s,c){return (c||ctx(s)).cyc===6&&!gNear(s)&&!cbInfo(s).on;}
@@ -246,7 +243,7 @@ function raCands(Q){var s=Q.s,h=Q.h,c=Q.c,F=Q.F,cb=Q.cb,kickT=Q.kickT,strOK=Q.st
   function add(id,btn,wt,since,ok,why,min){ if(wt&&ok&&since>=(min||6)) C.push({id:id,btn:btn,sc:wt*cap(since)/7,why:why}); }
   var hardOK=!h.kcY&&!h.ranToday&&!kickT&&!h.oaY&&!cb.noHard&&!h.beg;
   /* Skill Trial from CHDUE days on for every emphasis (P-3, A-024, I-99): it takes the slot of the more due of Pull & push / Volume day (KA/KB), never
-     Legs & full body (KC); the leg block of KA/KB comes along via ctx().legB;, not the day before kickboxing (see chOpen); it needs
+     Legs & full body (KC); the leg block of KA/KB comes along via ctx().legB; it needs
      CHDUE days of strength history first. Deload weeks keep their own plan (returned above). */
   var lowE=em0==="lower"||em0==="glutes",chAB=chOpen(s,h)?(cap(h.KA)>=cap(h.KB)?"KA":"KB"):"",chG=chAB?gymTest("CH"):"",chW=chG||"The skill trial is due.";/* A-092: due as without a gym profile, only the test without its gear drops out (Today says which) */
   /* A due trial counts as a week-old session from its due day on and grows more urgent each day (A-024), so a recent

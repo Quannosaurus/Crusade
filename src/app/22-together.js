@@ -125,7 +125,7 @@ function tgS(id,c,tg){var R=tgReg(),loc=LOC(),s={id:id,goal:"The same exercises 
   if(BANDIDS[id]&&(rdDay()===3||holdOn("str"))){RD2=true;try{s.blocks.forEach(function(b){if(b.rounds&&b.tr==null&&!b.warm&&!b.cool)b.tr=rounds(b,c,id);});}finally{RD2=false;}tiredCut(s,c,id);}
   s.min=estMin(s,c,id);if(swapOpts(s))s.min=estMin(s,c,id);gymThaw(s,id);return s;}
 function tgDose(it,b,c,id,loc){var v=curVar(it,loc);if(v<0)return "";if(it.f)return it.f;
-  if(it.iso){var q=isoQ(it.iso,D.profile[it.iso]);return q.n+" × "+q.h+" s";}if(it.test)return "max";
+  if(it.iso){var q=isoQ(it.iso,D.profile[it.iso],it.dlc);return q.n+" × "+q.h+" s";}if(it.test)return "max";
   var g=target(it,v),n=setsOf(it,b,c,id),u=it.unit==="s"?" s":"";return n+" × "+g.r+u+(g.w?" × "+fmtKg(g.w)+" kg":"");}
 function tgKick(id,s){var tm=pd(addD(TODAY,1)).getDay();return D.kickDays.indexOf(tm)>=0&&(id==="KC"||legSets(s,ctx(TODAY),id)>=6);}
 /* Today: the two actions (only with the Extra on) and the open card (share or join). */

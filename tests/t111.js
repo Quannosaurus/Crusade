@@ -5,8 +5,7 @@
 // The criterion of the order: im 80, min 60, rpe 8 → 640, without im 480. A backup round trip keeps im and the load.
 // (b) I-99: the Skill Trial is due from one number (CHDUE, guide value) for every focus. Simulation of 3 profiles
 // (Captain with kickboxing, Partner, Runner with the run focus) over 4 weeks of history + 12 weeks: no gap between two
-// trials (deload days not counted) is shorter than the constant; a trial the day before kickboxing only after the
-// kickboxing wait; chDue equals chGap ≥ the constant on every day. The same with the constant raised to 17 (text
+// trials (deload days not counted) is shorter than the constant; chDue equals chGap ≥ the constant on every day. The same with the constant raised to 17 (text
 // mutation of the build): every gap follows it.
 // Mutations listed at the end must each turn the test red.
 const TB=require('./boot');
@@ -39,13 +38,10 @@ function load(html){const out=[];const {k,errs}=boot(html),D=k.D();
 
 // (b) trial due from one number
 function trial(html,label){const out=[],txt=[];
-  ['Captain','Partner','Runner'].forEach(n=>{const {k,errs}=boot(html);const D=PK.setup(k,PK.PROF[n],START);const cd=k.chDays(),wait=cd.due+cd.kick;let mis=0,early=0;
+  ['Captain','Partner','Runner'].forEach(n=>{const {k,errs}=boot(html);const D=PK.setup(k,PK.PROF[n],START);const cd=k.chDays();let mis=0;
     longSim(k,DAYS,START,'prog',7,null,{day:(k,i,s)=>{const h=k.hist(s),g=k.chGap(s,h),dd=k.chOpen(s,h);
-      if(dd&&g<cd.due)mis++;
-      const r=k.recAll(s,false),wd=new Date(addD(s,1)+'T12:00:00Z').getUTCDay();
-      if(r&&r.id==='CH'&&D.kickDays.includes(wd)&&g<wait)early++;}});
+      if(dd&&g<cd.due)mis++;}});
     if(mis)out.push(label+' '+n+': the trial was open on '+mis+' days before '+cd.due+' days');
-    if(early)out.push(label+' '+n+': '+early+' trial(s) the day before kickboxing before '+wait+' days');
     const ch=D.logs.filter(l=>l.id==='CH'&&!l.sim).map(l=>l.d),gaps=[];
     for(let i=1;i<ch.length;i++){if(ch[i]<addD(START,HIST))continue;const dd=Math.round((Date.parse(ch[i])-Date.parse(ch[i-1]))/864e5);let dl=0;for(let x=1;x<dd;x++){const q=addD(ch[i-1],x);if(k.dlWk(q,k.ctx(q)))dl++;}gaps.push(dd-dl);}
     if(gaps.length<3)out.push(label+' '+n+': only '+gaps.length+' trial gaps in 12 weeks');
@@ -61,8 +57,7 @@ const A=load(HTML),B=trialBoth(HTML);A.out.concat(B.out).forEach(issue);rep.push
 // mutations
 const MUT=[
   ['watch minutes ignored','function loadMin(l){return l.im>0?l.im:logMin(l);}','function loadMin(l){return logMin(l);}',load],
-  ['run focus due from 12','function chDue(s,h){return chGap(s,h)>=CHDUE;}','function chDue(s,h){return chGap(s,h)>=(D.focus==="run"?12:CHDUE);}',trialBoth],
-  ['kickboxing wait fixed at 16','!isKick(addD(s,1))||chGap(s,h)>=CHDUE+CHKICK)','!isKick(addD(s,1))||chGap(s,h)>=16)',trialBoth]];
+  ['run focus due from 12','function chDue(s,h){return chGap(s,h)>=CHDUE;}','function chDue(s,h){return chGap(s,h)>=(D.focus==="run"?12:CHDUE);}',trialBoth]];
 MUT.forEach(([tg,a,b,f])=>{const h=TB.mutate(HTML,a,b);if(h===null){issue('mutation "'+tg+'": anchor missing');return;}
   let red=[];try{red=f(h).out;}catch(e){red=['crash '+e.message];}
   rep.push('mutation "'+tg+'": '+(red.length?'red ('+red[0].slice(0,100)+')':'GREEN'));if(!red.length)issue('mutation "'+tg+'" stays green');});

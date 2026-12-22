@@ -29,6 +29,13 @@ const ROWS=[
   ...'z_cru z_mcr z_rtw z_mbs z_tgu'.split(' ').map(k=>[k,'*','core','core']),
   ...'z_frr z_upr z_btr'.split(' ').map(k=>[k,'*','','shoulder']),
   ...'z_bcu z_ccu z_spc z_bbc'.split(' ').map(k=>[k,'*','','arms']),['z_scr','*','','calf'],
+  // A-120 skill forms: pulls, presses, single-leg squats and the dragon flag count for their pattern; holds and balance drills
+  // for none (like the plan's skill holds), with the group of the muscles that do the work
+  ...'o_mu o_skc o_tw o_oap'.split(' ').map(k=>[k,'*','pull','pull']),...'o_bdp o_oapu o_rfl'.split(' ').map(k=>[k,'*','push','push']),
+  ...'o_pis o_shr'.split(' ').map(k=>[k,'*','legs','knee']),['o_drf','*','core','core'],
+  ...'o_fah o_bfl o_fgh o_bl'.split(' ').map(k=>[k,'*','','pull']),...'o_plp o_hsw o_hsf o_crow o_pwi o_sup'.split(' ').map(k=>[k,'*','','push']),
+  ...'o_hba o_ls o_tls o_vs o_hf'.split(' ').map(k=>[k,'*','','core']),
+  ...'o_hss o_tap o_bal o_kup o_shc o_bail o_gh o_spu o_spp'.split(' ').map(k=>[k,'*','','shoulder']),
   // legs (knee-dominant)
   ...'l_sq c_lu g_bss g_su gl_sq h_sq'.split(' ').map(k=>[k,'*','legs','knee']),
   // hinge = hip extension (x_be bench and a_hyp included)

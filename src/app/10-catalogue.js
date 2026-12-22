@@ -85,7 +85,7 @@ function gymClName(cl){return cl.split("/").map(function(alt){return alt.split("
 function gymName(){var a=gymAct();return a?a.n:"";}
 /* A-064: adductor forms are their own group "hipad" (by the variant shown, or the catalogue variant v); everything else as before. */
 var ADDRX=/adduct|copenhagen/i;
-function kitGroup(it,v){var q=v!=null?v:(it.opts?curVar(it,D.loc==="h"?"h":"g"):-1);if(q>=0&&it.opts[q]&&ADDRX.test(it.opts[q].n))return "hipad";
+function kitGroup(it,v){if(it.kg)return it.kg;var q=v!=null?v:(it.opts?curVar(it,D.loc==="h"?"h":"g"):-1);if(q>=0&&it.opts[q]&&ADDRX.test(it.opts[q].n))return "hipad";
   var p=it.k?itPat(it,curVar(it,D.loc==="h"?"h":"g")):"";if(!p&&it.k){var k0=patKey(it.k);p=own(PATK,k0)&&!/^(u_cur)$/.test(k0)?PATK[k0]:"";}if(p)return PGRP[p];return kitName(it);}
 /* the name rules for pattern-free items (A-062: also the picker groups them) */
 function kitName(it){var n=it.opts.map(function(o){return o.n;}).join(" ").toLowerCase();
@@ -179,7 +179,8 @@ function hsStage(){var p=D.profile;return p.hsf>=34?5:(p.hsf>=10?4:(p.hsf>=5?3:(
 /* Hold target per iso key: isoP for every hold; the free handstand from 3 × 20 s on gets an open target instead of
    "harder form" – about 60 % of the max per set (the isoP ratio), so every logged max raises it, plus the next goal
    (max + 10 %, at least 2 s [Q3]). From 10 s it never points to an easier form. */
-function isoQ(k,m){var q=isoP(m);if(k!=="hsf")return q;m=Math.round(m||0);
+/* dl: the deload share of the sets (dlSkill) */
+function isoQ(k,m,dl){if(dl){var z=isoQ(k,m);z.n=dlN(z.n);return z;}var q=isoP(m);if(k!=="hsf")return q;m=Math.round(m||0);
   if(m>=34)return {n:3,h:Math.max(20,Math.round(m*0.6)),lev:0,open:Math.max(2,Math.round(m*0.1))};
   if(m>=10&&q.lev<0)return {n:5,h:6,lev:0};return q;}
 function lsKey(){return D.profile.lsit>=11?"lsit":"tuck";}
@@ -232,12 +233,12 @@ function skBlocks(id,longer,p){var pl=skillPlan(id,TODAY),one=selSk().length===1
 function LSIT(){var full=D.profile.lsit>=11,n=full?"L-Sit":"Tuck L-Sit";return I(lsKey(),full?"Legs straight, shoulders down":"Knees to chest, shoulders down. Then 3 short attempts with straight legs",[n+" on parallel bars|p",n+" between chairs|s",n+" on the floor","Hanging "+n+"|k"]);}
 function MUB(){var L=lvl(),mu=D.profile.mu;
   if(L===0) return {name:"Pulling base",info:"2 min rest · the base before muscle-ups make sense",p:1,rest:120,items:[
-    P("mu_neg",3,5,"reps","Start at the top, lower slowly for 5 s",["Negative pull-ups","Band-assisted negative pull-ups|b"],"8 s lowering","3"),
+    MUNEG(),
     F("3 × 20 s","Shoulder blades down and together",["Flexed arm hang at the top|k"])]};
   if(L===2) return {mu:1,name:"Muscle-Up",info:"fresh, 2–3 min rest · clean reps only",p:1,rest:150,items:[
-    P("mu_pro",Math.max(2,Math.round(mu*0.5)),Math.max(4,mu),"reps","Strict, no kipping, deep dip at the top",["Strict muscle-ups (high bar, e.g. park)|k","Ring-Muscle-Ups|r","Weighted vest muscle-ups|k|w","Weighted explosive pull-ups (gym substitute)|g|w"],"add a vest","4")]};
+    MUPRO()]};
   return {mu:1,name:"Muscle-Up-Skill",info:"fresh, 2–3 min rest · stop when technique gets sloppy",p:1,rest:150,items:[
-    FL(F(mu>=1?"EMOM 10 × 1–2":"5 × 1–2","Pull explosively to the hips, elbows fast forward",["Transition on a Smith machine, low bar, feet on floor|g","Explosive chest-to-bar pull-ups|k","Band-assisted muscle-up on a high bar|kb","Ring muscle-up with foot assist|r"]),"pull",mu>=1?2:1)]};}
+    FL(F(mu>=1?"EMOM 10 × 1–2":"5 × 1–2","Pull explosively to the hips, elbows fast forward",MUDR),"pull",mu>=1?2:1)]};}
 /* A-094: the external rotation has one list of names for the studio block and the home session (store s_er); the studio block
    starts with the cable form where there is one (def). */
 function SERGYM(){var it=P("s_er",10,15,"each side","Rotator cuff, elbow at your side",["Band external rotation|b","Side-lying dumbbell external rotation|d|w","Side-lying external rotation, no weight","Cable external rotation|g|w"],"more weight","2");it.def=function(){return 3;};return it;}
@@ -372,6 +373,60 @@ function GYMX3(){return [
 /* A-089: forms that join an existing item as its last options: [factory of the item, its key] (catalogue entries u_tri#4,
    c_rdl#3, c_rdl#4). */
 function CAT89(){var a=[];UPPERX().forEach(function(it){if(it.k==="u_tri")a.push(it);});LEGMINI("week").items.forEach(function(it){if(it.k==="c_rdl")a.push(it);});return a;}
+/* A-120 (I-71): the skill forms of the catalogue – the picker group "Skills". sg = the user's own choice only (Own workout, Always
+   include, additions): repCat never picks one, so none comes into a generated plan by itself (sg 2 = listed under its
+   muscle group). Forms a skill block already offers keep the key of their plan item (MUPRO, FLB, PLB, s_hang: shared
+   progress); holds and drills that stand in the plan without a key get one here. ik = the profile value of a hold (lsit, tuck, hsw,
+   hsf): Own workout writes its free forms into the store of the plan (iso:<ik>). kg = replacement group, skl = the skill it trains.
+   Band forms, negatives and substitutes have their own store or index and never raise the free form (skFree). Ranges are guide values. */
+var MUDR=["Transition on a Smith machine, low bar, feet on floor|g","Explosive chest-to-bar pull-ups|k","Band-assisted muscle-up on a high bar|kb","Ring muscle-up with foot assist|r"];
+function MUPRO(){var mu=D.profile.mu;return P("mu_pro",Math.max(2,Math.round(mu*0.5)),Math.max(4,mu),"reps","Strict, no kipping, deep dip at the top",["Strict muscle-ups (high bar, e.g. park)|k","Ring-Muscle-Ups|r","Weighted vest muscle-ups|k|w","Weighted explosive pull-ups (gym substitute)|g|w"],"add a vest","4");}
+function MUNEG(){return P("mu_neg",3,5,"reps","Start at the top, lower slowly for 5 s",["Negative pull-ups","Band-assisted negative pull-ups|b"],"8 s lowering","3");}
+function SKILLX(){var L=[],f=FLB(true).items,p=PLB(true).items;
+  function a(it,kg,skl,o){it.sg=1;it.kg=kg;if(skl)it.skl=skl;if(o)Object.keys(o).forEach(function(q){it[q]=o[q];});L.push(it);}
+  a(MUPRO(),"pull","mu");
+  a(P("o_mu",1,3,"reps","Pull explosively to the hips, elbows fast forward",MUDR,"less band or foot assist","5"),"pull","mu");
+  a(MUNEG(),"pull","",{sg:2});
+  a(P("o_fah",10,30,"s","Shoulder blades down and together",["Flexed arm hang at the top|k"],"longer","3"),"pull");
+  a(f[0],"pull","fl");a(f[1],"pull","fl");
+  a(P("o_bfl",8,20,"s","Arms straight, band under the hips or feet, body in one line",["Band-assisted front lever|kb"],"a lighter band","4"),"pull","fl");
+  a(P("o_drf",3,8,"reps","Body rigid from the shoulders to the feet, lower slowly",["Dragon flag|s","Negative Dragon Flags"],"slower lowering","3"),"core","fl");
+  a(P("o_hba",15,30,"s","Lower back on the floor",["Hollow body hold, arms overhead","Tuck hollow hold"],"longer","3"),"core");
+  a(p[0],"push","pl");a(p[1],"push","pl");
+  a(P("o_plp",10,20,"s","Push the shoulder blades wide apart, then hold",["Planche lean with protraction"],"lean further forward","3"),"push","pl");
+  a(P("o_hsw",20,45,"s","Shoulders to ears, ribs in, glutes tight",["Chest-to-wall hold|w","Chest-to-wall line hold|w","Back-to-wall hold (easier)|w","Back-to-wall handstand|w","Wall plank, feet on the wall|w","Pike handstand, feet on a box|s","Pike handstand, feet on a chair|s","Pike handstand, feet on the floor","Pike handstand hold"],"longer","4"),"push","hs",{ik:"hsw"});
+  a(P("o_hsf",5,20,"s","Kick up, then hold free as long as you can",["Freestanding handstand: hold","Freestanding handstand: attempts","Frog stand hold (substitute)"],"longer","5"),"push","hs",{ik:"hsf"});
+  a(P("o_crow",15,30,"s","Learn to balance on your hands",["Frogstand / Crow"],"longer","3"),"push","hs");
+  a(P("o_hss",6,10,"reps","Only the shoulders move up and down",["Wall handstand shrugs|w","Pike shrugs","Overhead barbell shrugs|g|w"],"slower","3"),"shoulder","hs");
+  a(P("o_tap",6,10,"reps","Shift your weight, hips stay still",["Wall shoulder taps|w","Wall handstand shoulder taps|w","Pike shoulder taps"],"slower","3"),"shoulder","hs");
+  a(P("o_bal",3,5,"each side","Lift off the wall, catch the balance with the hands",["Heel Pulls|w","Toe Pulls, back to the wall|w"],"hold the balance longer","3"),"shoulder","hs");
+  a(P("o_kup",3,5,"reps","Kick only as high as you control",["Kick-ups to a free hold","Wall kick-ups|w"],"hold longer at the top","3"),"shoulder","hs");
+  a(P("o_shc",2,4,"reps","From straddle to a straight line and back",["Straddle-to-straight shape changes"],"slower","3"),"shoulder","hs");
+  a(P("o_bail",2,3,"each side","Practise the way out before you kick up freely",["Bail practice (cartwheel out)|w"],"","1"),"shoulder","hs");
+  a(P("o_pwi",2,4,"reps","Walk in slowly, shoulders over the hands",["Pike walk-ins, slow"],"closer to the wall","3"),"push","hs");
+  a(P("o_ls",8,20,"s","Legs straight, shoulders down",["L-Sit on parallel bars|p","L-Sit between chairs|s","L-Sit on the floor","Hanging L-Sit|k"],"longer","4"),"core","ls",{ik:"lsit"});
+  a(P("o_tls",10,30,"s","Knees to chest, shoulders down",["Tuck L-Sit on parallel bars|p","Tuck L-Sit between chairs|s","Tuck L-Sit on the floor","Hanging Tuck L-Sit|k"],"straighten the legs","4"),"core","ls",{ik:"tuck"});
+  a(P("o_vs",3,10,"s","Hands behind the hips, legs straight, hips forward and up",["V-sit hold"],"legs higher","4"),"core","ls");
+  a(P("s_hang",30,60,"s","Shoulders active",["Active Hang|k"],"start single-arm","2"),"pull");
+  a(P("o_fgh",15,30,"s","Heel of the hand over the bar, wrists bent",["False grip hang|k"],"longer, then on rings","3"),"pull");
+  a(P("o_gh",10,30,"s","Arms straight, sink only as deep as the shoulders allow",["German hang|k"],"deeper","3"),"shoulder");
+  a(P("o_spu",6,10,"reps","Arms straight, only the shoulder blades move",["Scapula pull-ups|k"],"slower, then one arm","3"),"shoulder");
+  a(P("o_spp",8,15,"reps","Slow, arms stay straight",["Scapula push-ups"],"slower","3"),"shoulder");
+  a(P("o_sup",10,30,"s","Arms locked, shoulders down, hands turned out",["Ring support hold|r","Bent-arm support hold on two chairs|s","Support hold on the floor, knees bent"],"turn the rings out further","3"),"push");
+  a(P("o_bdp",6,12,"reps","Band under the knees or feet, shoulders down",["Band-assisted dips|pb"],"a lighter band","3"),"push");
+  a(P("o_skc",2,6,"reps","Tuck the knees, roll back slowly, come back the same way",["Skin the cat|k"],"straighter legs","3"),"pull","fl");
+  a(P("o_bl",5,15,"s","Arms straight, chest and hips level, glutes tight",["Tuck Back Lever|k","Back lever|k"],"next stage via “Swap”","4"),"pull","fl");
+  a(P("o_pis",3,8,"each side","Other leg straight in front, heel stays down",["Pistol squat"],"slower, then hold a weight","3"),"knee");
+  a(P("o_tw",2,6,"each side","Chin over the bar, move sideways from hand to hand",["Typewriter pull-ups|k"],"slower","3"),"pull");
+  a(P("o_hf",3,10,"s each side","Lower arm pushes, upper arm pulls, hips stacked",["Tuck human flag|k","Straddle human flag|k","Human flag|k"],"next stage via “Swap”","3"),"core");
+  a(P("o_oap",1,5,"each side","Shoulder blade down first, body stays quiet",["Band-assisted one-arm pull-ups|kb","One-arm pull-up negatives|k","One-arm pull-ups|k"],"less help, slower lowering","3"),"pull");
+  a(P("o_oapu",3,10,"each side","Feet wide, hips square to the floor",["One-arm push-ups"],"feet closer together","3"),"push");
+  a(P("o_rfl",6,12,"reps","Soft elbows, open wide, squeeze the rings together",["Ring flyes|r"],"lower rings","3"),"push","",{sg:2});
+  a(P("o_shr",4,10,"each side","Hold the back foot, knee lightly to the floor",["Shrimp squats"],"without holding the foot, then a weight","3"),"knee","",{sg:2});
+  return L;}
+/* the profile value a clean own-workout set of this form may raise: only the free form, never a band form, negative or substitute */
+var OWP={"Strict muscle-ups (high bar, e.g. park)":"mu","Ring-Muscle-Ups":"mu","Active Hang":"hang"};
+function skFree(it,v){var n=it.opts[v].n;if(it.ik)return it.ik==="hsw"?(/^Chest-to-wall/.test(n)?"hsw":""):it.ik==="hsf"?(/^Freestanding/.test(n)?"hsf":""):it.ik;return own(OWP,n)?OWP[n]:"";}
 function COREX(){return [
   P("x_db",8,12,"each side","Lower back stays on the floor, exhale fully",["Dead bug with a weight|g|w","Dead bug"],"slower or add weight","3"),
   P("x_pal",10,12,"each side","Press out, resist the turn, hips square",["Cable Pallof press|g|w","Band Pallof press|b","Side plank with reach"],"step further out","3"),
@@ -460,6 +515,8 @@ function favCatalog(){var cat={};function add(it,v){var n=it.opts[v].n;if(!cat[n
   CATPLAN().forEach(function(x){add(x[0],x[1]);});var gx=GYMX2();gx.forEach(function(it){add(it,0);});gx.forEach(function(it){it.opts.forEach(function(o,v){add(it,v);});});
   /* A-089: after every older entry again (no old name changes its item): the new options of existing items, each new lead, its alternatives */
   CAT89().forEach(function(it){it.opts.forEach(function(o,v){add(it,v);});});var g3=GYMX3();g3.forEach(function(it){add(it,0);});g3.forEach(function(it){it.opts.forEach(function(o,v){add(it,v);});});
+  /* A-120: the skill forms come last, so no older name changes its item */
+  SKILLX().forEach(function(it){it.opts.forEach(function(o,v){add(it,v);});});
   return cat;}
 function FAVB(id,present){var fav=(D.fav||[]).filter(function(n){return present.indexOf(n)<0&&!isNever(n);});if(!fav.length)return null;var cat=favCatalog(),items=[];
   /* A-117: every starred exercise in every session it fits, no cap (D-20: nothing is cut for the clock) */
@@ -492,13 +549,13 @@ var REHAB={
 var PAINN={w:"Wrist",s:"Shoulder",e:"Elbow",k:"Knee",b:"Lower back",a:"Ankle",h:"Hip"};
 /* A-027 (N-2): word boundaries, so a name only hits its own region: Woodchopper is no hop, external rotation and
    march in place are no loaded back rotation/swing, Frogstand/Crow no hip opener, side plank dips no dips. */
-var PAINRX={w:/\b(?:handstands?|(?:chest|back)-to-wall|push-ups?|shoulder taps|bail|frog ?stand|wall walks?|pike|crow|planche|dips|l-sit|heel pulls|toe pulls|kick-ups?|shape changes|line hold|victorian|wrist (?:prep|curls?|flexor|rocks)|hspu|front squats?)\b/i,
-  s:/\b(?:german hang|(?:chest|back)-to-wall|shoulder press|overhead|shoulder taps|bail|dips|handstands?|wall walks?|skin the cat|dislocates|muscle-ups?|transitions?|pike|landmine press|hspu|heel pulls|toe pulls|kick-ups?|shape changes|line hold|arnold press|upright rows?|battle ropes|slams?|clean and press|get-ups?)\b/i,
+var PAINRX={w:/\b(?:handstands?|(?:chest|back)-to-wall|push-ups?|shoulder taps|bail|frog ?stand|wall walks?|pike|crow|planche|dips|l-sit|heel pulls|toe pulls|kick-ups?|shape changes|line hold|v-sit|human flag|victorian|wrist (?:prep|curls?|flexor|rocks)|hspu|front squats?)\b/i,
+  s:/\b(?:german hang|(?:chest|back)-to-wall|shoulder press|overhead|shoulder taps|bail|dips|handstands?|wall walks?|skin the cat|dislocates|muscle-ups?|transitions?|pike|landmine press|hspu|heel pulls|toe pulls|kick-ups?|shape changes|line hold|arnold press|upright rows?|back lever|human flag|ring support|ring flyes|battle ropes|slams?|clean and press|get-ups?)\b/i,
   k:/\b(?:hops?|hopping|squats?|lunges?|step-ups?|pistol|leg press|box jumps?|jumping|jump rope|skipping|cossack|leg curls?|nordic|wall sit|horse stance|leg extensions?|sumo|glute-ham raises?|sled)\b/i,
-  b:/\b(?:deadlifts?|good mornings?|kettlebell swings?|back extensions?|hyperextensions?|superman|pull-through|bent-over|t-bar|woodchoppers?|chops?|hip extension off a bed|(?:hip|reaching) hinge|windshield wipers?|toe touches|rotational|landmine rotation|leg raises|knee raises|barbell back squat|rowing machine|jefferson|rack pulls?|russian twists?|slams?)\b/i,
+  b:/\b(?:deadlifts?|good mornings?|kettlebell swings?|back extensions?|hyperextensions?|superman|pull-through|bent-over|t-bar|woodchoppers?|chops?|hip extension off a bed|(?:hip|reaching) hinge|windshield wipers?|toe touches|rotational|landmine rotation|leg raises|knee raises|barbell back squat|rowing machine|jefferson|dragon flag|rack pulls?|russian twists?|slams?)\b/i,
   a:/\b(?:jumps?|jumping|skipping|hops?|hopping|calf raises?|pistol|lunges?|step-ups?|sprints?|tibialis|cossack|sled)\b/i,
   h:/\b(?:hip extensions?|donkey kicks?|clamshells?|hip thrusts?|glute bridges?|kickbacks?|abduction|abductor|hydrants?|side-lying leg raises|copenhagen|adductors?|adduction|cossack|split squats?|lunges?|sumo|frog(?! ?stand)|hip flexor|leg raises|horse stance|90\/90|pigeon)\b/i,
-  e:/\b(?:muscle-ups?|pull-ups?|pulldowns?|curls?|triceps|chin-ups?|transitions?|false-grip|explosive|frenchie|dips|french press|close-grip bench press|pushdowns?)\b/i};
+  e:/\b(?:muscle-ups?|pull-ups?|pulldowns?|curls?|triceps|chin-ups?|transitions?|false[- ]grip|back lever|ring support|explosive|frenchie|dips|french press|close-grip bench press|pushdowns?)\b/i};
 /* A-052: exceptions per region instead of lookbehind (older iOS Safari has none): these names are cut before the test. */
 var PAINEX={w:/\bplank dips\b/gi,s:/\bplank dips\b/gi,e:/\bplank dips\b|\b(?:nordic|leg) curls?\b/gi,b:/\bside-lying leg raises\b/gi,h:/\btriceps kickbacks?\b/gi};
 function painRx(k,name){var n=String(name||"");if(own(PAINEX,k))n=n.replace(PAINEX[k]," ");return PAINRX[k].test(n);}

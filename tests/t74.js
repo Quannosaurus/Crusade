@@ -148,7 +148,7 @@ const U={a:unitA,b:unitB,c:unitC,d:unitD,e:unitE};
 const MUT=[
   ['b OW sets not into the progression',h=>h.replace('if(pv&&pv.lad)e.lad=pv.lad;D.ex[K]=e;}','}'),unitB],
   ['c lg not set',h=>h.replace('lg:lgN>=6?1:0,rpe:o.rpe','lg:0,rpe:o.rpe'),unitC],
-  ['d last stand by time of entry',h=>h.replace('if(!(pv&&pv.d&&pv.d>d)&&(','if(('),unitD],
+  ['d last stand by time of entry',h=>h.replace('if(!iso&&!(pv&&pv.d&&pv.d>d)&&(','if(!iso&&('),unitD],
   ['e OW dropped on import',h=>h.replace('/^[A-Z]{2}$/.test(l.id);});','/^[A-Z]{2}$/.test(l.id)&&l.id!=="OW";});'),unitE],
   ['a future date allowed',h=>h.replace('if(d>TODAY){o.err=','if(false){o.err='),unitA]];
 const rep=[];

@@ -33,7 +33,7 @@ const NEW=[
 const PLAN=[['Push-ups','gl_push#0','push','Push'],['Goblet squat','gl_sq#1','legs','Squat & lunge'],['Cable curls','u_cur#4','','Arms & shoulders']];
 const OLD={'Band Pull-Aparts':'Band pull-aparts','Diamond Push-Ups':'Diamond push-ups','Pike Push-Ups':'Pike push-ups','Reverse Hyperextension':'Reverse hyperextension',
   'Band row':'Band rows','Single-leg glute bridges':'Single-leg glute bridge','Reverse Butterfly':'Reverse fly machine','Chin-Ups':'Chin-ups','Push-Ups':'Push-ups','Hollow Body Hold':'Hollow body hold'};
-const CATN=344;/* A-089: 313 + 31 forms of catalogue part 3 (t94) */
+const CATN=436;/* A-089: 313 + 31 forms of catalogue part 3 (t94); A-120: + 92 skill forms (t112) */
 function boot(html,ls){const w=TB.window(html,CLK,{siv:1});
   if(ls)w.localStorage.setItem('kz_app_v3',ls);TB.run(w,html);const k=w.__kz,D=k.D();
   Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',kickDays:[],focus:'bal'});if(!ls)Object.assign(D,{never:[],fav:[],logs:[],ex:{}});

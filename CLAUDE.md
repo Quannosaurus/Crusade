@@ -141,14 +141,14 @@ exercise names stay. No letter labels in display names. `t24` holds the banned l
 | Duration | Guide | around 90 min (`DURMAX`) no further work comes in; nothing that is in is cut for the clock; under 45 min a focus day shows a hint | D-16, D-20 |
 | Session frame | Rule | warm-up first, 5 min cool-down last | project principle |
 | Legs | Rule | ≥ 2 leg sessions per training week (a session counts with ≥ 6 leg + hinge sets) | Schoenfeld 2016 (A-009) |
-| Deload, comeback | Guide | 0.6 of the day's share | – |
+| Deload, comeback | Guide | 0.6 of the day's share (`DLQ`); in the deload week also 0.6 of the sets of the skill sessions SK/HK (`dlSkill`, A-120), forms and hold times stay | – |
 | Sessions to come | Guide | estimated from the rhythm of the last 28 days; 3 a week without history, 2 with the run focus | – |
 | Accent blocks | Rule | 6-week blocks base/strength/volume/skill change rep range and rests only | [Q53][Q3] |
 | Tired, Hold | Rule | one set less per exercise (floor 2), load kept | Bell 2023, [Q57] |
 | Pause rule | Rule | one step back after ≥ 14 days without the movement pattern, two after > 28 | [Q63][Q64] |
 | Progression | Guide | weight step ≈ 5 %, three stalls → −10 % | – |
 | Step ladder | Rule | after the variations: slow lowering, pause, less rest, load | [Q8] |
-| Skill Trial | Guide | due from 13 days since the last one (`CHDUE`, deload and paused days not counted), for every focus; the day before kickboxing defers it by at most 3 days (`CHKICK`); takes an upper-body slot, never the leg day | Captain (A-117: gaps 13–15) |
+| Skill Trial | Guide | due from 13 days since the last one (`CHDUE`, deload and paused days not counted), for every focus, also the day before kickboxing (D-24); takes an upper-body slot, never the leg day | Captain (A-117: gaps 13–15) |
 | Training load | Rule | effort × minutes (session RPE); measured watch minutes (`im`) before logged minutes before the estimate (`loadMin`) | [Q72], D-23 |
 | Run week | Rule | ≤ 130 % of the 4-week mean; the run week is the training week | [Q18][Q44] |
 | Easy run / long run | Rule | 25 % / ≤ 30 % of the 4-week mean, +10 % after a run rated easy; the easy run never under the old start value | [Q44][Q61][Q62], Captain 05.12.2026 |
@@ -198,6 +198,11 @@ taper, Tired/Hold cut) → `planDedup` → `swapOpts` → additions → `gymThaw
 - **Express:** fixed 30-min session built from the own plan's items (`exS`), outside design, Tired and additions.
 - **Train together:** a code (`CTB…`) carries the session to the partner's phone, which fills in its own doses.
 - **Own workout / Other activity / past day:** logged through their forms; Own workout feeds the same progress stores.
+- **Skill forms** (`SKILLX`, picker group "Skills", A-120): every form of the skill blocks plus skills the plan does not hold. `it.sg` =
+  own choice only (Own workout, Always include, additions) – `repCat` never picks one. Holds with a profile value carry `it.ik`: the free form
+  writes into the plan's store `iso:<ik>`, assisted forms into their own (`skFree`, `owPv`). An entry raises a skill value, never lowers
+  it, and never touches a value measured later (`newerVal`).
+- **Exercise search:** one function for all lists (`exHit`, hint `exNone`); hyphens, spaces and case do not count.
 
 **One replacement search** (`23-replace.js`): `repCat` (catalogue exercise of the same muscle group, available here,
 pain-free, never on the Never list), `repPool` (Field kit pool), `repTake`. Callers: `neverApply`, `painApply`, `gymRep`,

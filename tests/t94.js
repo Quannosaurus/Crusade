@@ -54,7 +54,7 @@ const NEW=[
   ['Battle ropes','z_btr#0','','Arms & shoulders','','s',0,'s'],
   ['Kettlebell clean and press','z_kcp#0','push','Push','kb','k',0,'s'],
   ['Turkish get-up','z_tgu#0','core','Core','db/kb','k',0,'s']];
-const CATN=313+NEW.length,NOGEAR=NEW.filter(x=>!x[4]).map(x=>x[0]);
+const CATN=313+NEW.length+92/* A-120: the skill forms, t112 */,NOGEAR=NEW.filter(x=>!x[4]).map(x=>x[0]);
 function boot(html){const w=TB.window(html,CLK,{siv:1});
   TB.run(w,html);const k=w.__kz,D=k.D();
   Object.assign(D,{onb:true,seenFocus:true,seenFav:true,favP:true,loc:'g',kickDays:[],focus:'bal',never:[],fav:[],logs:[],ex:{},pr:{}});
@@ -126,7 +126,7 @@ run(HTML0,false).forEach(issue);
 const MUT=[['a','var g3=GYMX3();g3.forEach(function(it){add(it,0);});','var g3=[];','a'],
   ['a3','|lateral raise|front raise|upright row|','|lateral raise|upright row|','a'],
   ['b','hinge:"z_rkp z_ssd z_ghr','hinge:"z_rkp z_ghr','b'],
-  ['b2','var HOWTO=HOW89.concat(HOW84,','var HOWTO=HOW84.concat(HOW89,','b'],
+  ['b2','var HOWTO=HOW120.concat(HOW89,HOW84,','var HOWTO=HOW120.concat(HOW84,HOW89,','b'],
   ['b3','|hip thrust|rack pull/i,NOBAR','|hip thrust/i,NOBAR','b'],
   ['b4','["Battle ropes|g"]','["Battle ropes|g|w"]','b'],
   ['c','["Rack pull|g|w",','["Rack pull|g",','c'],

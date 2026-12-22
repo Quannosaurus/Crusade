@@ -235,12 +235,17 @@ function vStand(){
 /* A-062: the picker by movement and muscle, from the pattern data (itPat of the catalogue variant, PGRP), pattern-free
    exercises by kitGroup: arms/shoulder/forearms → Arms & shoulders, hip abduction → Glutes & hamstrings. Every exercise in
    exactly one group, empty groups hidden, no rest group, A–Z inside a group. */
-var FAVG=[["pull","Pull"],["push","Push"],["arms","Arms & shoulders"],["knee","Squat & lunge"],["hip","Glutes & hamstrings"],["hipad","Adductors"],["calf","Calves"],["core","Core"]],
-  FAVF={fore:"arms",shoulder:"arms",hipab:"hip"};
-function favGrp(e){if(ADDRX.test(e.it.opts[e.v].n))return "hipad";var p=itPat(e.it,e.v),g=p?PGRP[p]:kitName(e.it);return own(FAVF,g)?FAVF[g]:g;}
+var FAVG=[["pull","Pull"],["push","Push"],["arms","Arms & shoulders"],["knee","Squat & lunge"],["hip","Glutes & hamstrings"],["hipad","Adductors"],["calf","Calves"],["core","Core"],["skill","Skills"]],/* A-120: forms of SKILLX and every muscle-up form */
+  FAVF={fore:"arms",shoulder:"arms",hipab:"hip"},SKGX=/muscle-ups?\b|^transition/i,SKGN=/^(weighted explosive|heavy straight-arm|band straight-arm)/i;
+function favGrp(e){var en=e.it.opts[e.v].n;if((e.it.sg===1&&!SKGN.test(en))||SKGX.test(en))return "skill";if(ADDRX.test(e.it.opts[e.v].n))return "hipad";var p=itPat(e.it,e.v),g=p?PGRP[p]:kitName(e.it);return own(FAVF,g)?FAVF[g]:g;}
 function favGroups(){var cat=favCatalog(),by={};Object.keys(cat).forEach(function(n){var g=favGrp(cat[n]);(by[g]=by[g]||[]).push(cat[n].it.opts[cat[n].v]);});
   return FAVG.filter(function(g){return by[g[0]]&&by[g[0]].length;}).map(function(g){return [g[1],by[g[0]].sort(function(a,b){return a.n.toLowerCase().localeCompare(b.n.toLowerCase(),"en");})];});}
-function favRow(o){var on=(D.fav||[]).indexOf(o.n)>=0,q=(D._favq||"").toLowerCase(),hid=q&&o.n.toLowerCase().indexOf(q)<0,nv=isNever(o.n);
+/* A-120 (I-102): one search for every exercise list (Own workout, + Add exercise, Always include; also while typing). Hyphens,
+   spaces and upper case make no difference: "muscle up" = "muscle-up" = "muscleup". */
+function exNorm(t){return String(t||"").toLowerCase().replace(/[\s\-\u2010-\u2014]+/g,"");}
+function exHit(n,q){q=exNorm(q);return !q||exNorm(n).indexOf(q)>=0;}
+function exNone(on){return '<p class="muted exnone'+(on?"":" hid")+'" role="status">No match. Try another word.</p>';}
+function favRow(o){var on=(D.fav||[]).indexOf(o.n)>=0,hid=!exHit(o.n,D._favq),nv=isNever(o.n);
   return '<div class="fvr'+(hid?" hid":"")+'" data-n="'+esc(o.n)+'"><button type="button" class="fvrow'+(on?" on":"")+(hid?" hid":"")+'" data-a="fav" data-n="'+esc(o.n)+'" aria-pressed="'+on+'"><span class="st" aria-hidden="true">'+(on?"★":"☆")+'</span><span class="fn">'+esc(o.n)+'</span>'+(nv?'<span class="gt">'+esc(W("never"))+'</span>':'')+(can(o,"h")?'':'<span class="gt">Gym</span>')+'</button>'+
     '<button type="button" class="fvx'+(nv?" on":"")+'" data-a="'+(nv?"unnever":"never")+'" data-n="'+esc(o.n)+'" aria-pressed="'+nv+'" aria-label="'+esc((nv?"Bring back ":"Never suggest ")+o.n)+'" title="'+(nv?"Bring back":"Never suggest")+'">⊘</button></div>';}
 function emphHTML(pre){return '<fieldset class="fs"><legend>Strength emphasis</legend><p class="muted">Adds an extra block to every strength session ('+esc(NAMES.KA)+', Volume day, Legs & full body, Home). Running and skills stay as they are.</p><p class="muted">Legs & glutes and Glutes: legs at least twice a week, and each session keeps one fixed main exercise (⚓ '+esc(W("anchor"))+') so it can grow.</p>'+EMPH.map(function(x){return '<label class="optc"><input type="radio" name="'+pre+'_emph" value="'+x[0]+'" data-a="emph"'+(emph()===x[0]?" checked":"")+'><span><b>'+x[1]+'</b><span class="muted">'+(D.kickDays.length?x[2]:x[2].replace("Good for kickboxing and desk days.","Good for posture and desk days."))+'</span></span></label>';}).join("")+'</fieldset>';}
@@ -261,7 +266,7 @@ function vFavs(){
     '<div class="sec"><h3>★ Always include <span class="muted">('+favs.length+')</span></h3>'+
       (favs.length?'<div class="fvlist">'+favs.map(function(n){var c=cat[n];return favRow(c?c.it.opts[c.v]:{n:n,req:""});}).join("")+'</div>':'<p class="muted">Nothing starred yet. Pick below, for example kickbacks or hip thrusts.</p>')+'</div>'+
     '<div class="sec"><h3>Pick exercises</h3><label class="lab" for="favq">Search</label><input type="search" id="favq" placeholder="e.g. kickback, curl, plank" value="'+esc(D._favq||"")+'" autocomplete="off">'+
-      favGroups().map(function(g,gi){var q=(D._favq||"").toLowerCase(),rows=g[1].filter(function(o){return favs.indexOf(o.n)<0;});if(!rows.length)return "";var vis=rows.filter(function(o){return !q||o.n.toLowerCase().indexOf(q)>=0;}).length;if(!vis)return '<details class="fvg hid"><summary>'+esc(g[0])+'</summary><div class="fvlist">'+rows.map(favRow).join("")+'</div></details>';return '<details class="fvg"'+(gi<1||D._favq?" open":"")+'><summary>'+esc(g[0])+' <span class="muted fvc">'+vis+'</span></summary><div class="fvlist">'+rows.map(favRow).join("")+'</div></details>';}).join("")+
+      exNone(!Object.keys(cat).some(function(n){return exHit(n,D._favq);}))+favGroups().map(function(g,gi){var rows=g[1].filter(function(o){return favs.indexOf(o.n)<0;});if(!rows.length)return "";var vis=rows.filter(function(o){return exHit(o.n,D._favq);}).length;if(!vis)return '<details class="fvg hid"><summary>'+esc(g[0])+'</summary><div class="fvlist">'+rows.map(favRow).join("")+'</div></details>';return '<details class="fvg"'+(gi<1||D._favq?" open":"")+'><summary>'+esc(g[0])+' <span class="muted fvc">'+vis+'</span></summary><div class="fvlist">'+rows.map(favRow).join("")+'</div></details>';}).join("")+
     '</div></div>';
   return h;}
 /* Extras (P-4): everything off by default, one line of explanation each. */

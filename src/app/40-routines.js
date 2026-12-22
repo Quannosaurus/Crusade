@@ -132,8 +132,40 @@ var HOW89=[
  [/battle ropes/i,"Rope ends in the hands, soft knees, hips back, belly tight. Make fast even waves with the arms from the shoulders for the time; breathe."],
  [/kettlebell clean and press/i,"Swing the bell between the legs, pull it up close to the body into the rack at the shoulder, then press it straight up. Lower to the rack, then down."],
  [/turkish get-up/i,"Lie on your back, bell locked out over the shoulder. Stand up step by step (elbow, hand, bridge, knee, stand) with the eyes on the bell, then reverse it slowly."]];
+/* A-120: one note per new skill form, and for the drills no older note fits. They come first. */
+var HOW120=[
+ [/^band-assisted front lever$/i,"Loop a band over the bar and put the hips or feet in it. Arms straight, press the bar down towards the hips and hold the body level. A lighter band is the next step."],
+ [/^band-assisted dips$/i,"Band across the bars, knees or feet in it. Start with straight arms, lower until the shoulders are just below the elbows, press up. Take a lighter band once all sets are clean."],
+ [/^ring support hold$/i,"Hold yourself on the rings with locked arms, rings close to the hips. Shoulders down, body still; turn the rings slightly out once you are steady."],
+ [/^skin the cat$/i,"Hang from bar or rings, tuck the knees and roll backwards between the arms until you hang behind the body. Come back slowly the same way. Go only as deep as the shoulders feel good."],
+ [/^tuck back lever$/i,"From an inverted hang lower the tucked body until the back is level, face down. Arms straight, hips and shoulders at one height, breathe. Come out before the grip opens."],
+ [/^back lever$/i,"From an inverted hang lower the straight body until it is level, face down. Arms locked, glutes tight, chest open. Master the tuck hold first."],
+ [/^(negative )?dragon flags?$/i,"Lie on a bench, hold it behind the head. Lift the straight body onto the shoulders, lower it slowly as one piece without bending the hips. Stop above the bench."],
+ [/^pistol squat$/i,"Stand on one leg, the other straight in front. Sit down slowly with the heel on the floor and the knee over the toes, then stand up without swinging."],
+ [/^typewriter pull-ups$/i,"Wide grip, chin over the bar. Shift sideways until one arm is bent and the other almost straight, then across to the other side. Stay high the whole time."],
+ [/^tuck human flag$/i,"Grip a pole or wall bars wide: the lower arm pushes, the upper arm pulls. Lift the hips with the knees tucked and hold sideways. Train both sides."],
+ [/^straddle human flag$/i,"Same grip as the tuck flag. Open the legs wide with straight knees, hips stacked and level with the shoulders. Arms stay locked."],
+ [/^human flag$/i,"Lower arm pushes, upper arm pulls, both locked. The body is straight and level to the side, legs together. Come down under control."],
+ [/^band-assisted one-arm pull-ups$/i,"One hand on the bar, the other holds a band looped over it. Shoulder blade down first, pull with the working arm, help only as much as needed."],
+ [/^one-arm pull-up negatives$/i,"Start at the top with both hands, let go with one and lower yourself as slowly as you can. Stop the set when you drop instead of lowering."],
+ [/^one-arm pull-ups$/i,"Active hang on one arm, shoulder blade down. Pull until the chin is over the hand, turning the body a little is fine. Lower fully under control."],
+ [/^one-arm push-ups$/i,"Feet wide, one hand under the chest, the other behind the back. Lower with the elbow close and the hips square, press up without twisting."],
+ [/^v-sit hold$/i,"From an L-sit push the hips forward and lift the straight legs high. Arms locked, hands beside or behind the hips, shoulders down."],
+ [/^german hang$/i,"Hang behind the body with straight arms after half a skin the cat. Sink slowly into the stretch, feet near the floor so you can step out any time."],
+ [/^false grip hang$/i,"Put the heel of the hand over the bar or ring so the wrist is bent, then hang with straight arms. Stop when the wrist slides off."],
+ [/^scapula pull-ups$/i,"Hang with straight arms. Pull only the shoulder blades down so the body rises a little, pause, let it sink slowly. The elbows never bend."],
+ [/^ring flyes$/i,"Push-up position on the rings, palms facing. Open the arms wide with soft elbows, then squeeze the rings together. Start with the rings high."],
+ [/^shrimp squats$/i,"Stand on one leg and hold the other foot behind you. Lower the back knee lightly to the floor, front heel down, stand up through the whole foot."],
+ [/^flexed arm hang/i,"Step up so the chin is over the bar, then hold. Shoulder blades down and together, elbows close, breathe."],
+ [/^back-to-wall hold/i,"Back to the wall, hands a short step away from it, only the heels touch. Push tall through the shoulders, ribs in. Later turn around: chest to the wall gives the straighter line."],
+ [/^frog ?stand/i,"Hands on the floor, knees on the upper arms. Lean forward until the feet lift and balance with the fingers. Look slightly ahead."],
+ [/support hold/i,"Shoulders down and away from the ears, chest proud, hold still and breathe calmly."],
+ [/heel pulls/i,"Chest to the wall. Pull one heel off the wall and balance with the fingers, then touch back lightly."],
+ [/(handstand|pike|barbell) shrugs$/i,"Arms locked. Push the shoulders up to the ears, then let them sink slowly; nothing else moves."],
+ [/^(wall|pike)( handstand)? shoulder taps$/i,"Shift the weight onto one hand, tap the other shoulder briefly, switch. The hips stay still."],
+ [/^wall kick-ups$/i,"Hands a hand's width from the wall, kick up with a straight leg until the heels touch lightly, come down slowly."]];
 /* Short technique notes: first matching pattern wins. Families share one note. */
-var HOWTO=HOW89.concat(HOW84,[
+var HOWTO=HOW120.concat(HOW89,HOW84,[
  /* A-069: gym catalogue forms */
  [/smith machine incline press/i,"Set the bench to about 30°. Lower the bar to the upper chest with the elbows a little in, press up without locking out hard. The shoulder blades stay pulled back."],
  [/machine chest fly/i,"Elbows slightly bent and fixed. Open until you feel a stretch across the chest, then bring the handles together and squeeze for a moment. No bouncing at the back."],

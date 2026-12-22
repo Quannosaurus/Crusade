@@ -5,7 +5,7 @@ function blockSec(b,c,id){if(b.warm)return (b.min||8)*60;if(b.cool)return 300;
   /* A-035: anchor set by set with full rest, the companions after it back to back (rest after each round). */
   if(b.ser){var ts=0,cp=0,cr=0;its.forEach(function(it){var n=setsOf(it,b,c,id);if(it.anc){ts+=n*(40+(b.ancR||ANCREST));return;}cp+=n*45;cr=Math.max(cr,n);});return ts+cp+cr*(b.rest||0)+wu;}
   if(b.rounds){var R=rounds(b,c,id);return R*its.length*45+R*(b.rest||0)+wu;}
-  var t=0;its.forEach(function(it){if(it.iso){var q=isoQ(it.iso,D.profile[it.iso]);t+=q.n*(q.h+(b.rest||60));return;}if(it.test){t+=180;return;}
+  var t=0;its.forEach(function(it){if(it.iso){var q=isoQ(it.iso,D.profile[it.iso],it.dlc);t+=q.n*(q.h+(b.rest||60));return;}if(it.test){t+=180;return;}
     var n=it.f?fSets(it.f):setsOf(it,b,c,id);t+=n*(40+(b.rest||0));});
   return t+wu;}
 function estMin(s,c,id){var t=0;s.blocks.forEach(function(b){t+=blockSec(b,c,id);});if(s.ab)t+=(s.ab.rounds/2+1)*60;return Math.round(t/60);}
@@ -36,9 +36,22 @@ var NOBUD=false;
 /* [Q71] (docs/longterm-concept.md, time-efficient design): 2–3 sets per exercise in its own rep range – an exercise or a
    circuit grows to 3 sets (rounds) at most; the share beyond that stays unused today. */
 var SETMAX=3;
+/* the share of a normal day in the deload week and in the first sessions after a comeback (guide value) */
+var DLQ=0.6;
+function dlN(n){return Math.max(1,Math.round(n*DLQ));}
+/* A-120 (I-103): the skill sessions stand outside the budget build, the only place that knew the deload share – so four of
+   them kept their full sets in the deload week. The same share cuts their sets here: every exercise (holds, drills, progressions),
+   circuits and the Core Blitz (its compact form); forms, hold times and reps stay. */
+function dlSkill(s,id,c){if((id!=="SK"&&id!=="HK")||!dlWk(TODAY,c))return;
+  s.blocks.forEach(function(b){if(b.warm||b.cool||b.add||b.rehab)return;
+    if(b.rounds)b.tr=dlN(rounds(b,c,id));
+    b.info=String(b.info||"").replace(/^(\d+) min/,function(m,x){return dlN(+x)+" min";});
+    b.items.forEach(function(it){if(it.f)it.f=String(it.f).replace(/^(\d+)(?= ×| attempts)/,function(m){return dlN(+m);});else if(it.iso)it.dlc=1;else if(it.k&&!b.rounds)it.ts=dlN(setsOf(it,b,c,id));});});
+  if(s.ab){s.ab.rounds=4;s.ab.mini=true;}
+  s.goal+=" Deload week: fewer sets, same forms.";}
 var PATN2={pull:"Pull",push:"Push",legs:"Legs",hinge:"Glutes & hamstrings",core:"Core"};
 function dayShare(id,c){var u=wkSets(TODAY),wk0=blkStart(TODAY);
-  var f=(dlWk(TODAY,c)||cbInfo(TODAY).low)?0.6:1,nd=diff(TODAY,addD(wk0,6)),fr=vsZero(),first="",out={_u:u,_rest:{},_n:{}};
+  var f=(dlWk(TODAY,c)||cbInfo(TODAY).low)?DLQ:1,nd=diff(TODAY,addD(wk0,6)),fr=vsZero(),first="",out={_u:u,_rest:{},_n:{}};
   if(nd<0||nd>6)nd=0;
   D.logs.forEach(function(l){if(!STR[l.id]||l.bl)return;if(!first||l.d<first)first=l.d;var x=diff(l.d,TODAY);if(x<1||x>28)return;var v=logVs(l);if(v)VPAT.forEach(function(p){if((v[p]||0)>=2)fr[p]++;});});
   var hd=first?Math.min(28,diff(first,TODAY)):0,hist=hd>=14,w0d=D.focus==="run"?2:3;
@@ -144,7 +157,7 @@ function dzTaper(X){var s=X.s,c=X.c,id=X.id,est=X.est;
     s.taper=1;s.min=est();}
 function design0(s,id,c){s.ab=absFor(id);
   var X={s:s,c:c,id:id,est:function(){return estMin(s,c,id);},share:null},est=X.est;
-  if(BANDIDS[id]&&!NOBUD)budgetBuild(X);else s.min=est();
+  if(BANDIDS[id]&&!NOBUD)budgetBuild(X);else{dlSkill(s,id,c);s.min=est();}
   if(gTaper())dzTaper(X);
   return s;}
 /* Skill Trial (P-3): test items for the goal and the active skills (values go into the profile and the log's tv), with a

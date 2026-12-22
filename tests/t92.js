@@ -16,7 +16,7 @@
 //    ("missing here") but selectable
 // h) backup new ↔ new and new → old build (A-086 block cut out) without difference otherwise; cleanImport refuses unknown
 //    equipment ids, prototype names, more than 6 profiles, overlong names and an out-of-range selection
-// i) every one of the 344 catalogue exercises (A-089: 313 + 31) and every plan form has a checked requirement (independent table below)
+// i) every one of the 436 catalogue exercises (A-089: 313 + 31, A-120: + 92) and every plan form has a checked requirement (independent table below)
 // j) A-092 (D-05): studio without pull-up bar → the Skill Trial comes on time without the pull-up test, the other tests
 //    count, Today says "… today without the pull-up test – <gym> has no pull-up bar.", the log keeps the marker (gw);
 //    in a gym with a bar the open test comes back as one test set in the next fitting session (cue with the date), then
@@ -53,8 +53,8 @@ function unitI(html){const bad=[];const {k}=boot(html),cat=k.favCatalog(),EQ=new
     r.forEach(cl=>cl.split('/').forEach(a=>a.split('+').forEach(id=>{if(!EQ.has(id))bad.push('i: '+nm+' needs unknown "'+id+'"');})));
     if(all[nm].req.indexOf('g')>=0&&!r.length)amb.push(nm);});
   Object.keys(REQ).forEach(nm=>{const o=all[nm];if(!o){bad.push('i: table name missing in app: '+nm);return;}const got=k.gymReq(o).slice().sort().join(' ')||'-';if(got!==REQ[nm])bad.push('i: '+nm+' needs "'+got+'" (table "'+REQ[nm]+'")');});
-  if(Object.keys(cat).length!==344)/* A-089: catalogue part 3 */bad.push('i: catalogue holds '+Object.keys(cat).length);
-  if(!bad.length)rep.push('i: '+n+' forms (344 catalogue + plan/pool forms) with a checked requirement; gym-only without studio gear: '+amb.join(', '));return bad;}
+  if(Object.keys(cat).length!==436)/* A-089: catalogue part 3; A-120: skill forms */bad.push('i: catalogue holds '+Object.keys(cat).length);
+  if(!bad.length)rep.push('i: '+n+' forms (436 catalogue + plan/pool forms) with a checked requirement; gym-only without studio gear: '+amb.join(', '));return bad;}
 // a) no profile = profile without missing gear = the plan before
 function unitA(html){const bad=[];let n=0;
   for(const pr of [{focus:'bal',emph:'none'},{focus:'str',emph:'lower',skills:{mu:true,hs:false,fl:true,pl:false,ls:false}}]){const sig=[];

@@ -2,7 +2,7 @@
 // A-024: Skill Trial every 14 ± 2 days for every emphasis. 12-week simulations of 4 profiles (captain balanced with a
 // muscle-up goal, partner lower, partner glutes, beginner without a pull-up): Skill Trial gaps 14 ± 2 days (deload days not
 // counted), it never takes the Strength C slot (Strength C every training week with lower/glutes), ≥ 2 leg sessions per
-// training week, no Strength C / hard run the day before kickboxing (Skill Trial there only as the fallback at 16 days), the week preview of the day before shows
+// training week, no Strength C / hard run the day before kickboxing (A-120, D-24: a due Skill Trial may stand there), the week preview of the day before shows
 // every Skill Trial. Beginner: the trial tests an earlier stage (dead hang, then negative pull-ups in seconds) and shows its
 // last value instead of "0 reps"; values land in profile/tv. Old logs and backups load.
 const TB=require('./boot');const fs=require('fs'),path=require('path');const R=path.resolve(__dirname,'..');
@@ -35,9 +35,8 @@ const gap=(k,a,b)=>{const g0=Math.round((Date.parse(b)-Date.parse(a))/864e5);let
   if(chD.length){const [,g]=gap(k,chD[chD.length-1],addD(START,83));if(g>16)issue(pn+': Skill Trial overdue at the end ('+g+' days)');}
   const low=p.emph==='lower'||p.emph==='glutes';
   wk.forEach((x,i)=>{if(!x.dl&&!x.kc&&low)issue(pn+': week '+(i+1)+' without Strength C');if(!x.dl&&x.legs<2)issue(pn+': week '+(i+1)+' only '+x.legs+' leg sessions');});
-  /* day-before rule: never Strength C or a hard run; the Skill Trial only as the fallback once it is 16 days old */
-  seq.forEach(([s,id])=>{if(!k.isKick(addD(s,1)))return;if(['KC','RH','RI'].includes(id))issue(pn+': '+id+' on '+s+', the day before kickboxing');
-    if(id==='CH'){const j=chD.indexOf(s);const g=j>0?gap(k,chD[j-1],s)[1]:99;if(g<16)issue(pn+': Skill Trial on '+s+', the day before kickboxing, only '+g+' days after the last');}});
+  /* day-before rule: never Strength C or a hard run (D-24: no longer for the Skill Trial) */
+  seq.forEach(([s,id])=>{if(!k.isKick(addD(s,1)))return;if(['KC','RH','RI'].includes(id))issue(pn+': '+id+' on '+s+', the day before kickboxing');});
   if(errs.length)issue(pn+' JS errors: '+errs.join('; '));
   rep.push(pn+': Skill Trial '+chD.join(', ')+'\n    '+wk.map((x,i)=>'W'+(i+1)+(x.dl?'(DL)':'')+' ['+x.ids.join(' ')+'] legs '+x.legs).join('\n    '));});
 // 2 beginner trial: earlier stage, a value > 0 or seconds, never "0 reps"

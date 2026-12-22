@@ -4,7 +4,7 @@
 //    page of every strength session incl. both home variants, with and without the muscle-up skill) shows "Strength A",
 //    "Strength B", "Strength C", "Home strength A", "Home strength B" or "From your plan".
 // b) retired by A-113 (the title migration of old backups is gone with the other old-data paths).
-// c) Picker: the groups are exactly Pull · Push · Arms & shoulders · Squat & lunge · Glutes & hamstrings · Adductors (A-064) · Calves · Core in
+// c) Picker: the groups are exactly Pull · Push · Arms & shoulders · Squat & lunge · Glutes & hamstrings · Adductors (A-064) · Calves · Core · Skills (A-120) in
 //    this order (empty ones left out), the entries add up to the size of favCatalog, every exercise appears exactly once,
 //    one sample per group lies in the right group, the rendered picker shows the same groups and counts.
 // Mutations: an old name back in NAMES → (a) red; an exercise dropped from the grouping
@@ -56,7 +56,7 @@ function unitA(html){const hits=new Set(),errs=[];
     if(z.errs.length)errs.push(...z.errs);}));
   return {bad:[...hits].slice(0,10),errs};}
 
-const ORDER=['Pull','Push','Arms & shoulders','Squat & lunge','Glutes & hamstrings','Adductors','Calves','Core'];
+const ORDER=['Pull','Push','Arms & shoulders','Squat & lunge','Glutes & hamstrings','Adductors','Calves','Core','Skills'];
 const SAMPLE={'Pull-ups':'Pull','Dips':'Push','Dumbbell lateral raises':'Arms & shoulders','Dumbbell curls':'Arms & shoulders','Barbell back squat':'Squat & lunge',
   'Barbell hip thrust':'Glutes & hamstrings','Banded hip abduction':'Glutes & hamstrings','Standing calf raises':'Calves','Side plank':'Core',
   /* A-064: knee flexion under Glutes & hamstrings, adductors in their own group */'Leg curl machine':'Glutes & hamstrings','Nordic Curls':'Glutes & hamstrings','Copenhagen Plank':'Adductors','Adductor machine':'Adductors'};

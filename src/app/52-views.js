@@ -114,10 +114,10 @@ function kitHTML(kon){
 /* "+ Add exercise" at the end of a strength or skill session: tap, then tap the exercise (search narrows the list). */
 function addHTML(s,loc){
   if(!D._addOpen) return '<button type="button" class="b wide addb" data-a="addopen">'+esc(W("addex"))+' <span class="muted">· today only</span></button>';
-  var pres={},q=(D._addq||"").toLowerCase();s.blocks.forEach(function(b){b.items.forEach(function(it){var v=curVar(it,loc);if(v>=0)pres[it.opts[v].n]=1;});});
-  var h='<div class="card addp" id="addp"><div class="sec"><h3>'+esc(W("addex").replace(/^\+ /,""))+'</h3><p class="muted">Joins today\'s session before the cool-down. Tomorrow the plan is as before.</p><label class="lab" for="addq">Search</label><input type="search" id="addq" placeholder="e.g. kickback, curl, plank" value="'+esc(D._addq||"")+'" autocomplete="off">';
-  addRows(loc).forEach(function(g,gi){var vis=g[1].filter(function(o){return !q||o.n.toLowerCase().indexOf(q)>=0;}).length;
-    h+='<details class="fvg adg'+(vis?'':' hid')+'"'+(gi<1||q?" open":"")+'><summary>'+esc(g[0])+' <span class="muted fvc">'+vis+'</span></summary><div class="fvlist">'+g[1].map(function(o){var inS=!!pres[o.n],hid=q&&o.n.toLowerCase().indexOf(q)<0;
+  var pres={},q=D._addq||"",R=addRows(loc);s.blocks.forEach(function(b){b.items.forEach(function(it){var v=curVar(it,loc);if(v>=0)pres[it.opts[v].n]=1;});});
+  var h='<div class="card addp" id="addp"><div class="sec"><h3>'+esc(W("addex").replace(/^\+ /,""))+'</h3><p class="muted">Joins today\'s session before the cool-down. Tomorrow the plan is as before.</p><label class="lab" for="addq">Search</label><input type="search" id="addq" placeholder="e.g. kickback, curl, plank" value="'+esc(D._addq||"")+'" autocomplete="off">'+exNone(!R.some(function(g){return g[1].some(function(o){return exHit(o.n,q);});}));
+  R.forEach(function(g,gi){var vis=g[1].filter(function(o){return exHit(o.n,q);}).length;
+    h+='<details class="fvg adg'+(vis?'':' hid')+'"'+(gi<1||q?" open":"")+'><summary>'+esc(g[0])+' <span class="muted fvc">'+vis+'</span></summary><div class="fvlist">'+g[1].map(function(o){var inS=!!pres[o.n],hid=!exHit(o.n,q);
       return '<button type="button" class="fvrow adr'+(hid?" hid":"")+'" data-a="addx" data-n="'+esc(o.n)+'"'+(inS?' disabled':'')+'><span class="st" aria-hidden="true">+</span><span class="fn">'+esc(o.n)+'</span>'+(inS?'<span class="gt">In session</span>':'')+(isNever(o.n)?'<span class="gt">'+esc(W("never"))+'</span>':'')+(painHit(o.n)?'<span class="gt">Pain</span>':'')+'</button>';}).join("")+'</div></details>';});
   return h+'<button type="button" class="lnk ctr" data-a="addclose">Cancel</button></div></div>';}
 /* A-088: the quick question at the gym – Recommended (with its name and reason) · Legs · Upper body · Full body; "All sessions"
@@ -301,8 +301,13 @@ function owBtn(){var T=owTpls();return '<button type="button" class="b wide owb"
   (T.length?'<div class="chips owt" role="group" aria-label="Your templates">'+T.map(function(t,i){return '<button type="button" class="chip" data-a="owtpl" data-i="'+i+'">↻ '+esc(t.nm)+'</button>';}).join("")+'</div>':'')+(D._owOk?'<p class="muted" role="status">'+esc(D._owOk)+'</p>':'');}
 function owNew(){return {d:TODAY,nm:"",ex:[],min:"",rpe:0,note:"",pick:false,err:"",at:-1,tpl:false,tk:-1};}
 function owSt(){var o=D._ow;if(!o||typeof o!=="object"||!Array.isArray(o.ex))o=D._ow=owNew();return o;}
+/* A-120: the last value of a row. The free form of a hold (it.ik) reads the newest entry of the plan's store (iso:<ik>). */
+function owPv(it,v){var K=it.k+"#"+v,q=it.ik&&skFree(it,v)?"iso:"+it.ik:"";if(!q)return own(D.ex,K)?D.ex[K]:null;
+  for(var i=D.logs.length-1,i0=Math.max(0,i-200);i>=i0;i--){var x=D.logs[i].exs;if(x&&own(x,q)&&x[q].length)return {r:Math.min.apply(null,x[q]),w:0,d:D.logs[i].d,s:x[q]};}return null;}
+/* a newer entry (after day d) holds a measured value of this profile field: an older entry leaves it alone */
+function newerVal(q,d){return D.logs.some(function(l){return l.d>d&&((l.tv&&own(l.tv,q))||(l.exs&&own(l.exs,"iso:"+q)));});}
 /* a new row starts from the newest stored value of that exercise: its sets (else the weakest set per planned set) and weight */
-function owRow(n,cat){var c=cat[n],it=c.it,v=c.v,pv=own(D.ex,it.k+"#"+v)?D.ex[it.k+"#"+v]:null,k=Math.max(1,Math.min(5,parseInt(String(it.sets),10)||3)),s=[],i;
+function owRow(n,cat){var c=cat[n],it=c.it,v=c.v,pv=owPv(it,v),k=Math.max(1,Math.min(5,parseInt(String(it.sets),10)||3)),s=[],i;
   if(pv&&pv.s&&pv.s.length)s=pv.s.slice(0,OWSMAX).map(String);else for(i=0;i<k;i++)s.push(pv&&pv.r?String(pv.r):"");
   return {n:n,s:s,w:pv&&pv.w&&wOn(it,v)?String(pv.w):""};}
 function owRead(){var o=D._ow;if(!o||!Array.isArray(o.ex)||!document.getElementById("owf"))return;var g=function(id){var e=document.getElementById(id);return e?e.value:null;},v;
@@ -323,21 +328,22 @@ function owSave(){var o=owSt(),cat=favCatalog(),d=String(o.d||"");
   if(d>TODAY){o.err="That day lies in the future. Pick today or a past day.";return false;}
   var X=owParse(o,cat);if(!X.length){o.err="Log at least one set first.";return false;}
   if([4,6,8,10].indexOf(o.rpe)<0){o.err="Please choose how hard it was.";return false;}
-  var rk0=rankOf(xpTotal()),L0=lvl(),exl={},exs={},wsO={},vsA=vsZero(),lgN=0,prs=[],wts=[],hold=o.rpe>=10;
-  X.forEach(function(x){var it=x.c.it,v=x.c.v,K=it.k+"#"+v,s=x.s,w=x.w,sw=s,mix=!!(x.ws&&!psSame(x.ws));
+  var rk0=rankOf(xpTotal()),L0=lvl(),exl={},exs={},wsO={},vsA=vsZero(),lgN=0,prs=[],wts=[],skl=[],hold=o.rpe>=10;
+  X.forEach(function(x){var it=x.c.it,v=x.c.v,fr=skFree(it,v),iso=!!(it.ik&&fr),isS=/^s\b/.test(it.unit||""),K=iso?"iso:"+it.ik:it.k+"#"+v,s=x.s,w=x.w,sw=s,mix=!!(x.ws&&!psSame(x.ws));
     /* A-090: mixed weights → working weight = heaviest done; only its sets drive progression and the record */
     if(x.ws&&x.ws.length===s.length){if(mix){var pwk=psWork(s,x.ws);w=pwk.w;sw=pwk.ix.map(function(i){return s[i];});}else w=x.ws[0];}
     var r=Math.min.apply(null,sw),mx=Math.max.apply(null,sw),pv=own(D.ex,K)?D.ex[K]:null;
     /* newest by date wins; clean sets raise (more weight, or more reps at the same weight), never lower */
-    if(!(pv&&pv.d&&pv.d>d)&&(!pv||w>(pv.w||0)||(w===(pv.w||0)&&r>(pv.r||0)))){var e={r:r,w:w,d:d,hold:hold,n:x.n,stall:0,s:sw.slice()};if(pv&&pv.lad)e.lad=pv.lad;D.ex[K]=e;}
-    exs[K]=s.slice();if(mix)wsO[K]=x.ws.slice();exl[K]=[mx,w];if(barEx(it,v)){var xb=num(x.bar);if(xb!==null&&xb>=0&&xb<=60){D.bar=D.bar||{};D.bar[x.n]=xb;}}
-    var sc=w*1000+mx,b=D.pr[K];if(b&&sc>b.sc)prs.push(x.n+": "+mx+(w?" × "+fmtKg(w)+" kg":""));if(!b||sc>b.sc)D.pr[K]={sc:sc,r:mx,w:w,d:d,n:x.n};
+    if(!iso&&!(pv&&pv.d&&pv.d>d)&&(!pv||w>(pv.w||0)||(w===(pv.w||0)&&r>(pv.r||0)))){var e={r:r,w:w,d:d,hold:hold,n:x.n,stall:0,s:sw.slice()};if(pv&&pv.lad)e.lad=pv.lad;D.ex[K]=e;}
+    exs[K]=(iso&&exs[K]||[]).concat(s).slice(0,12);if(mix)wsO[K]=x.ws.slice();exl[K]=[iso&&exl[K]?Math.max(exl[K][0],mx):mx,w];if(barEx(it,v)){var xb=num(x.bar);if(xb!==null&&xb>=0&&xb<=60){D.bar=D.bar||{};D.bar[x.n]=xb;}}
+    var sc=w*1000+mx,b=D.pr[K];if(b&&sc>b.sc)prs.push(x.n+": "+mx+(w?" × "+fmtKg(w)+" kg":""));if(!b||sc>b.sc)D.pr[K]={sc:sc,r:mx,w:w,d:d,n:x.n+(iso?" (s)":"")};
     var ptn=itPat(it,v);if(ptn)vsA[ptn]=Math.min(60,vsA[ptn]+s.length);if(ptn==="legs"||ptn==="hinge")lgN+=s.length;
     if((it.k==="fl_h"||it.k==="pl_h")&&v<=4&&r>=it.lo){var sk=it.k==="fl_h"?"flSt":"plSt";if(v>D.profile[sk])D.profile[sk]=v;}
-    var pk=PATP[x.n];if(pk&&!(w>0)&&mx>(D.profile[pk]||0))D.profile[pk]=mx;
-    if(wOn(it,v)&&w)wts.push(x.n+" "+(mix?psTxt(x.ws):fmtKg(w)+" kg")+" × "+r);});
+    var pk=PATP[x.n]||fr;if(pk&&!(w>0)&&mx>(D.profile[pk]||0)&&!newerVal(pk,d))D.profile[pk]=mx;
+    if(it.skl&&skl.indexOf(it.skl)<0)skl.push(it.skl);
+    if(wOn(it,v)&&w)wts.push(x.n+" "+(mix?psTxt(x.ws):fmtKg(w)+" kg")+" × "+r+(isS?" s":""));else if(isS)wts.push(x.n+" "+s.join(" · ")+" s");});
   var nm=String(o.nm||"").trim().slice(0,40)||NAMES.OW,z=D.logs.length?D.logs[D.logs.length-1].d:"";
-  var lg={d:d,id:"OW",t:nm,min:durOf(o.min,MINEST.OW),vs:vsA,vm:VMAP,lg:lgN>=6?1:0,rpe:o.rpe,note:String(o.note||"").slice(0,300),sum:wts.slice(0,4).join(", "),sk:[],ex:exl,exs:exs,pr:prs.length};if(Object.keys(wsO).length)lg.ws=wsO;
+  var lg={d:d,id:"OW",t:nm,min:durOf(o.min,MINEST.OW),vs:vsA,vm:VMAP,lg:lgN>=6?1:0,rpe:o.rpe,note:String(o.note||"").slice(0,300),sum:wts.slice(0,4).join(", "),sk:skl,ex:exl,exs:exs,pr:prs.length};if(Object.keys(wsO).length)lg.ws=wsO;
   if(o.tpl){var T=owTpls().slice(),tn={nm:nm,ex:X.map(function(x){return x.n;}).slice(0,OWMAX)},ti=-1;T.forEach(function(t,q){if(t.nm===nm)ti=q;});
     if(ti>=0)T[ti]=tn;else T.push(tn);D.owT=T.slice(-OWTMAX);}
   addLog(lg);if(d<z){CWC.k=RHC.k=HSC.k=ODC.k=IDI.k=TDI.k="";}WK.key="";
@@ -369,11 +375,11 @@ function owAct(a,t){
   var r=jump>=0?document.getElementById("owr-"+jump):(a==="owpick"?document.getElementById("addp"):(a==="owsave"?document.getElementById("owerr"):null));if(r&&r.scrollIntoView)r.scrollIntoView({block:"center"});else window.scrollTo(0,y);
   if(a==="owpick"){var qe=document.getElementById("addq");if(qe)qe.focus({preventScroll:true});}}
 /* the picker: groups, search and favourites, every catalogue exercise (whatever was done, at the gym or at home) */
-function owPick(o){var gmh=D.loc==="g"&&!kitOn()&&gymOn(),q=(D._addq||"").toLowerCase(),inW={},cat=favCatalog(),G=favGroups(),fv=(D.fav||[]).filter(function(n){return own(cat,n);}).sort();
+function owPick(o){var gmh=D.loc==="g"&&!kitOn()&&gymOn(),q=D._addq||"",inW={},cat=favCatalog(),G=favGroups(),fv=(D.fav||[]).filter(function(n){return own(cat,n);}).sort();
   o.ex.forEach(function(x){inW[x.n]=1;});if(fv.length)G=[["★ Always include",fv.map(function(n){return cat[n].it.opts[cat[n].v];})]].concat(G);
-  var h='<div class="card addp" id="addp"><div class="sec"><h3>Add exercise</h3><p class="muted">From the catalogue. Each exercise once: picking it again jumps to its row.</p><label class="lab" for="addq">Search</label><input type="search" id="addq" placeholder="e.g. squat, row, plank" value="'+esc(D._addq||"")+'" autocomplete="off">';
-  G.forEach(function(g,gi){var vis=g[1].filter(function(x){return !q||x.n.toLowerCase().indexOf(q)>=0;}).length;
-    h+='<details class="fvg adg'+(vis?'':' hid')+'"'+(gi<1||q?" open":"")+'><summary>'+esc(g[0])+' <span class="muted fvc">'+vis+'</span></summary><div class="fvlist">'+g[1].map(function(x){var hid=q&&x.n.toLowerCase().indexOf(q)<0,gm=gmh&&!gymOK(x);/* A-086: missing here = grey, still selectable (logged from another gym) */
+  var h='<div class="card addp" id="addp"><div class="sec"><h3>Add exercise</h3><p class="muted">From the catalogue. Each exercise once: picking it again jumps to its row.</p><label class="lab" for="addq">Search</label><input type="search" id="addq" placeholder="e.g. squat, row, plank" value="'+esc(D._addq||"")+'" autocomplete="off">'+exNone(!G.some(function(g){return g[1].some(function(x){return exHit(x.n,q);});}));
+  G.forEach(function(g,gi){var vis=g[1].filter(function(x){return exHit(x.n,q);}).length;
+    h+='<details class="fvg adg'+(vis?'':' hid')+'"'+(gi<1||q?" open":"")+'><summary>'+esc(g[0])+' <span class="muted fvc">'+vis+'</span></summary><div class="fvlist">'+g[1].map(function(x){var hid=!exHit(x.n,q),gm=gmh&&!gymOK(x);/* A-086: missing here = grey, still selectable (logged from another gym) */
       return '<button type="button" class="fvrow adr'+(hid?" hid":"")+(inW[x.n]?" on":"")+(gm?" gymiss":"")+'" data-a="owx" data-n="'+esc(x.n)+'"><span class="st" aria-hidden="true">'+(inW[x.n]?"✓":"+")+'</span><span class="fn">'+esc(x.n)+'</span>'+(inW[x.n]?'<span class="gt">In workout</span>':'')+(gm?'<span class="gt">missing here</span>':'')+'</button>';}).join("")+'</div></details>';});
   return h+'<button type="button" class="lnk ctr" data-a="owshut">Close</button></div></div>';}
 /* A-074: "Getting started" – one page with everything a new user needs: what the app does, where the data lives, the
@@ -386,7 +392,7 @@ function vGuide(){var sec=function(t,b){return '<div class="sec"><h3>'+t+'</h3>'
   h+=sec("3 · Settings",ul(["Focus, emphasis, skills and an optional goal decide what your sessions hold.","Gym or home, your equipment and fixed class days (e.g. kickboxing) shape the plan.","My gyms (More → Training): mark what a studio does not have, and every session uses only what is there.","The theme only changes looks and words."])+themeHTML("g")+'<button type="button" class="b" data-tab="mehr">Open all settings</button>');
   h+=sec("4 · Extras (off unless you switch them on)",ul(["Tired? Tap “Tired” on the training page: one set less per exercise, same weights, no tests.","Other activity (classes, hikes), Easy week now.","Train together: share today's session as a text code; your partner gets the same exercises at their own level.","Hold: one switch keeps strength, running and skills with less volume during busy weeks."]));
   h+=sec("5 · During training",ul(["Swap: another form of the same exercise. ⋯ menu: always include, skip, never suggest, and “I can do this already” for a harder form.","Something hurts? Pick the area and the plan leaves those exercises out.","Short on time? Express is a 30-minute session every day. Field kit plans with what you have with you.","At the gym “Session focus” on the training page asks: Recommended, Legs, Upper body or Full body – your choice holds for today, the reason for the recommendation stands next to it and a hint says when the choice collides with yesterday or tomorrow.","Short on time? “"+esc(NAMES.EX)+"” under Training on Today builds a 30-minute session for upper body, lower body or full body, for today only; “Back to plan” undoes it.","Numbers: “3 × 8–12” = 3 sets of 8 to 12 reps; a tempo like 4-0-2-2 is spelled out; “How?” explains every exercise.","Bar exercises take the bar and the added weight in two fields."]));
-  h+=sec("6 · Logging",ul(["Log your sets as you go; the last values are filled in.","+ Log own workout (Chronicle): your own session from the catalogue, today or a past day. Save it as a template to repeat it with one tap.","Other activity: sport without single exercises.","From your watch: in the watch app open the activity, export the original file (.fit, or the .zip it comes in) and open it under More → Watch import or on the run screen. You confirm each entry first; nothing leaves this phone."]));
+  h+=sec("6 · Logging",ul(["Log your sets as you go; the last values are filled in.","+ Log own workout (Chronicle): your own session from the catalogue, today or a past day – skills too (group “Skills”, holds in seconds). Save it as a template to repeat it with one tap.","Other activity: sport without single exercises.","From your watch: in the watch app open the activity, export the original file (.fit, or the .zip it comes in) and open it under More → Watch import or on the run screen. You confirm each entry first; nothing leaves this phone."]));
   h+=sec("7 · Progress",ul(["Reach the top of the range in every set and the weight or the form goes up.","Blocks of 6 training weeks change the accent; the 6th week is lighter with a test.","A step back only comes after a real break of a movement, not when one exercise rests while others train the same muscles.","Your level grows with your pull-ups, dips and muscle-ups."]));
   return h+'<button type="button" class="b red wide" data-tab="start">Start</button></div>';}
 function vOwn(){var o=owSt(),cat=favCatalog(),h='<button type="button" class="lnk bk" data-tab="verlauf">← '+esc(W("chron"))+'</button>';
@@ -395,7 +401,7 @@ function vOwn(){var o=owSt(),cat=favCatalog(),h='<button type="button" class="ln
     '<label for="ow_nm">Name (optional)</label><input type="text" id="ow_nm" data-ow="nm" maxlength="40" placeholder="'+esc(NAMES.OW)+'" value="'+esc(o.nm||"")+'"></div><label class="chk owtc"><input type="checkbox" id="ow_tpl" data-ow="tpl"'+(o.tpl?' checked':'')+'> Save as template (repeat it later with one tap)</label>'+(o.tk>=0?'<button type="button" class="lnk" data-a="owtdel">✕ Delete this template</button>':'')+'</div>';
   h+='<div class="sec"><h3>Exercises</h3>'+(o.ex.length?'':'<p class="muted">No exercise yet.</p>');
   o.ex.forEach(function(x,i){var c=own(cat,x.n)?cat[x.n]:null;if(!c){h+='<div class="owx" id="owr-'+i+'"><b>'+esc(x.n)+'</b><p class="muted">Not in the catalogue of this version.</p><button type="button" class="lnk" data-a="owrm" data-i="'+i+'">✕ Remove</button></div>';return;}
-    var it=c.it,v=c.v,isS=it.unit==="s"||/^s\b/.test(it.unit||""),pv=own(D.ex,it.k+"#"+v)?D.ex[it.k+"#"+v]:null,lt=lastTxt(it,v,pv);
+    var it=c.it,v=c.v,isS=it.unit==="s"||/^s\b/.test(it.unit||""),pv=owPv(it,v),lt=lastTxt(it,v,pv);
     h+='<div class="owx'+(o.at===i?" on":"")+'" id="owr-'+i+'" data-a="owon" data-i="'+i+'"><b>'+esc(x.n)+'</b><span class="muted"> · '+esc(it.lo+"–"+it.hi+" "+it.unit)+(lt?' · last: '+esc(lt):'')+'</span><div class="inp">';
     if(barEx(it,v)){var ob=x.bar!=null&&x.bar!==""?x.bar:barW(x.n),ow=num(x.w),oa=ow===null?"":Math.max(0,ow-(num(ob)||0));
       h+='<div class="barp"><label>Bar kg<input type="number" step="0.5" min="0" inputmode="decimal" data-ow="bar" data-owi="'+i+'" data-owbar="1" value="'+esc(ob)+'"></label><label>Added kg<input type="number" step="0.5" min="0" inputmode="decimal" data-ow="add" data-owi="'+i+'" data-owadd="1" value="'+esc(oa)+'"></label></div>';}

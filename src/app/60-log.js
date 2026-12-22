@@ -52,7 +52,7 @@ function stIso(X,it,v,iid,sets){var dy=X.dy,hold=X.hold,isoDone=X.isoDone,exs=X.
         if(sets.length>=q.n&&mn>=q.h) D.profile[it.iso]=Math.min(it.iso==="hsf"?300:120,Math.max(cur,mx)+2);
         else if(mn<q.h*0.75) D.profile[it.iso]=Math.max(Math.round(mx),Math.max(3,cur-2));
         if(mx>D.profile[it.iso]) D.profile[it.iso]=mx; stRec(X,"iso:"+it.iso,mx,0,it.opts[v].n+" (s)"); }
-      else if(dy.done[iid]&&!hold){ isoDone[it.iso]=1; D.profile[it.iso]=cur+1; }
+      else if(dy.done[iid]&&!hold&&!it.dlc){ isoDone[it.iso]=1; D.profile[it.iso]=cur+1; }
 }
 function stTest(X,it,sets){var tv=X.tv; if(sets.length){ if(!it.tvo)D.profile[it.test]=sets[0]; tv[it.test]=sets[0]; stRec(X,"test:"+it.test,sets[0],it.lw||0,it.opts[0].n); }}
 /* a lift with progression: weights per set, stall, store, log fields */
@@ -84,7 +84,7 @@ function stLift(X,b,iid,it,v,inp,sets){var dy=X.dy,id=X.id,c=X.c,kit=X.kit,cbk=X
     if(all.length)exs[it.k+"#"+v]=setsArr(all);if(psMix&&all.length)wsL[it.k+"#"+v]=psL;
     if((it.k==="fl_h"||it.k==="pl_h")&&v<=4&&r>=it.lo){var pk=it.k==="fl_h"?"flSt":"plSt";if(v>D.profile[pk])D.profile[pk]=v;}
     /* Re-rating from logs (P-3): a clean set of a pattern variant above the status raises it, never lowers it. */
-    var pk=PATP[it.opts[v].n];if(pk&&!(w>0)&&all.length){var mxs=Math.max.apply(null,all);if(mxs>(D.profile[pk]||0))D.profile[pk]=mxs;}
+    var pk=PATP[it.opts[v].n]||(it.ik?skFree(it,v):"");if(pk&&!(w>0)&&all.length){var mxs=Math.max.apply(null,all);if(mxs>(D.profile[pk]||0))D.profile[pk]=mxs;}
     if(wOn(it,v)&&w) wts.push(it.opts[v].n+" "+(psMix?psTxt(psL):fmtKg(w)+" kg")+" × "+r);
     if(sets.length) stRec(X,it.k+"#"+v,Math.max.apply(null,sets),w,it.opts[v].n);
     /* A-060: a test merged into this slot (planDedup) takes set 1 as the trial value; it counts for test and goal. */

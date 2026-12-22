@@ -22,10 +22,10 @@ function itemHTML(it,id,dy,loc,b,c,sid,last){
   var o=it.opts[v], a=avail(it,loc), on=!!dy.done[id], sk=!!dy.skip[id], inp=dy.inp[id]||{}, rest=b&&b.ser&&it.anc?(b.ancR||ANCREST):(b&&b.rest||0), tg, g=null, n=1, isS=false, extra="", pain=!(b&&b.rehab)&&painHit(o.n);
   if(pain) sk=true;
   if(it.f) tg=it.f;
-  else if(it.iso){var m=D.profile[it.iso],q=isoQ(it.iso,m);n=q.n;isS=true;tg=q.n+" × "+q.h+" s";g={r:q.h};
+  else if(it.iso){var m=D.profile[it.iso],q=isoQ(it.iso,m,it.dlc);n=q.n;isS=true;tg=q.n+" × "+q.h+" s";g={r:q.h};
     if(q.lev<0) extra='<div class="c gold">Max under 11 s: pick an easier variation via “Swap”.</div>';
     if(q.lev>0) extra='<div class="c gold">3 × 20 s reached: the harder form is the next step, not more seconds'+(it.iso==="hsw"?'. Hands closer to the wall, only the toes touch':(it.iso==="lsit"?'. Lift the legs higher, toward a V':(it.iso==="hsf"?'. Hold longer only once the line is clean':'')))+'.</div>'+(it.iso==="tuck"?'<div class="c"><button type="button" class="lnk nxv isoup" data-a="isoup" data-k="tuck">→ Harder form: L-Sit, legs straight</button></div>':'');
-    extra+='<div class="c">Your max: '+Math.round(m)+' s.'+(q.lev>0?'':' Complete all sets and it goes up automatically.')+'</div>'+(q.open?'<div class="c gold hsopen">Open goal: a free hold of '+(Math.round(m)+q.open)+' s.</div>':'');}
+    extra+='<div class="c">Your max: '+Math.round(m)+' s.'+(q.lev>0||it.dlc?'':' Complete all sets and it goes up automatically.')+'</div>'+(q.open?'<div class="c gold hsopen">Open goal: a free hold of '+(Math.round(m)+q.open)+' s.</div>':'');}
   else if(it.test&&it.tvo){n=1;isS=it.unit==="s";var lt=lastTv(it.test);tg="Max "+(isS?"s":"reps")+(it.lw?" · "+fmtKg(it.lw)+" kg":"")+(lt!=null?" · last trial "+lt+(isS?" s":""):" · first trial");g={r:""};}
   else if(it.test){n=1;isS=it.unit==="s";tg=(D.profile[it.test]||0)>0?"Max · so far "+D.profile[it.test]+" "+it.unit:"Max "+it.unit+" · first trial";g={r:""};}
   else {g=target(it,v);n=setsOf(it,b,c,sid);isS=it.unit.indexOf("s")===0;tg=n+" × "+g.r+" "+it.unit+(wOn(it,v)&&g.w?" · "+fmtKg(g.w)+" kg":"");}

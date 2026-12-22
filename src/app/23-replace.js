@@ -7,6 +7,7 @@
      o.skip   one more reason to pass a candidate over (Train together: a skill not switched on)
      o.rank   gym profile: same movement 0, same pattern 1, else 2
      o.ok     last word on a candidate (builds its copy and checks the session); false = go on
+   Skill forms (it.sg, A-120) are the user's own choice and never a stand-in.
    repPool(it,g,loc,used,o): the stand-in from the Field kit pool of the group as a copy of the item with key "mx_"+key – the first
    free, allowed, pain-free form, the group's own pattern first; o.tk = the movement that ranks before the pattern, o.core = fall
    back on the core pool, o.key = always give a key (gym profile: holds and fixed drills too). Field kit itself (kitApply: no Never or
@@ -14,7 +15,7 @@
    dictionary's template) stay their own code. repTake(x) = a copy of the catalogue item fixed on its variant. */
 function repCat(cat,g,loc,o){o=o||{};var pick=null,best=9,used=o.used;
   Object.keys(cat).some(function(nm){var x=cat[nm];
-    if(isNever(nm)||painHit(nm)||(used&&used[nm])||x.it.f||x.it.iso||x.it.test||!can(x.it.opts[x.v],loc)||kitGroup(x.it,x.v)!==g||(o.skip&&o.skip(x,nm)))return false;
+    if(x.it.sg||isNever(nm)||painHit(nm)||(used&&used[nm])||x.it.f||x.it.iso||x.it.test||!can(x.it.opts[x.v],loc)||kitGroup(x.it,x.v)!==g||(o.skip&&o.skip(x,nm)))return false;
     var r=o.rank?o.rank(nm,x):0;if(r>=best)return false;if(o.ok&&!o.ok(x,nm))return false;best=r;pick=x;return best===0;});
   return pick;}
 function repTake(x){var n=gymCp(x.it);n.fx=x.v;return n;}
