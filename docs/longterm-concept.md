@@ -299,9 +299,14 @@ Umsetzung (A-046):
   [Q63][Q64] (Bell 2023 und Spiering 2021, siehe CLAUDE.md Tired-Doktrin). Stillstand ohne Ziel (M-1): nach einem
   Akzentwechsel oder einer echten Pause beginnt der Vergleich neu; ein planmäßig gesenkter Wert ist kein Stillstands-Check.
   Prüfstein: t49 „start“ (im Fortschritts-Verlauf endet jede gewichtete Übung ≥ Startgewicht), t62.
-- **Langer Lauf (A-053, umgesetzt).** ≤ 30 % des 4-Wochen-Mittels [Q61] (Daniels: 25–30 % des Wochenumfangs; ersetzt die 35 % aus
+- **Langer Lauf (A-053; Obergrenze seit A-121 ersetzt, siehe unten „Laufen nach dem längsten Lauf“).** ≤ 30 % des 4-Wochen-Mittels [Q61] (Daniels: 25–30 % des Wochenumfangs; ersetzt die 35 % aus
   L6), mindestens lockerer Lauf + 1 km. Übergang aus Hold/Erhalt mit einer Woche × 0,9 [Q62] (höchstens 10 % über dem
   längsten Lauf der letzten 30 Tage).
+- **Laufen nach dem längsten Lauf (A-121, D-25).** Jeder lange Lauf ist höchstens 110 % des längsten Laufs der letzten 30 Tage
+  [Q73]; der Zieltag ist ausgenommen. Die Obergrenze „30 % des 4-Wochen-Mittels“ entfällt: sie hielt Läufer mit wenigen Einheiten
+  unter ihrem eigenen langen Lauf (14 → 11,5 km). Wochengrenze 130 %, Taper, Hold, Deload und „1 von 3 hart“ bleiben. Der lange
+  Lauf wird zuerst gerechnet, der lockere ist nie länger. Startwerte (km je Woche, längster Lauf, „I don't run yet“) gelten nur,
+  bis 2 Wochen mit Läufen vorliegen. Prüfstein: t113, t107.
 - **Harte Läufe (A-053).** Höchstens 1 von 3 der in den letzten 14 Tagen gelaufenen Läufe hart; ist der empfohlene Lauf
   der einzige der Woche, ist er locker oder zügig. Harter Lauf in Balanced ≤ 8 km, Wachstum über zügige Abschnitte.
 - **Level-Startwert (A-054).** Bester Wert der ersten 4 Trainingswochen; gezählt werden Trainingswochen, nicht
@@ -423,7 +428,7 @@ Prüfsteine, die erst ein späterer Auftrag erfüllt, meldet t49 als „offen“
 - [Q59] zusammengeführt mit [Q18] (dieselbe Quelle, siehe `docs/training-audit.md`); Verweise lauten jetzt [Q18] (A-054).
 - [Q60] Billat LV. Interval training for performance: a scientific and empirical practice. Part I: aerobic interval training. *Sports Med* 2001;31(1):13–31.
 - [Q61] Daniels J. *Daniels' Running Formula*. 3rd ed. Human Kinetics; 2014 (long run as a share of the weekly volume; easy pace well below 5 km race pace, threshold close to 10 km pace).
-- [Q62] Frandsen JSB, Hulme A, Parner ET, et al. How much running is too much? Identifying high-risk running sessions in a 5200-person cohort study. *Br J Sports Med* 2025 (single sessions more than 10 % longer than the longest run of the last 30 days raised the injury risk).
+- [Q62] zusammengeführt mit [Q73] (dieselbe Studie, dort mit vollständiger Angabe); ältere Verweise auf [Q62] meinen [Q73] (A-121).
 - [Q63] Bosquet L, Berryman N, Dupuy O, et al. Effect of training cessation on muscular performance: a meta-analysis. *Scand J Med Sci Sports* 2013;23(3):e140–e149 (strength holds for about 3 weeks without training, losses grow after that).
 - [Q64] Mujika I, Padilla S. Detraining: loss of training-induced physiological and performance adaptations. Part I: short term insufficient training stimulus. *Sports Med* 2000;30(2):79–87 (detraining follows an insufficient stimulus of the trained system).
 - [Q65] Wyatt HE, Vicinanza D, Newell KM, Irwin G, Williams GKR. Bidirectional causal control in the dynamics of handstand balance. *Sci Rep* 2021;11(1). doi:10.1038/s41598-020-79730-z (less skilled gymnasts held the handstand 4–6 s, more skilled over 10 s).
@@ -434,3 +439,4 @@ Prüfsteine, die erst ein späterer Auftrag erfüllt, meldet t49 als „offen“
 - [Q70] Kubo K, Ikebukuro T, Yata H. Effects of squat training with different depths on lower limb muscle volumes. *Eur J Appl Physiol* 2019;119(9):1933–1942 (MRI volumes of knee extensors, hamstrings, adductors and gluteus maximus measured as separate groups; full squats raised adductor and gluteus volume more than half squats, hamstrings unchanged).
 - [Q71] Iversen VM, Norum M, Schoenfeld BJ, Fimland MS. No Time to Lift? Designing Time-Efficient Training Programs for Strength and Hypertrophy: A Narrative Review. *Sports Med* 2021;51(10):2079–2095. doi:10.1007/s40279-021-01490-1 (multi-joint exercises first; supersets roughly halve session time at equal volume; exercise-specific warm-up only; weekly volume matters more than frequency, at least 4 weekly sets per muscle group at 6–15 RM).
 - [Q72] Foster C, Florhaug JA, Franklin J, Gottschall L, Hrovatin LA, Parker S, Doleshal P, Dodge C. A new approach to monitoring exercise training. *J Strength Cond Res* 2001;15(1):109–115 (session RPE × session duration in minutes as the training load of a session; valid against a heart-rate method across steady, interval and team-sport exercise).
+- [Q73] Schuster Brandt Frandsen J, Hulme A, Parner ET, Møller M, Lindman I, Abrahamson J, et al. How much running is too much? Identifying high-risk running sessions in a 5200-person cohort study. *Br J Sports Med* 2025;59(17):1203–1210. doi:10.1136/bjsports-2024-109380, PMC12421110, PubMed 40623829 (5,205 runners, 18 months, watch data: a single run more than 10 % longer than the longest run of the last 30 days went with more overuse injuries, hazard rate ratio 1.64 for > 10–30 %, 1.52 for > 30–100 %, 2.28 for > 100 %. **Observational cohort study, no proof of cause;** the 10 % line is the study's reference group, not a tested training rule).

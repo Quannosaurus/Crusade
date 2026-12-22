@@ -17,7 +17,7 @@ function vOnb(){
     if(sk.hs){rep.push(["pike","Pike push-ups"]);hold.push(["hsw","Handstand, chest to wall"]);hold.push(["hsf","Freestanding handstand"]);}
     if(sk.ls){hold.push(["tuck","Tuck L-sit"]);hold.push(["lsit","Straight-leg L-sit"]);}
     h+='<p>Rough numbers are fine. Your starting point already filled them in, adjust if you know better. Can’t do something yet? Leave it at 0: that is where most people begin, and the app picks easier variations for you.</p>'+
-      '<h3>Reps</h3>'+profGrid(rep,"o_")+'<h3>Holds · seconds</h3>'+profGrid(hold,"o_")+
+      '<h3>Reps</h3>'+profGrid(rep,"o_")+'<h3>Holds · seconds</h3>'+profGrid(hold,"o_")+runAskHTML("o")+
       '<p class="muted" id="lvlnote" role="status">'+lvlNote()+'</p>';
   }
   if(st===3) h+='<p>Almost done. Do you have a fixed kickboxing class, and what do you have at home?</p><h3>Kickboxing days</h3>'+kickSel("o_kick")+
@@ -163,7 +163,7 @@ function runRec(){var h0=hist(TODAY),a=recAll(TODAY,true,true);if(a.btn==="run")
   /* A-035: Today follows the week preview. On a strength day (planned or already logged) a run is at most an optional
      easy one, never a recommended hard run. */
   if(h0.strToday||(a.btn==="train"&&STR[a.id]))return {id:"RE",opt:1,why:"Strength day: a run is optional today, easy only."};
-  var hardOK=!h0.beg&&!cbInfo(TODAY).noHard&&!h0.kcY&&!h0.rhY&&!h0.oaY&&!isKick(addD(TODAY,1))&&!(isKick(TODAY)&&!day().noKick);
+  var hardOK=!h0.beg&&!gEve(TODAY)&&!cbInfo(TODAY).noHard&&!h0.kcY&&!h0.rhY&&!h0.oaY&&!isKick(addD(TODAY,1))&&!(isKick(TODAY)&&!day().noKick);
   var h3=hard3OK(TODAY);
   if(hardOK&&h3&&D.focus==="run"&&h0.RI>=5&&h0.RH>=2&&cap(h0.RI)>=cap(h0.RH)) return {id:"RI",why:"Intervals "+ago(h0.RI)+"."};
   return (hardOK&&(h3||longMode())&&cap(h0.RH)>=cap(h0.RE)&&h0.RH>=6)?{id:"RH",why:NAMES.RH+" "+ago(h0.RH)+"."}:{id:"RE",why:"Easy run "+ago(h0.RE)+"."};}
@@ -186,19 +186,42 @@ function kmStat(s){s=s||TODAY;var ws=blkStart(s),cur=weekKm(ws),prev=[];
   return {cur:Math.round(cur*10)/10,avg:prev.length?Math.round(prev.reduce(function(a,x){return a+x;},0)/prev.length*10)/10:0,n:prev.length};}
 /* A-115 (Captain: no fixed caps where a rule from the own history does the same): every distance is a share of the
    4-week mean (weeks with runs, kmStat) – the week ≤ 130 % (kmRoom), the easy run 25 % (80/20: most kilometres easy,
-   [Q44][Q18]), the long run ≤ 30 % ([Q61]) and at least the easy run + 1 km up to that cap, growing 10 % after a run rated
-   easy ([Q62]). The old fixed start values stand for a runner without history (fewer than 2 weeks with runs) and stay the
+   [Q44][Q18]). The long run (D-25, A-121) is at most 110 % of the longest run of the last 30 days [Q73], grows 10 % after a run rated
+   easy and stands at least 1 km over the easy run up to that limit. The old fixed start values stand for a runner without history (fewer than 2 weeks with runs) and stay the
    floor of the easy run (Captain 05.12.2026: one run a week would else shrink it to 1–2 km). The interval run is 3 min
    fast reps [Q60]. */
 function r2(x){return Math.round(x*2)/2;}
 function kmHist(st){return st.n>=2&&st.avg>0;}
-function easyKm(s,old){var st=kmStat(s);return kmHist(st)?Math.max(old,r2(st.avg*EASYQ)):old;}
-function longCap(s){var st=kmStat(s);return kmHist(st)?r2(LONGQ*st.avg):6;}
-var LONGQ=0.3,EASYQ=0.25;
+/* A-121 (I-104): the running start the user gave (D.rs = {w: km a week, l: longest run of the last 30 days, d: day given},
+   both optional, n = "I don't run yet"). Start values only: from 2 weeks with runs on (kmHist) the own history counts alone.
+   Without the answer everything is as before. RUN0 = the distance behind the form "20–30 min easy". */
+var RUN0=4,STARTKM={s0:4,s1:6,s2:7};
+function rsNow(s){var r=D.rs;return r&&!kmHist(kmStat(s))?r:null;}
+/* the mean the shares are taken from: the 4-week mean, before that the week the user gave */
+function kmBase(s){var st=kmStat(s),r=D.rs;return kmHist(st)||!r||!(r.w>0)?st:{cur:st.cur,avg:r.w,n:2};}
+/* the longest run of the last 30 days [Q73]; before there is a history also the one the user gave; 0 = unknown */
+function longest30(s){var m=0,r=rsNow(s);for(var i=0;i<30;i++)onDay(addD(s,-i)).forEach(function(l){if(isRun(l)&&l.km>m)m=l.km;});return r?Math.max(m,r.n?RUN0:r.l||0):m;}
+var LONGUP=1.1,EASYQ=0.25;
+/* D-25: a long run is at most 110 % of the longest run of the last 30 days (whole 0.1 km, never rounded over it); km = the run
+   being logged right now */
+function longCap(s,km){var m=Math.max(longest30(s),km||0);return m>0?Math.floor(m*LONGUP*10+1e-6)/10:Infinity;}
+/* the lower end of the easy run: the old start value, or less where the user's own start is smaller */
+function easyMin(s){var o=D.focus==="run"?6:(D.runKm<6?4:5),r=D.rs;if(!r)return o;if(r.n)return Math.min(o,RUN0);return Math.min(o,r.w>0?Math.max(2,r2(r.w*EASYQ)):o,r.l>0?r.l:o);}
+function easyKm(s){var st=kmBase(s),o=easyMin(s);return kmHist(st)?Math.max(o,r2(st.avg*EASYQ)):o;}
+/* the long run comes first: the stored distance, at least the easy run + 1 km, at most longCap. Nothing run for 30 days: from the
+   start value again. The easy run then follows it and is never the longer one of the two. */
+function longKm(s){var c=longCap(s);if(c===Infinity&&D.logs.some(isRun))return easyMin(s)+1;return Math.min(c,Math.max(D.runKm,easyKm(s)+1));}
 function transWk(s){return !holdOn()&&!!D.holdR&&D.holdR<=s&&diff(D.holdR,s)<7;}
-function runBase(id,s){s=s||TODAY;var R=D.focus==="run",km;if(id==="RH"){km=D.runKm;if(longMode()){var lc=longCap(s),e1=Math.min(lc,easyKm(s,R?6:(D.runKm<6?4:5))+1);
-      km=kmHist(kmStat(s))?Math.min(lc,Math.max(km,e1)):Math.max(km,e1);}}else if(id==="RI")km=Math.round((4+D.runI*0.8)*2)/2;else km=easyKm(s,R?6:(D.runKm<6?4:5));
+function runBase(id,s){s=s||TODAY;var lm=longMode(),km=id==="RH"?(lm?longKm(s):D.runKm):id==="RI"?Math.round((4+D.runI*0.8)*2)/2:(lm?Math.min(easyKm(s),longKm(s)):easyKm(s));
   if(transWk(s))km=Math.max(2,r2(km*0.9));if(holdOn("run"))km=Math.max(2,r2(km*2/3));return km;}
+/* the two questions (onboarding with the run focus or a run goal, More): both can stay empty */
+function runAskHTML(pre){if(!longMode())return "";var r=D.rs||{},n=!!r.n,f=function(k,t,v){return '<label for="'+pre+'_rs'+k+'">'+t+'</label><input type="number" id="'+pre+'_rs'+k+'" inputmode="decimal" min="0" step="0.5" data-rs="'+k+'" value="'+esc(!n&&v>0?v:"")+'" placeholder="–"'+(n?' disabled':'')+'>';};
+  return '<fieldset class="fs runq"><legend>Your running now</legend><p class="muted">Optional. Your runs start from here; after two weeks with logged runs your own history counts.</p><div class="grid2">'+f("w","Kilometres per week",r.w)+f("l","Longest run of the last 30 days (km)",r.l)+'</div><label class="chk"><input type="checkbox" data-a="norun"'+(n?" checked":"")+'>I don\'t run yet</label></fieldset>';}
+/* takes the answer: the stored long run starts at the longest run given, as long as no history counts */
+function rsSet(k,v){var r=D.rs&&!D.rs.n?D.rs:{};if(k==="n"){if(v)D.rs={n:1,d:TODAY};else delete D.rs;}
+  else{var x=lim(v,k==="l"?99:KMMAX);r={w:r.w,l:r.l,d:TODAY};if(x)r[k]=Math.round(x*10)/10;else delete r[k];["w","l"].forEach(function(q){if(r[q]===undefined)delete r[q];});if(r.w||r.l)D.rs=r;else delete D.rs;}
+  rsKm();WK.key="";}
+function rsKm(){if(kmHist(kmStat()))return;var r=D.rs;D.runKm=r&&r.n?RUN0:r&&r.l?r.l:STARTKM[D.startP]||7;}
 /* tempo hint from the own best times (text only): easy about 60–90 s/km slower than the best 5 km pace [Q61] */
 /* A-075: the pace guide reads only runs that were a real effort (rated Hard or At the limit, rpe ≥ 8, ≥ 5 km, last 365 days)
    as the 5 km reference (a 10 km effort counts as its pace − 9 s/km). The fastest run alone may be an easy one: adding a
@@ -208,9 +231,9 @@ function effPace(){var lim=addD(TODAY,-365),best=0;D.logs.forEach(function(l){if
 function easyPace(){var r=D.logs.filter(function(l){return l.id==="RE"&&l.km>0&&l.min>0;}).slice(-5).map(function(l){return l.min/l.km;}).sort(function(x,y){return x-y;});
   return r.length>=2?r[Math.floor((r.length-1)/2)]:0;}
 function paceHint(kind){var p=effPace(),pk=function(x){return fmtPace(x)+"/km";};if(!p){var ep=kind==="easy"?easyPace():0;return ep?" Pace guide: easy like your recent easy runs, about "+pk(ep)+".":"";}var r="your best hard run "+pk(p)+" (5 km pace)";
-  var t=kind==="easy"?"easy from about "+pk(p+1):kind==="i3"?"fast reps about "+pk(p):kind==="i1"?"fast minutes about "+pk(p-0.1):kind==="i6"?"brisk about "+pk(p+0.3):"";
+  var t=kind==="easy"?"easy from about "+pk(p+1):kind==="i3"?"fast reps about "+pk(p):"";
   return t?" Pace guide: "+r+", today "+t+".":"";}
-function kmRoom(s){var st=kmStat(s);return st.n>=2&&st.avg>0&&!(gRun()&&D.goal.d===s)?Math.floor((1.3*st.avg-st.cur)*2)/2:Infinity;}
+function kmRoom(s){var st=kmBase(s);return st.n>=2&&st.avg>0&&!(gRun()&&D.goal.d===s)?Math.floor((1.3*st.avg-st.cur)*2)/2:Infinity;}
 function runPlan(id,s){s=s||TODAY;var km=runBase(id,s),why="";
   if(gRun()&&gTaper(s)&&D.goal.d!==s){km=Math.max(2,Math.round(km*0.5*2)/2);why="taper";}
   var room=kmRoom(s);if(km>room){km=Math.max(Math.min(km,2),room);why=why||"cap";}
@@ -221,8 +244,8 @@ function runInfo(id){var R=D.focus==="run",rp=runPlan(id),tx=rp.why==="taper"?" 
 function runInfo0(id,R,rp){
   if(id==="RH"&&gRun()&&D.goal.d===TODAY) return {h:"Goal day: "+goalName(D.goal),p:"Your test. Warm up with 10 min easy jogging, start calmly and find your pace after the first kilometre. Drink, eat lightly 2–3 h before."};
   if(rp.why&&id!=="RI") return id==="RE"||longMode()?{h:fmtKg(rp.km)+" km "+(id==="RH"?"long, easy":"easy"),p:"Easy enough that you can speak in full sentences."}:{h:fmtKg(rp.km)+" km steady",p:"Steady, not to the limit. 5 min warm-up jog, no strength training afterwards."};
-  if(id==="RH"&&longMode()){return {h:fmtKg(rp.km)+" km long run",p:"Your long run: easy all the way, you can talk in full sentences. Walk briefly to drink. Rated easy, the next one is 10 % longer (up to "+fmtKg(longCap(TODAY))+" km, 30 % of your weekly average). No strength training afterwards."+paceHint("easy")};}
-  if(id==="RE"&&D.runKm<6&&!R) return {h:"20–30 min easy",p:"Easy enough to talk. Walking breaks are completely fine: e.g. 3 min jog, 1 min walk. Strength training today as well? Then strength first, or keep 3 hours apart."};
+  if(id==="RH"&&longMode()){return {h:fmtKg(rp.km)+" km long run",p:"Your long run: easy all the way, you can talk in full sentences. Walk briefly to drink. Rated easy, the next one grows by 10 %, never past 110 % of your longest run of the last 30 days"+(longCap(TODAY)<Infinity?" (now "+fmtKg(longCap(TODAY))+" km)":"")+". No strength training afterwards."+paceHint("easy")};}
+  if(id==="RE"&&(D.rs&&D.rs.n?rp.km<6:D.runKm<6&&!R)) return {h:"20–30 min easy",p:"Easy enough to talk. Walking breaks are completely fine: e.g. 3 min jog, 1 min walk. Strength training today as well? Then strength first, or keep 3 hours apart."};
   if(id==="RE"){var ek=rp.km;return {h:fmtKg(ek)+" km easy",p:"About "+Math.round(ek*6.5)+" min. Easy enough that you can speak in full sentences."+(R?" At the end 4–6 strides of 20 s: build speed smoothly, walk back.":"")+" Strength training today as well? Then strength first, or keep 3 hours apart."+paceHint("easy")};}
   if(id==="RI"){var n=D.runI,end=" 10 min cool-down jog. No strength training afterwards.";
     return {h:n+" × 3 min fast",p:"10 min warm-up jog. Then "+n+" × 3 min fast with 2 min jogging in between. Fast means: only single words possible, but every rep equally quick."+end+paceHint("i3")};}
@@ -389,7 +412,7 @@ function vGuide(){var sec=function(t,b){return '<div class="sec"><h3>'+t+'</h3>'
   var h='<button type="button" class="lnk bk" data-tab="start">← Today</button><div class="hero"><span class="eyebrow">Getting started</span><h2>How this app works</h2><p>Read it once, change anything later under More. You can open this page again from there.</p></div><div class="card guide">';
   h+=sec("1 · What it does",ul(["Every day it suggests one session that lasts as long as its work – about 45–90 min, never over 90: warm-up first, 5 min of cool-down at the end.","It plans from what you logged: your values, your week, your goal. Log your sets and it adapts.","Today shows the suggestion and your week; tap a day in the week strip to see what is planned."]));
   h+=sec("2 · Your data",ul(["Everything stays on this phone, in this browser. Nothing is sent anywhere.","So make a backup now and then (More → Data). Installed from the home screen? Use only that icon, the browser tab keeps its own data."])+'<button type="button" class="b" data-a="bkfile">Make a backup now</button>');
-  h+=sec("3 · Settings",ul(["Focus, emphasis, skills and an optional goal decide what your sessions hold.","Gym or home, your equipment and fixed class days (e.g. kickboxing) shape the plan.","My gyms (More → Training): mark what a studio does not have, and every session uses only what is there.","The theme only changes looks and words."])+themeHTML("g")+'<button type="button" class="b" data-tab="mehr">Open all settings</button>');
+  h+=sec("3 · Settings",ul(["Focus, emphasis, skills and an optional goal decide what your sessions hold.","Running: give your kilometres per week and your longest run, or tick “I don't run yet”. Both are optional and only the starting point.","Gym or home, your equipment and fixed class days (e.g. kickboxing) shape the plan.","My gyms (More → Training): mark what a studio does not have, and every session uses only what is there.","The theme only changes looks and words."])+themeHTML("g")+'<button type="button" class="b" data-tab="mehr">Open all settings</button>');
   h+=sec("4 · Extras (off unless you switch them on)",ul(["Tired? Tap “Tired” on the training page: one set less per exercise, same weights, no tests.","Other activity (classes, hikes), Easy week now.","Train together: share today's session as a text code; your partner gets the same exercises at their own level.","Hold: one switch keeps strength, running and skills with less volume during busy weeks."]));
   h+=sec("5 · During training",ul(["Swap: another form of the same exercise. ⋯ menu: always include, skip, never suggest, and “I can do this already” for a harder form.","Something hurts? Pick the area and the plan leaves those exercises out.","Short on time? Express is a 30-minute session every day. Field kit plans with what you have with you.","At the gym “Session focus” on the training page asks: Recommended, Legs, Upper body or Full body – your choice holds for today, the reason for the recommendation stands next to it and a hint says when the choice collides with yesterday or tomorrow.","Short on time? “"+esc(NAMES.EX)+"” under Training on Today builds a 30-minute session for upper body, lower body or full body, for today only; “Back to plan” undoes it.","Numbers: “3 × 8–12” = 3 sets of 8 to 12 reps; a tempo like 4-0-2-2 is spelled out; “How?” explains every exercise.","Bar exercises take the bar and the added weight in two fields."]));
   h+=sec("6 · Logging",ul(["Log your sets as you go; the last values are filled in.","+ Log own workout (Chronicle): your own session from the catalogue, today or a past day – skills too (group “Skills”, holds in seconds). Save it as a template to repeat it with one tap.","Other activity: sport without single exercises.","From your watch: in the watch app open the activity, export the original file (.fit, or the .zip it comes in) and open it under More → Watch import or on the run screen. You confirm each entry first; nothing leaves this phone."]));

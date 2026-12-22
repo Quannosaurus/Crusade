@@ -1,7 +1,7 @@
 // @name run-transition
 // A-053 (M-4, M-5, N-4, N-5): runs after the hold season and after hold running – the first training week of the base season
 // runs at × 0.9 (between hold × 0.8 and the full distance), and so do the 7 days after hold running is switched off; the long
-// run is capped at 30 % of the 4-week mean [Q61] and is at least the easy run + 1 km, it grows a little in the build season
+// run is capped at 110 % of the longest run of the last 30 days [Q73] and is at least the easy run + 1 km, it grows a little in the build season
 // also after "Fine"; hard runs count against the runs actually run: at most 1 of 3 of the runs of the last 14 days, so a run
 // that is the only one of its week is easy; Balanced: the hard run follows its stored distance (A-115: no 8 km cap) and the
 // text names no long run outside long-run mode; 52-week Runner and Captain runs of the t49 model: no week with a long
@@ -30,9 +30,9 @@ function setup(k,wk,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus
   rep.push('hold running '+hk+' km → off: '+t+' km (day 6 '+t6+') → day 7 '+t7+' km (full '+full+')');
   if(!(t<full&&t6<full&&t7>=full-0.01))issue('7 days × 0.9 after hold running: '+[t,t6,t7,full].join(' / '));
   const o=k.cleanImport({v:3,logs:[],holdR:k.today()});if(o.holdR!==k.today())issue('backup drops holdR');const o2=k.cleanImport({v:3,logs:[],holdR:'x'});if(o2.holdR)issue('junk holdR kept');}
-// 3 long run: 30 % cap and at least the easy run + 1 km; "Fine" keeps it (A-112: growth only after "easy")
+// 3 long run: 110 % cap and at least the easy run + 1 km; "Fine" keeps it (A-112: growth only after "easy")
 {const {k}=boot();let D=setup(k,9,{runKm:5,re:12,rh:14});const cap=k.longCap(k.today()),re=k.runPlan('RE').km,rh=k.runPlan('RH').km;
-  if(cap!==11.5)issue('cap not 30 % of 38: '+cap);if(rh<Math.min(cap,re+1))issue('long run '+rh+' < easy '+re+' + 1');rep.push('cap '+cap+' · easy '+re+' · long '+rh+' (stored 5)');
+  if(cap!==15.4)issue('cap not 110 % of 14: '+cap);if(rh<Math.min(cap,re+1))issue('long run '+rh+' < easy '+re+' + 1');rep.push('cap '+cap+' · easy '+re+' · long '+rh+' (stored 5)');
   D=setup(k,9,{runKm:9,re:12,rh:14});const dy=k.day();dy.run='RH';dy.fin={rpe:6,km:'9',min:'60'};k.saveRun();if(D.runKm!==9)issue('Fine changed the long run: '+D.runKm);
   D=setup(k,15,{runKm:9,re:12,rh:14});const dy2=k.day();dy2.run='RH';dy2.fin={rpe:6,km:'9',min:'60'};k.saveRun();if(D.runKm!==9)issue('Fine changed the long run (week 15): '+D.runKm);}
 // 4 hard runs against the runs actually run (Balanced, no long-run mode)

@@ -230,7 +230,7 @@ body[data-theme=plain] header h1,body[data-theme=plain] .big b,body[data-theme=p
 .gcard.gm{margin:6px 0 10px}.gtop{display:flex;justify-content:space-between;align-items:center;gap:8px}.gtop .muted{font-size:.85rem}
 .gname{font-family:var(--display);font-size:1.12rem;letter-spacing:.04em;color:var(--bone);overflow-wrap:anywhere}
 body[data-theme=plain] .gname,body[data-theme=love] .gname{font-family:var(--body);letter-spacing:0}
-.gnow{font-size:.92rem;color:var(--bone)}.gby{font-size:.82rem}
+.gnow{font-size:.92rem;color:var(--bone)}.gby,.gshort{font-size:.82rem}.gshort{display:block}
 .gprog{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.gprog b{font-size:.88rem;font-variant-numeric:tabular-nums;color:var(--bone)}
 .gdots{display:flex;gap:6px}.gdots i{width:9px;height:9px;border-radius:50%;border:1px solid var(--edge);background:transparent;display:block}.gdots i.ok{background:var(--bone);border-color:var(--bone)}.gdots i.now{border-color:var(--acc-l);background:var(--tint)}
 .gempty{border:1px dashed var(--edge);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}.gempty p{margin:0;color:var(--muted)}

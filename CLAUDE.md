@@ -151,7 +151,9 @@ exercise names stay. No letter labels in display names. `t24` holds the banned l
 | Skill Trial | Guide | due from 13 days since the last one (`CHDUE`, deload and paused days not counted), for every focus, also the day before kickboxing (D-24); takes an upper-body slot, never the leg day | Captain (A-117: gaps 13–15) |
 | Training load | Rule | effort × minutes (session RPE); measured watch minutes (`im`) before logged minutes before the estimate (`loadMin`) | [Q72], D-23 |
 | Run week | Rule | ≤ 130 % of the 4-week mean; the run week is the training week | [Q18][Q44] |
-| Easy run / long run | Rule | 25 % / ≤ 30 % of the 4-week mean, +10 % after a run rated easy; the easy run never under the old start value | [Q44][Q61][Q62], Captain 05.12.2026 |
+| Easy run | Rule | 25 % of the 4-week mean, never under the start value, never longer than the long run | [Q44], Captain 05.12.2026 |
+| Long run | Rule | ≤ 110 % of the longest run of the last 30 days (`longCap`), every long run, the goal day excepted; +10 % after a run rated easy; at least the easy run + 1 km up to that limit | [Q73], D-25 |
+| Day before a dated run goal | Rule | recovery or a short easy run, no leg work, no hard run (`gEve`); the own choice stays open | Captain 22.12.2026 (I-105) |
 | Hard runs | Rule | at most 1 of 3 runs of the last 14 days; never before kickboxing, after a hard other activity or in the beginner weeks | [Q44] |
 | Recommender weights | Guide | weights per focus and emphasis, minimum gaps between sessions | – |
 | Comeback | Guide | ≥ 10 days off after a rhythm: 2 light sessions, no tests for 7 days, no hard runs for 3 | – |
@@ -224,9 +226,12 @@ pain-free, never on the Never list), `repPool` (Field kit pool), `repTake`. Call
 - Cycle: 6 training weeks, week 6 is the deload week with the Test session; "Easy week now" moves it.
 
 ## Running
-`runPlan` / `runBase` in `52-views.js`: every distance is a share of the 4-week mean of training weeks (`kmStat`); without the
-history the fixed start values stand. Long-run mode with the run focus or a run goal. Hold × ⅔, the week after × 0.9. Pace hints
-from real efforts (`effPace`). Run times are entered as min:s and stored as decimal minutes. `t107`, `t57`, `t64`.
+`runPlan` / `runBase` in `52-views.js`: the easy run is a share of the 4-week mean of training weeks (`kmStat`), the long run follows the
+longest run of the last 30 days (`longest30` → `longCap` → `longKm`); the long run is worked out first, the easy run is never longer.
+Without the history the start values stand: the user's own (`D.rs` = km per week `w`, longest run `l`, or `n` = does not run yet; asked in the
+onboarding and under More with the run focus or a run goal), else the fixed ones. From 2 weeks with runs on only the history counts.
+The goal card says when the date is too close for the distance (`gLongBy`, `gShort`). Long-run mode with the run focus or a run goal. Hold × ⅔, the week after × 0.9. Pace hints
+from real efforts (`effPace`). Run times are entered as min:s and stored as decimal minutes. `t107`, `t57`, `t64`, `t113`.
 
 ## Logging and import
 - `saveTrain` (steps `stBegin` … `stFavAsk`) stores every set (`l.exs`), best set, sets per pattern (`l.vs`), leg flag

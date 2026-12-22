@@ -143,8 +143,8 @@ function gNow(x){return x.stage?(x.ok?"✓":"next"):(x.lo&&!x.c?"–":fmtKg(Math
 function gBar(f){return '<svg class="bt" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><rect class="b0" x="0" y="0" width="100" height="12" rx="6"/><rect class="b1" x="0" y="0" width="'+(Math.round(f*1000)/10)+'" height="12" rx="6"/></svg>';}
 function gDots(q){return '<span class="gdots" aria-hidden="true">'+q.s.map(function(x,i){return '<i class="'+(x.ok?"ok":(i===q.done?"now":""))+'"></i>';}).join("")+'</span>';}
 function goalSum(g){var q=goalPos(g),n=q.s.length,i=Math.min(n,q.done+1);return {q:q,n:n,c:q.cur,txt:"Step "+i+" of "+n+" · "+gStepTxt(q.cur)};}
-function goalBody(g){var z=goalSum(g),tr=gTrend();
-  return '<span class="gnow">'+esc(z.txt)+'</span><span class="gprog">'+gBar(gFrac(z.c))+'<b>'+esc(gNow(z.c))+'</b></span>'+gDots(z.q)+(g.d||tr?'<span class="muted gby">'+(g.d?'By '+dLab(g.d):'')+(g.d&&tr?' · ':'')+esc(tr)+'</span>':'');}
+function goalBody(g){var z=goalSum(g),sh=gShort(),tr=sh?"":gTrend();
+  return '<span class="gnow">'+esc(z.txt)+'</span><span class="gprog">'+gBar(gFrac(z.c))+'<b>'+esc(gNow(z.c))+'</b></span>'+gDots(z.q)+(g.d||tr?'<span class="muted gby">'+(g.d?'By '+dLab(g.d):'')+(g.d&&tr?' · ':'')+esc(tr)+'</span>':'')+(sh?'<span class="muted gshort">'+esc(sh)+'</span>':'');}
 function goalCard(){var g=D.goal;if(!g||!GOALS[g.k])return "";
   return '<button type="button" class="gcard gline" data-tab="stand"><span class="gtop"><span class="eyebrow">'+esc(W("goal"))+'</span><span class="muted">Details →</span></span><b class="gname">'+esc(goalName(g))+'</b>'+goalBody(g)+'</button>';}
 function goalPick(gp){var h='<div class="gpick" role="group" aria-label="Choose a goal">';
@@ -176,11 +176,21 @@ function gRun(){return gKey("dt");}
 function gDays(s){var g=D.goal;return g&&g.d&&GOALS[g.k]?diff(s||TODAY,g.d):null;}
 /* Taper: the last 7 days before the goal date (volume about −40–60 %, same intensity); the date itself is the test day. */
 function gTaper(s){var x=gDays(s);return x!==null&&x>=1&&x<=7;}
+/* A-121 (I-105): tomorrow is the date of a run goal */
+function gEve(s){return !!gRun()&&gDays(s)===1;}
 /* A deload week within the last 10 days before the date is replaced by the taper. */
 function gNear(s){var x=gDays(s);return x!==null&&x>=0&&x<=10;}
 /* Feasibility (passive): the trend of the last 3 check values, carried forward to the date. */
 function gTrend(){var g=D.goal;if(!g||!g.d||!g.h||g.h.length<3||goalMet(g))return "";var h=g.h.slice(-3),d0=h[0][0],t=diff(d0,h[2][0]);if(t<=0)return "";
   var sl=(h[2][1]-h[0][1])/t,pr=h[2][1]+sl*Math.max(0,diff(h[2][0],g.d));return (goalLow(g.k)?pr<=g.v:pr>=g.v)?"on course":"tight";}
+/* A-121: can the long run reach the goal distance in time? One long run a training week – the planned one first, then each
+   10 % longer (D-25) –, none in the taper week, the deload week or the first beginner weeks. The goal day itself is exempt from the limit: a distance more than one
+   step over the longest run possible is a big jump. "" without a date or when the time is enough. */
+function gLongBy(){var g=D.goal,G=g&&GOALS[g.k],x=gDays();if(!gRun()||!G.km||x===null||x<1)return null;var c=ctx(TODAY),ws=blkStart(TODAY),L=0;
+  for(var i=0;i<60;i++){var w=addD(ws,7*i);if(addD(w,6)>=addD(g.d,-7))break;if((c.cyc-1+i)%6===5||(begRun(TODAY)&&c.week+i<=4))continue;if(!i&&D.logs.some(function(l){return l.id==="RH"&&l.d>=ws;}))continue;L=L?L*LONGUP:longKm(TODAY);}
+  if(!L)L=longest30(TODAY)||D.runKm;
+  return {km:Math.round(L*2)/2,ok:G.km<=L*LONGUP+0.05,goal:G.km};}
+function gShort(){var r=gLongBy();return r&&!r.ok?"Time is short: at 10 % more a week your longest run gets to about "+fmtKg(r.km)+" km before the date. "+fmtKg(r.goal)+" km would be a big jump – run it calmly with walking breaks, or move the date.":"";}
 /* Goal anchor for strength goals: early in the session (fresh), never trimmed by design(); upper-body goals ride on Pull & push / Volume
    day (KA/KB) and home strength, leg goals on Legs & full body (KC), home strength and every session that carries a leg block. */
 var GANCH={

@@ -1,7 +1,7 @@
 // @name run-seasons
 // A-112 (A-044 slimmed): no run seasons. The easy run is 25 % of the 4-week mean (with the old fixed distance as floor; A-115:
 // no 8/12 km cap), the
-// long run grows 10 % after a run rated easy up to 30 % of the 4-week mean, the 130 % week guard stays, at most 1 of 3 runs hard; tempo hint from the own best times (text only);
+// long run grows 10 % after a run rated easy up to 110 % of the longest run of the last 30 days (D-25, A-121), the 130 % week guard stays, at most 1 of 3 runs hard; tempo hint from the own best times (text only);
 // "Just starting" keeps 4 weeks of easy runs; run goals up to 42 km stay in the goal chain. No new field.
 const TB=require('./boot');const fs=require('fs'),path=require('path');
 const clock=require('./clock'),CLK='2026-11-16';/* A-085: test day of this test, k.today and Date (tests/clock.js) */
@@ -31,13 +31,13 @@ function setup(k,wk,o){o=o||{};const D=k.D();Object.assign(D,{onb:true,seenFocus
   D=setup(k,9,{re:20,rh:20});const big=k.runPlan('RE').km;if(big!==15)issue('easy run at 60 km a week '+big+' km, rule 15');
   D=setup(k,9,{focus:'bal',re:20,rh:20});const bb=k.runPlan('RE').km;if(bb!==15)issue('Balanced easy run at 60 km a week '+bb+' km, rule 15');
   rep.push('easy run at 60 km a week: '+big+' / '+bb+' km (no 8/12 km cap)');}
-// 3 long run (12 + 12 + 14 = 38 km a week): cap 30 % of the mean, at least the easy run + 1 km, +10 % after a run rated easy in every block, no growth while hold is on
-{const {k}=boot();const V={re:12,rh:14};let D=setup(k,9,{runKm:9,...V});const cap=k.longCap(k.today());if(cap!==11.5)issue('long cap not 30 % of 38: '+cap);
+// 3 long run (12 + 12 + 14 = 38 km a week): cap 110 % of the longest run of the last 30 days, at least the easy run + 1 km, +10 % after a run rated easy in every block, no growth while hold is on
+{const {k}=boot();const V={re:12,rh:14};let D=setup(k,9,{runKm:9,...V});const cap=k.longCap(k.today());if(cap!==15.4)issue('long cap not 110 % of 14: '+cap);
   D=setup(k,9,{runKm:10,...V});const p1=k.runPlan('RH').km;D=setup(k,11,{runKm:10,...V});const p3=k.runPlan('RH').km;if(p3!==p1)issue('planned long run moves inside the block: '+p1+' → '+p3);
   const save=(wk,rk,rpe,ho)=>{const D=setup(k,wk,{runKm:rk,...V});if(ho)D.hold={str:true,run:true,sk:true};const dy=k.day();dy.run='RH';dy.fin={rpe,km:String(rk),min:String(rk*6.5)};k.saveRun();return D.runKm;};
-  const g1=save(9,9,4),g0=save(3,9,4),g3=save(21,9,4),gh=save(9,9,4,true),gc=save(9,11.5,4),gf=save(9,9,6);
-  if(g1!==10||g0!==10||g3!==10)issue('+10 % after an easy run expected 10 in every block, got '+[g1,g0,g3]);if(gh!==9)issue('hold let the long run grow: '+gh);if(gc!==11.5)issue('cap broken: '+gc);if(gf!==9)issue('a run rated fine grew the long run: '+gf);
-  const big=save(9,14,4);if(big!==14)issue('a longer stored run was cut: '+big);
+  const g1=save(9,9,4),g0=save(3,9,4),g3=save(21,9,4),gh=save(9,9,4,true),gc=save(9,15.4,4),gf=save(9,9,6);
+  if(g1!==10||g0!==10||g3!==10)issue('+10 % after an easy run expected 10 in every block, got '+[g1,g0,g3]);if(gh!==9)issue('hold let the long run grow: '+gh);if(gc!==15.4)issue('cap broken: '+gc);if(gf!==9)issue('a run rated fine grew the long run: '+gf);
+  const big=save(9,17,4);if(big!==17)issue('a longer stored run was cut: '+big);
   rep.push('long cap '+cap+' km · planned '+p1+' · after easy '+g1+' · with hold '+gh);}
 // 4 interval run: 3 min fast reps; runI rises after a run rated ≤ 6, not while hold is on
 {const {k}=boot();let D=setup(k,15);const h=k.runInfo('RI').h;if(!/× 3 min fast/.test(h))issue('interval form not 3 min: '+h);

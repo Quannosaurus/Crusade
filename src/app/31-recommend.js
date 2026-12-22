@@ -109,14 +109,14 @@ function cbInfo(s){var lk=D.logs.length+"|"+(D.logs.length?D.logs[D.logs.length-
   if(R){var dd=diff(R,s),str=0;if(dd<14){for(var q=0;q<dd;q++)onDay(addD(R,q)).forEach(function(l){if(STR[l.id]&&!l.bl)str++;});}
     else{for(var q2=0;q2<dd&&str<2;q2++)onDay(addD(R,q2)).forEach(function(l){if(STR[l.id]&&!l.bl)str++;});}/* A-054: past 14 days only "≥ 2" matters, no scan of the whole history */v.on=dd<7;v.low=dd<14&&str<2;v.noHard=dd<3;v.noTest=v.on;v.n=str;}
   CBC.m[s]=v;return v;}
-/* A-035 (T2): "Just starting" runs easy only in the first 4 training weeks, at most 2 runs per training week; hard runs and
+/* A-035 (T2): "Just starting" (A-121: also "I don't run yet") runs easy only in the first 4 training weeks, at most 2 runs per training week; hard runs and
    intervals come after that. */
-function begRun(s){return D.startP==="s0"&&cycWk(s).wk<=4;}
+function begRun(s){return (D.startP==="s0"||!!(D.rs&&D.rs.n))&&cycWk(s).wk<=4;}
 function begRuns(s){var w0=blkStart(s);return D.logs.filter(function(l){return isRun(l)&&l.d>=w0&&l.d<s;}).length;}
 /* A-038: hist(s) scans the whole history many times per page and per simulated day; it is kept per date, state and
    number of entries (HSC) and handed out as a copy. */
 var HSC={k:"",D:null,L:null,r:null};
-function hist(s){var L=D.logs,ln=L.length,g=D.goal,ky=TODAY+"|"+ln+"|"+(ln?L[ln-1].d+L[ln-1].id+(L[ln-1].rpe||0):"")+"|"+JSON.stringify([D.skills,g?[g.k,g.v,g.d]:0,D.pain,D.pause,(D.pauseH||[]).length,D.focus,D.emph,D.startP,D.start,D.easy,D.kickDays]);
+function hist(s){var L=D.logs,ln=L.length,g=D.goal,ky=TODAY+"|"+ln+"|"+(ln?L[ln-1].d+L[ln-1].id+(L[ln-1].rpe||0):"")+"|"+JSON.stringify([D.skills,g?[g.k,g.v,g.d]:0,D.pain,D.pause,(D.pauseH||[]).length,D.focus,D.emph,D.startP,D.start,D.easy,D.kickDays,D.rs]);
   if(HSC.k!==ky||HSC.D!==D||HSC.L!==L||HSC.last!==L[ln-1])HSC={k:ky,D:D,L:L,r:{},last:L[ln-1]};var c=HSC.r[s];if(!c)c=HSC.r[s]=hist0(s);var h={};for(var q in c)h[q]=c[q];return h;}
 /* Per session id the sorted dates of its entries, kept like the day index (IDI). */
 var IDI={k:"",D:null,L:null};
@@ -211,6 +211,8 @@ function raStop(Q,noKick){var s=Q.s,h=Q.h,td=Q.td;
   /* A-035: once today's strength session is logged, the day stays a strength day: no run is recommended any more (an extra
      easy run stays possible via "+ Easy run"). */
   if(h.strToday) return {btn:"train",id:"RS",done:1,why:"Strength is done for today. An easy run stays optional."};
+  /* A-121 (I-105): the day before a dated run goal is a day like the one after a hard run, without the choices that cost legs */
+  if(gEve(s)) return h.run>=2&&!h.ranToday&&h.kmOK?{btn:"run",id:"RE",why:"Tomorrow is your goal run. Today just a short, easy one."}:{btn:"train",id:"RS",why:"Tomorrow is your goal run. Today recovery."};
   if(h.rhY) return easyPick(h,"Yesterday was a hard run.");
   if(h.limitY) return easyPick(h,"Yesterday was at the limit.");
   if(h.lim7>=3&&h.RS>=3) return {btn:"train",id:"RS",why:"Three hard sessions at the limit in 7 days: today is a rest day with light mobility. Progress happens while you recover."};
@@ -272,6 +274,7 @@ function raGuards(Q){var s=Q.s,h=Q.h,c=Q.c,F=Q.F,lowE=Q.lowE,chAB=Q.chAB,lm=Q.lm
   Q.C=C;
 }
 function recTrain(s,loc,noKick){
+  if(gEve(s))return {id:"RS",why:"Tomorrow is your goal run. Today recovery."};
   var r=recAll(s,noKick,true),h=hist(s),c=ctx(s),strOK=!h.strY&&!h.strToday&&!h.rhY&&!h.limitY&&h.hardRun<3;
   if(r.btn==="train"&&r.id==="CH"&&loc==="g"&&rdDay()===3){var ab2=cap(h.KA)>=cap(h.KB)?"KA":"KB";return {id:ab2,why:"Tired today: the Skill Trial waits for a fresher day. "+NAMES[ab2]+" "+ago(h[ab2])+"."};}
   if(r.btn==="train"&&r.id!=="RS"){

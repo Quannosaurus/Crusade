@@ -48,7 +48,7 @@ var ACT={
   "gyeq":["own",ac_gyopen],
   "nothere":["own",ac_gyopen],
   "rpe":["sr",function(t,dy,a){dy.fin.rpe=+t.dataset.v;}],
-  "onb":["sr",function(t,dy,a){askPersist();D.onb=true;D.tab=D.logs.length?"start":"guide";D.obStep=0;D.seenFocus=true;D.seenFav=true;if(!D.logs.length)D.start=TODAY;D._toast=W("ready");}],
+  "onb":["sr",function(t,dy,a){askPersist();D.onb=true;D.tab=D.logs.length?"start":"guide";D.obStep=0;D.seenFocus=true;D.seenFav=true;if(!D.logs.length)D.start=TODAY;if(D.startP==="s0"&&longMode()&&!D.rs&&!D.logs.some(isRun))rsSet("n",true);/* A-121: "Just starting" without an answer starts like "I don't run yet" */D._toast=W("ready");}],
   "reonb":["sr",function(t,dy,a){D.onb=false;D.obStep=0;}],
   "obnext":["own",ac_obnext],
   "obback":["own",ac_obnext],
@@ -197,7 +197,9 @@ document.addEventListener("change",function(e){
   else if(q.a==="emph"){ D.emph=t.value; save(); keepRender(); }
   else if(q.a==="theme"&&own(THEMES,t.value)){ D.theme=t.value; save(); keepRender(); }
   else if(q.a==="statex"){ D.statEx=t.value; save(); keepRender(); }
-  else if(q.a==="startp"&&own(STARTP,t.value)){ D.startP=t.value; D.runKm={s0:4,s1:6,s2:7}[t.value]||7; var pp=STARTP[t.value][2]; Object.keys(pp).forEach(function(k){D.profile[k]=pp[k];}); save(); keepRender(); }
+  else if(q.a==="startp"&&own(STARTP,t.value)){ D.startP=t.value; D.runKm=STARTKM[t.value]||7; if(D.rs)rsKm(); var pp=STARTP[t.value][2]; Object.keys(pp).forEach(function(k){D.profile[k]=pp[k];}); save(); keepRender(); }
+  else if(q.a==="norun"){ rsSet("n",t.checked); save(); keepRender(); }
+  else if(q.rs==="w"||q.rs==="l"){ rsSet(q.rs,num(t.value)); save(); }
   else if(q.a==="skill"){ D.skills[q.k]=t.checked; save(); keepRender(); }
   else if(q.a==="stage"){ D.profile[q.k]=+t.value; save(); keepRender(); }
   else if(q.a==="pain"){ if(PAINN[q.k])D.pain[q.k]=t.checked; WK.key=""; save(); render(); }

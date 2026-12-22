@@ -80,6 +80,8 @@ function ciBasics(n,b){var DS=DSOK,str=ciStr,numv=ciNum;
   if(n.home&&typeof n.home==="object")Object.keys(EQ).forEach(function(k){b.home[k]=n.home[k]===true;});
   if(Array.isArray(n.kickDays))b.kickDays=n.kickDays.map(Number).filter(function(x,i,a){return x>=0&&x<=6&&x===Math.floor(x)&&a.indexOf(x)===i;}).slice(0,7);
   ["runKm","runI"].forEach(function(k){if(n[k]!=null&&n[k]!==""&&isFinite(+n[k]))b[k]=Math.max(0,Math.min(99,+n[k]));});
+  /* A-121: the running start given by the user */
+  if(n.rs&&typeof n.rs==="object"&&!Array.isArray(n.rs)&&DS.test(n.rs.d)){if(n.rs.n===1)b.rs={n:1,d:n.rs.d};else{var rw=lim(numv(n.rs.w),KMMAX),rl=lim(numv(n.rs.l),99);if(rw||rl){b.rs={d:n.rs.d};if(rw)b.rs.w=rw;if(rl)b.rs.l=rl;}}}
   if(n.opt&&typeof n.opt==="object")["oa","tg"].forEach(function(k){b.opt[k]=n.opt[k]===true;});/* A-112: ready and rest are retired */
   if(n.hold&&typeof n.hold==="object"&&!Array.isArray(n.hold)){var ho=["str","run","sk"].some(function(k){return own(n.hold,k)&&n.hold[k]===true;});["str","run","sk"].forEach(function(k){b.hold[k]=ho;});}/* A-112: one hold for all three */
   if(n.per==="12w"||n.per==="1y"||n.per==="all")b.per=n.per;/* A-055 b: stats period, allowed values only */

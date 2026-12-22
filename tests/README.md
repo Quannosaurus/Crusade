@@ -90,7 +90,7 @@ Tests marked as **report** pass if they run without crashing; read their output 
 | t53 | next-goal | t53.js | Next goal suggestions and the reached-goal card |
 | t55 | blocks | t55.js | Accent blocks of 6 training weeks: base, strength, volume, skill; deload and taper without accent |
 | t56 | rotation | t56.js | Rotation of 15 secondary exercises per block, each with doctrine row and catalogue name |
-| t57 | run-seasons | t57.js | Run plan: easy run 25 % of the 4-week mean, long run +10 % after an easy run up to 30 %, week ≤ 130 % |
+| t57 | run-seasons | t57.js | Run plan: easy run 25 % of the 4-week mean, long run +10 % after an easy run up to 110 % of the longest run of 30 days, week ≤ 130 % |
 | t58 | hold | t58.js | Hold mode: strength, running and skills with less work, same load |
 | t59 | longterm-views | t59.js | Long-term views: period chips, monthly charts, year review |
 | t60 | set-log | t60.js | Every set into the log (`l.exs`), last-sets line |
@@ -138,11 +138,12 @@ Tests marked as **report** pass if they run without crashing; read their output 
 | t103 | weekly-sets-proof | t103.js | Long run: proof of the budget build, 48 weeks × 5 profiles – band per training week or covered, ≥ 2 leg sessions, Always include (`sh tests/longterm.sh`) |
 | t104 | trial-gap-pause-steps | t104.js | Skill Trial gaps 14–16 days (also with the focus choice Upper body); pause steps after ≥ 14 and > 28 days |
 | t106 | budget-build | t106.js | Budget build at plan time: frame, Always include with own sets, ≥ 2 sets per exercise, budget work ≤ today's share |
-| t107 | run-budget | t107.js | Run plan from the own history: week ≤ 130 %, long run ≤ 30 %, easy run 25 %, at most 1 of 3 hard |
+| t107 | run-budget | t107.js | Run plan from the own history: week ≤ 130 %, long run ≤ 110 % of the longest run of 30 days, easy run 25 %, at most 1 of 3 hard |
 | t108 | week-budget | t108.js | Budget per training week: last week leaves the rest untouched, this week's sets lower it, the first day has the whole band |
 | t110 | own-workout-focus | t110.js | Own workout: + Set, − Set, kg per set and Remove keep the active exercise and the scroll position; a tap on a card makes it active |
 | t111 | load-minutes-trial-due | t111.js | Load with measured watch minutes (effort × minutes, week, month, backup); Skill Trial due from one constant for every focus, gaps follow it |
 | t112 | skill-forms | t112.js | Skill forms in the Own workout (every form of the skill blocks, 22 new ones with pattern, group, gear, pain, note; never by themselves in a plan), holds in seconds through saving, edit, template, Chronicle and backup, skill values never lowered or raised by an assisted form, one search for every list, skill sessions with fewer sets in the deload week, Skill Trial also before kickboxing |
+| t113 | run-start-long-run | t113.js | Running start (km per week, longest run, "I don't run yet") only until 2 weeks with runs are logged; long run ≤ 110 % of the longest run of the last 30 days and never shorter than the easy run (3 new runners × 12 weeks × 3 ratings); the day before a run goal without leg work or hard run; sentence on the goal card when the time is short; old backups |
 
 ## Retired numbers
 

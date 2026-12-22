@@ -157,9 +157,9 @@ function runTimes(km,mn,d){[5,10].forEach(function(x){if(km>=x&&mn>0){var t=Math
 function saveRun(){
   var dy=day(); if(needRpe(dy)) return; var rk0=rankOf(xpTotal()),nl=D.logs.length;
   var f=dy.fin,id=dy.run||runRec().id,km=lim(f.km,KMMAX),mn=lim(f.min,MINMAX);
-  /* A-112: the long run grows 10 % after a run rated easy, up to 30 % of the 4-week mean (longCap, A-053); an existing
-     longer run is not cut; no growth while hold is on */
-  var ho=holdOn(),lc=longCap(TODAY);
+  /* A-112: the long run grows 10 % after a run rated easy, up to 110 % of the longest run of the last 30 days (longCap, D-25); an existing
+     longer value is not cut; no growth while hold is on */
+  var ho=holdOn(),lc=longCap(TODAY,km);
   if(id==="RH"&&longMode()&&!(gRun()&&gTaper(TODAY))){if(f.rpe<=4&&!ho&&D.runKm<lc)D.runKm=Math.min(lc,Math.max(D.runKm+0.5,Math.round(D.runKm*1.1*2)/2));
     else if(f.rpe>=10)D.runKm=Math.max(5,D.runKm-0.5);}
   else if(id==="RH"){ if(f.rpe<=4&&!ho) D.runKm=D.runKm+0.5; else if(f.rpe>=10) D.runKm=Math.max(5,D.runKm-0.5); }
